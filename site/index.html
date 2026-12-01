@@ -36,8 +36,9 @@
   /* Crisp white: white panels, soft gray lines, indigo accent. */
   :root {
     color-scheme: light;
-    --bg: #f5f6f8; --panel: #ffffff; --panel-2: #f3f4f6; --line: #e5e7eb; --text: #111827; --muted: #6b7280;
+    --bg: #f5f6f8; --panel: #ffffff; --panel-2: #f3f4f6; --line: #e5e7eb; --text: #111827; --muted: #4b5563;
     --accent: #1e40af; --accent-soft: #e8eefc; --warm: #f59e0b;
+    --rstar: #b45309; --rs-band: rgba(180, 83, 9, .11); --easy-fill: rgba(5, 150, 105, .38); --tight-fill: rgba(220, 38, 38, .34); --easy-soft: rgba(5, 150, 105, .16); --tight-soft: rgba(220, 38, 38, .14); --easy: #047857; --tight: #b91c1c;
     --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px -10px rgba(16, 24, 40, .18);
     --serif: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
     /* The atlas's own voice: Fraunces (a soft serif) for the name, headings and place names; Inter for everything else */
@@ -148,6 +149,21 @@
   .legend .bar { display: flex; gap: 2px; }
   .legend .bar i { flex: 1; height: 12px; }
   .legend .bar i:first-child { border-radius: 4px 0 0 4px; } .legend .bar i:last-child { border-radius: 0 4px 4px 0; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .lg-ranges { margin-top: 6px; font-size: 11.5px; }
+  .lg-ranges summary, .ctable summary { cursor: pointer; font-weight: 600; color: #1e40af; }
+  .lg-ranges ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 3px; font-variant-numeric: tabular-nums; }
+  .lg-ranges li { display: flex; align-items: center; gap: 7px; }
+  .lg-ranges li i { width: 14px; height: 10px; border-radius: 2px; flex: none; }
+  .chart svg:focus-visible { outline: 3px solid #1e40af; outline-offset: 3px; border-radius: 6px; }
+  .kbd-read { margin: 4px 0 0; font-size: 12.5px; font-weight: 600; }
+  .kbd-read:empty { display: none; }
+  .ctable { margin: 8px 0 4px; font-size: 12.5px; }
+  .ctable-wrap { max-height: 220px; overflow: auto; margin-top: 6px; border: 1px solid var(--line); border-radius: 8px; }
+  .ctable table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .ctable th, .ctable td { padding: 5px 10px; text-align: right; border-bottom: 1px solid var(--line); }
+  .ctable th[scope=row], .ctable thead th:first-child { text-align: left; font-weight: 500; }
+  .ctable thead th { position: sticky; top: 0; background: var(--panel-2); font-weight: 600; }
   .legend .ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
   .legend .na { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-top: 6px; }
   .legend .na i { width: 12px; height: 12px; border-radius: 3px; background: var(--na); }
@@ -322,6 +338,25 @@
   .dp-o.on { background: #e8eefc; color: #172b6b; font-weight: 600; }
   .dp-none { padding: 14px; color: var(--muted); font-size: 13px; margin: 0; }
   @media (max-width: 820px) { .dp-pop { left: 10px; right: 10px; max-height: 65vh; } .dp-main { font-size: 17px; } .dp-search input { font-size: 16px; } }
+  .rs-legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+  .rs-legend button { font: inherit; font-size: 12px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .rs-legend button:hover { border-color: var(--muted); }
+  .rs-legend button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .rs-legend button[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; opacity: .6; }
+  .rs-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+  .rs-legend i.ln { width: 16px; height: 0; border-top: 3px solid var(--accent); border-radius: 0; }
+  .rs-legend i.dash { width: 16px; height: 0; border-top: 3px dashed var(--rstar); border-radius: 0; }
+  .rs-legend i.dot { width: 16px; height: 0; border-top: 2px dotted var(--accent); border-radius: 0; }
+  .rs-stance { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 8px 0 2px; font-size: 13px; }
+  .rs-pill { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+  .rs-pill.easy { background: var(--easy-soft); color: var(--easy); }
+  .rs-pill.tight { background: var(--tight-soft); color: var(--tight); }
+  .rs-pill.near { background: var(--rs-band); color: var(--rstar); }
+  .rs-est { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 6px; margin: 8px 0; }
+  .rs-est div { border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; font-size: 12px; color: var(--muted); }
+  .rs-est b { display: block; font-size: 16px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .chart [data-layer] { transition: opacity .15s; }
+  @media (prefers-reduced-motion: reduce) { .chart [data-layer] { transition: none; } }
   .stack-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin: 4px 0 2px; }
   .stack-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
   .stack-legend i.ln { height: 0; border-top: 2px solid var(--text); border-radius: 0; vertical-align: 3px; }
@@ -491,7 +526,7 @@
       <input id="dpSearch" type="search" placeholder="Find a data point" aria-label="Find a data point"></label>
     <div class="groups" id="groups"></div>
     <a class="side-support" href="https://ko-fi.com/chrisbogh" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.1C.8 8.4 2.9 4.5 6.7 4.5c2.1 0 3.6 1.1 5.3 3 1.7-1.9 3.2-3 5.3-3 3.8 0 5.9 3.9 4.3 7.4C19.5 16.4 12 21 12 21z"/></svg><span><b>Support on Ko-fi</b><small>Keep this atlas free for everyone</small></span></a>
-    <div class="side-foot"><a href="/markets/" style="display:block;margin-bottom:6px;font-weight:600;color:#1e40af">Browse all markets: state, metro and county reports →</a>Created by Chris B. Data: Zillow Research, Realtor.com, U.S. Census Bureau, BLS, IRS, FEMA, EPA, NOAA, U.S. Department of Education, MIT Election Lab, Freddie Mac. Updated twice a month. Personal use; not financial advice.</div>
+    <div class="side-foot"><a href="/markets/" style="display:block;margin-bottom:6px;font-weight:600;color:#1e40af">Browse all markets: state, metro and county reports →</a>Created by Chris B. Data: Zillow Research, Realtor.com, U.S. Census Bureau, BLS, IRS, FEMA, EPA, NOAA, U.S. Department of Education, MIT Election Lab, Freddie Mac. Updated twice a month. Personal use; not financial advice. <a href="/accessibility/" style="color:#1e40af;font-weight:600">Accessibility</a></div>
   </aside>
   <main class="stage">
     <div class="aff-wrap" id="iosWrap" hidden><div class="afford ios-card" role="dialog" aria-modal="true" aria-label="Install the app">
@@ -523,7 +558,7 @@
       <div class="seg" id="levels" role="tablist" aria-label="Map level">
         <button data-level="us" type="button" title="The whole United States">US</button><button data-level="state" type="button">State</button><button data-level="metro" type="button">Metro</button><button data-level="county" type="button" class="on">County</button><button data-level="zip" type="button">Zip</button>
       </div>
-      <button class="pill-btn" id="tableBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg><span class="btxt">Table</span></button>
+      <button class="pill-btn" id="tableBtn" type="button" title="Every place as a sortable list (works without the map)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg><span class="btxt">Table</span></button>
       <button class="pill-btn app-pill" id="appBtn" type="button" hidden title="Install Open Housing Atlas as an app on this device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7.5v7M9 12l3 3 3-3M10.5 18.5h3"/></svg><span class="btxt">Get the app</span></button>
       <button class="pill-btn afford-pill" id="affordBtn" type="button" title="Enter your income and savings to see where you can afford a home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M12 17v-6M10 12.5c0-.8.9-1.5 2-1.5s2 .6 2 1.4-.9 1.1-2 1.4-2 .7-2 1.5.9 1.4 2 1.4 2-.6 2-1.4"/></svg><span class="btxt">What can I afford?</span></button>
       <button class="pill-btn" id="rankBtn" type="button" title="Ready-made top 25 lists"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21V11M16 21V7M12 21V3M4 21h16"/></svg><span class="btxt">Rankings</span></button>
@@ -723,6 +758,10 @@ const M = {
   unemployment:  { l: 'Unemployment rate', f: 'pct', src: 'acs', i: 'Share of the labor force without a job and looking for one (Census American Community Survey, 5-year average).' },
   mtg_rate:      { l: 'Mortgage rate (30-year fixed)', f: 'pct2', src: 'freddie', national: 1, i: "The average 30-year fixed mortgage rate across the country, from Freddie Mac's weekly survey of lenders (monthly averages since April 1971; today's value is the latest week). The same for every place." },
   t10:           { l: '10-year Treasury yield', f: 'pct2', src: 'fed', national: 1, i: "The interest rate on 10-year US government bonds (constant maturity), the benchmark that mortgage rates follow. Federal Reserve data, monthly averages since January 1962; today's value is the latest day. The same for every place." },
+  fed_funds:     { l: 'Fed funds rate', f: 'pct2', src: 'fedfunds', national: 1, i: "The interest rate banks charge each other overnight, which the Federal Reserve steers to speed the economy up or slow it down. Every other rate, mortgages included, moves with it or with what markets expect it to do. Monthly averages since July 1954; today's value is the latest day. The dashed line shows the average. The same for every place." },
+  curve_spread:  { l: 'Yield curve: 10-year minus Fed funds', f: 'pct2', d: 1, src: 'curve', national: 1, i: "How far the 10-year Treasury yield sits above the Fed funds rate (monthly since 1962). Normally long-term rates are higher, so the spread is positive. When it turns negative (an 'inverted yield curve'), markets expect the Fed to cut rates, and that has come before most US recessions since the 1960s. The dashed line shows the average. The same for every place." },
+  rstar_gap:     { l: 'Real Fed rate vs. R* (neutral rate)', f: 'pct2', d: 1, src: 'rstar', custom: 'rstar', national: 1, i: "Is the Fed pressing the brake or the gas? The real Fed rate (the Fed funds rate minus the inflation people expect over the next 12 months) compared with R*, the neutral rate that neither speeds the economy up nor slows it down. Nobody can measure R* directly, so the chart shows four independent estimates as a band. Below the whole band = accommodative (easy money); above it = restrictive (tight money). Today's value is the real rate minus the middle R* estimate. The same for every place." },
+  real_rate:     { l: 'Real mortgage rate (after inflation)', f: 'pct2', d: 1, src: 'freddie', national: 1, i: "The 30-year fixed mortgage rate minus inflation over the past year (CPI). It shows what borrowing really costs once rising prices are taken out: when it is low or below zero, inflation is doing part of the paying. The dashed line shows the average since 1975." },
   rate_spread:   { l: 'Spread: mortgage rate minus 10-year Treasury', f: 'pct2', src: 'fed', national: 1, i: "How many percentage points the 30-year mortgage rate sits above the 10-year Treasury yield (since 1971). A wide spread means mortgages are expensive compared with the bond market; when it narrows back toward its average, mortgage rates can fall even if Treasury yields don't. The dashed line shows the average spread." },
   rate_mix:      { l: 'Mortgages by interest rate', f: 'pct', src: 'nmdb', custom: 'mix', i: "How the interest rates of all outstanding mortgages are spread: under 3%, 3–4%, 4–5%, 5–6% and 6% or more, every quarter since 2013, with the average rate. The map and today's figure show the share at 6% or more; a low share means many owners are locked in to cheap loans and less likely to sell. State figures (counties, metros and ZIP codes show their state's). FHFA National Mortgage Database, a 5% sample of all mortgages." },
   equity_share:  { l: 'Home equity: value, debt and equity (nationwide)', f: 'pct', src: 'z1', custom: 'equity', national: 1, i: "The value of all homes owned by US households, split into what is still owed on mortgages and what owners own outright (equity), every quarter since 1945. Today's figure is the equity share: owners' equity as a percentage of home value. Federal Reserve Financial Accounts (Z.1), table B.101. The same for every place." },
@@ -774,7 +813,8 @@ const M = {
 const START_HERE = [['afford', 'What can I afford?'], ['hv', 'Home value'], ['hv_yoy', 'Price change'], ['school_score', 'Schools'], ['rent', 'Rent'], ['risk', 'Hazard risk'], ['walk', 'Walkability'], ['fc_1y', 'Forecast'], ['growth_score', 'Growth outlook']];
 const GROUPS = [
   ['Prices and affordability', ['hv', 'hv_long', 'hv_real', 'mtg_long', 'mtg_real', 'hv_yoy', 'hpi_change', 'hv_mom', 'hv_5y', 'fc_1y', 'sale_price', 'sale_price_yoy', 'hv_low', 'hv_high', 'sfr', 'sfr_yoy', 'condo', 'condo_yoy', 'hv_income', 'mtg_pmt', 'mtg_pct_income', 'salary_needed', 'prop_tax', 'prop_tax_rate', 'buy_vs_rent', 'fair_value', 'overvalued', 'from_2022_peak', 'crash_2007'], 'home'],
-  ['Mortgages and home equity', ['mtg_rate', 't10', 'rate_spread', 'rate_mix', 'equity_share'], 'percent'],
+  // mortgages, then homeowners, then the bond market, then the Fed
+  ['Markets, mortgages and home equity', ['mtg_rate', 'real_rate', 'rate_spread', 'rate_mix', 'equity_share', 't10', 'curve_spread', 'fed_funds', 'rstar_gap'], 'percent'],
   ['Market activity', ['market_heat', 'inv', 'inv_yoy', 'inv_mom', 'inv_vs_2019', 'sfr_inv', 'sfr_inv_yoy', 'newl', 'newl_yoy', 'sales', 'sales_yoy', 'sales_vs_2019', 'sale_to_list', 'pct_above_list', 'days_to_pending', 'pending_ratio', 'dom', 'dom_yoy', 'cut', 'price_up', 'lp', 'lp_yoy', 'ppsf', 'med_sqft', 'months_supply', 'inv_pct_houses'], 'activity'],
   ['Schools', ['school_score'], 'school'],
   ['People and income', ['income', 'income_today', 'income_real', 'rpp_all', 'rpp_housing', 'income_growth', 'unemployment', 'jobs', 'job_growth', 'avg_pay', 'pay_growth', 'commute', 'poverty', 'college', 'remote', 'pop', 'pop_growth', 'pop_growth_5y', 'growth_score', 'density', 'mig_net', 'mig_net_pct', 'mig_in', 'mig_out', 'mig_in_income', 'mig_out_income', 'dom_mig', 'dom_mig_pct', 'intl_mig', 'intl_mig_pct', 'births', 'births_pct', 'deaths', 'deaths_pct', 'birth_death', 'natural', 'natural_pct', 'vote_r', 'vote_d'], 'people'],
@@ -1009,6 +1049,9 @@ function sourceLine(k, meta, yr) {
   if (s === 'freddie') return `Freddie Mac, week of ${(meta.mortgage || {}).date || ''}`;
   if (s === 'nmdb') { const u = (meta.rate_mix || {}).US || {}, q = Object.keys(u).sort().pop(); return `FHFA National Mortgage Database${q ? ', ' + ymLabel(q) : ''}`; }
   if (s === 'z1') { const q = Object.keys(meta.equity || {}).sort().pop(); return `Federal Reserve Z.1${q ? ', ' + ymLabel(q) : ''}`; }
+  if (s === 'curve') return `Federal Reserve, ${(meta.rates || {}).t10_date || ''}`;
+  if (s === 'fedfunds') return `Federal Reserve, ${(meta.fed_funds || {}).date || ''}`;
+  if (s === 'rstar') { const r = rstarRows(), d = r[r.length - 1]; return `Cleveland Fed, NY Fed, Richmond Fed, FOMC, TIPS${d ? ', ' + d.label : ''}`; }
   if (s === 'fed') return `Federal Reserve (${(meta.rates || {}).t10_date || ''}) and Freddie Mac (${(meta.mortgage || {}).date || ''})`;
   if (s === 'schools') return `State tests ${yr.schools ? `${yr.schools - 1}–${String(yr.schools).slice(2)}` : ''} (U.S. Dept. of Education)`;
   return `Zillow, ${ymLabel(meta.months.zillow)}${['mtg_pmt', 'mtg_pct_income', 'salary_needed', 'buy_vs_rent'].includes(k) ? ` · rate ${meta.mortgage ? meta.mortgage.rate : ''}%` : ''}`;
@@ -1036,6 +1079,7 @@ function renderLegend() {
   document.getElementById('legend').innerHTML = `<h3>${esc(def.l)}</h3><div class="asof">${esc(src)} · ${count}</div>
     <div class="bar">${scale.colors.map(c => `<i style="background:${c}"></i>`).join('')}</div>
     ${ticks ? `<div class="ticks"><span>&lt; ${fmt(ticks[0], f, true)}</span><span>${fmt(ticks[1], f, true)}</span><span>&gt; ${fmt(ticks[2], f, true)}</span></div>` : ''}
+    ${scale.breaks.length ? `<details class="lg-ranges"><summary>What each color means</summary><ul>${scale.colors.map((c, i) => `<li><i style="background:${c}"></i>${i === 0 ? `Under ${fmt(scale.breaks[0], f, true)}` : i === scale.breaks.length ? `${fmt(scale.breaks[i - 1], f, true)} or more` : `${fmt(scale.breaks[i - 1], f, true)} to ${fmt(scale.breaks[i], f, true)}`}</li>`).join('')}</ul></details>` : ''}
     <div class="na"><i></i>No data</div>${sw}${feedback}${support}`;
 }
 document.getElementById('legend').addEventListener('click', e => {
@@ -1315,7 +1359,12 @@ async function init() {
     nationalNow = {};
     if (mr != null) nationalNow.mtg_rate = mr;
     if (t != null) nationalNow.t10 = t;
+    if ((D.meta.fed_funds || {}).now != null) nationalNow.fed_funds = D.meta.fed_funds.now;
+    if ((D.meta.fed_funds || {}).now != null && t != null) nationalNow.curve_spread = Math.round((t - D.meta.fed_funds.now) * 100) / 100;
+    { const r = rstarRows(), d = r[r.length - 1]; if (d) nationalNow.rstar_gap = Math.round((d.real - d.rs) * 100) / 100; }
     if (mr != null && t != null) nationalNow.rate_spread = Math.round((mr - t) * 100) / 100;
+    const cpiLast = Object.keys(D.meta.cpi || {}).sort().pop();
+    if (mr != null && cpiLast) nationalNow.real_rate = Math.round((mr - D.meta.cpi[cpiLast]) * 100) / 100;
     const eq = D.meta.equity || {}, eqLast = Object.keys(eq).sort().pop();
     if (eqLast) nationalNow.equity_share = Math.round((1 - eq[eqLast][1] / eq[eqLast][0]) * 1000) / 10;
     for (const level of ['us', 'state', 'metro', 'county']) for (const [id, p] of Object.entries(D[level] || {})) { Object.assign(p.v, nationalNow); setRateMix(level, id, p); }
@@ -1660,10 +1709,10 @@ const REF_TREND = { hv: 60, sfr: 60, condo: 60, rent: 48 };
 const REF_CPI = new Set(['hv_yoy', 'sfr_yoy', 'condo_yoy', 'rent_yoy', 'sale_price_yoy', 'lp_yoy', 'pay_growth', 'income_growth']);
 let showRef = true;
 function refFor(k, h, p) {
-  if (k === 'rate_spread') { // a flat line at the average spread over the whole history
+  if (k === 'rate_spread' || k === 'real_rate' || k === 'fed_funds' || k === 'curve_spread') { // a flat line at the average over the whole history
     const s = seriesFor(k, h, p); if (!s) return null;
     const ks = Object.keys(s), avg = ks.reduce((a, x) => a + s[x], 0) / ks.length;
-    return { s: Object.fromEntries(ks.map(x => [x, avg])), l: `Average since ${ks.sort()[0].slice(0, 4)}: ${avg.toFixed(2)}%`, short: 'Show average spread', avg: 1 };
+    return { s: Object.fromEntries(ks.map(x => [x, avg])), l: `Average since ${ks.sort()[0].slice(0, 4)}: ${avg.toFixed(2)}%`, short: k === 'real_rate' ? 'Show average real rate' : k === 'fed_funds' ? 'Show average Fed funds rate' : k === 'curve_spread' ? 'Show average spread' : 'Show average spread', avg: 1 };
   }
   if (REF_TREND[k]) { const s = seriesFor(k, h, p); const t = s && fairLine(s, incomeHist(h), REF_TREND[k]); return t && { s: t, l: k === 'rent' ? 'Fair rent (income-based)' : 'Fair value (income-based)', short: k === 'rent' ? 'Show fair rent' : 'Show fair value' }; }
   if (REF_CPI.has(k) && D.meta.cpi && Object.keys(D.meta.cpi).length) {
@@ -1752,6 +1801,10 @@ function seriesFor(key, h, p) {
     case 'equity_share': return mapSeries(D.meta.equity || {}, r => r[0] ? (1 - r[1] / r[0]) * 100 : null);
     case 'mtg_rate': return (D.meta.rates || {}).mortgage || null;
     case 't10': return (D.meta.rates || {}).t10 || null;
+    case 'fed_funds': return (D.meta.fed_funds || {}).monthly || null;
+    case 'curve_spread': { const t = (D.meta.rates || {}).t10, f = (D.meta.fed_funds || {}).monthly; return t && f ? mapSeries(t, (x, k) => f[k] != null ? Math.round((x - f[k]) * 100) / 100 : null) : null; }
+    case 'rstar_gap': { const r = rstarRows(); return r.length ? Object.fromEntries(r.map(d => [d.key, Math.round((d.real - d.rs) * 100) / 100])) : null; }
+    case 'real_rate': { const R = D.meta.rates || {}, C = D.meta.cpi || {}; return R.mortgage ? mapSeries(R.mortgage, (x, k) => C[k] != null ? Math.round((x - C[k]) * 100) / 100 : null) : null; }
     case 'rate_spread': { const R = D.meta.rates || {}; return R.mortgage && R.t10 ? mapSeries(R.mortgage, (x, k) => R.t10[k] != null ? Math.round((x - R.t10[k]) * 100) / 100 : null) : null; }
     case 'income_today': { // each year's income x (today's prices / that year's prices)
       const L = D.meta.long || {};
@@ -1792,7 +1845,7 @@ function renderDrawer() {
   const options = GROUPS.filter(([g, keys]) => keys.some(here)).map(([g, keys]) => `<optgroup label="${esc(g)}">${[...new Set(keys)].filter(here).map(x => `<option value="${x}" ${x === k ? 'selected' : ''}>${esc(M[x].l)}</option>`).join('')}</optgroup>`).join('');
   const tile = x => `<button type="button" class="kpi ${x === k ? 'on' : ''}" data-metric="${x}"><span>${esc(M[x].l)}</span><b>${fmtV(x, v[x])}</b></button>`;
   // Yearly data points (Census, mortgages…) have one value a year, so the Yearly/Monthly switch only shows for monthly data.
-  const toggles = `<div class="chart-ctrl">${annual ? '<span class="note" style="margin:0">One value per year</span>' : `<div class="seg-sm">${[['yearly', 'By year'], ['monthly', 'By month']].map(([m, l]) => `<button type="button" class="${chartMode === m ? 'on' : ''}" data-cmode="${m}">${l}</button>`).join('')}</div>`}
+  const toggles = `<div class="chart-ctrl">${def.custom === 'rstar' ? '<span class="note" style="margin:0">Quarterly, then monthly</span>' : annual ? '<span class="note" style="margin:0">One value per year</span>' : `<div class="seg-sm">${[['yearly', 'By year'], ['monthly', 'By month']].map(([m, l]) => `<button type="button" class="${chartMode === m ? 'on' : ''}" data-cmode="${m}">${l}</button>`).join('')}</div>`}
     <div class="ctrl-right"><div class="seg-sm">${[['5', '5Y'], ['10', '10Y'], ['20', '20Y'], ['all', 'All']].map(([r, l]) => `<button type="button" class="${chartRange === r ? 'on' : ''}" data-range="${r}">${l}</button>`).join('')}</div>
     ${skeys.length > 1 ? `<button type="button" class="dl-btn" data-export title="Download this chart as a PNG image" aria-label="Download chart as PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg><span>PNG</span></button>` : ''}</div></div>`;
   const ref = hist && skeys.length > 1 ? refFor(k, hist, p) : null;
@@ -1922,6 +1975,9 @@ const SRC = {
   freddie: ['Freddie Mac Primary Mortgage Market Survey', 'https://www.freddiemac.com/pmms'],
   nmdb: ['FHFA National Mortgage Database (outstanding mortgages)', 'https://www.fhfa.gov/data/national-mortgage-database-aggregate-statistics'],
   z1: ['Federal Reserve, Financial Accounts of the United States (Z.1), table B.101', 'https://www.federalreserve.gov/releases/z1/'],
+  curve: ['Federal Reserve (H.15: 10-year Treasury yield; effective Fed funds rate)', 'https://www.federalreserve.gov/releases/h15/'],
+  fedfunds: ['Federal Reserve (effective Fed funds rate)', 'https://fred.stlouisfed.org/series/FEDFUNDS'],
+  rstar: ['Federal Reserve (Fed funds rate); Cleveland Fed (expected inflation); New York Fed and Richmond Fed (R* models); FOMC projections; U.S. Treasury (TIPS yields)', 'https://www.clevelandfed.org/indicators-and-data/inflation-expectations'],
   fed: ['Federal Reserve (H.15 interest rates); Freddie Mac (mortgage rates)', 'https://www.federalreserve.gov/releases/h15/'],
   fhfa: ['FHFA House Price Index (scaled to Zillow’s typical value)', 'https://www.fhfa.gov/data/hpi'],
   bea: ['U.S. Bureau of Economic Analysis (Regional Price Parities)', 'https://www.bea.gov/data/prices-inflation/regional-price-parities-state-and-metro-area'],
@@ -1948,6 +2004,7 @@ const RELEASE = {
   noise: { every: 'none', note: 'a one-time study of 2020 noise levels' },
   hmda: { every: 'year', m: 3 },
   nmdb: { every: 'year', m: 3, note: 'FHFA adds a quarter about every three months' }, z1: { every: 'year', m: 3, note: 'the Federal Reserve adds a quarter about every three months' },
+  fedfunds: { every: 'week', note: 'the Federal Reserve publishes it daily' }, curve: { every: 'week', note: 'the Federal Reserve publishes both rates daily' }, rstar: { every: 'week', note: 'expected inflation monthly; R* models quarterly' },
   freddie: { every: 'week' }, fed: { every: 'week', note: 'the Federal Reserve publishes Treasury yields daily' },
   fhfa: { every: 'year', m: 3 }, bea: { every: 'year', m: 12, note: 'usually December to February' }, hud: { every: 'year', m: 9, note: 'for the year starting in October' },
 };
@@ -1970,7 +2027,7 @@ const EXTRA_SRC = {
   buy_vs_rent: 'Freddie Mac (mortgage rates)', hv_income: 'U.S. Census Bureau (income)', rent_pct_income: 'U.S. Census Bureau (income)',
   prop_tax: 'Zillow Research (home values)',
   mtg_long: 'Freddie Mac (mortgage rates)', mtg_real: 'Freddie Mac (mortgage rates); U.S. Bureau of Labor Statistics (CPI)',
-  hv_real: 'U.S. Bureau of Labor Statistics (CPI)', income_today: 'U.S. Bureau of Labor Statistics (CPI)', inv_pct_houses: 'U.S. Census Bureau (housing units)',
+  hv_real: 'U.S. Bureau of Labor Statistics (CPI)', real_rate: 'U.S. Bureau of Labor Statistics (CPI)', income_today: 'U.S. Bureau of Labor Statistics (CPI)', inv_pct_houses: 'U.S. Census Bureau (housing units)',
 };
 function sourceParts(k, keys) {
   const [name, url] = SRC[M[k].src] || SRC.zillow;
@@ -2062,7 +2119,10 @@ function chartSvg(series, def, s2, def2, ref) {
   const pathR = hasR ? valsR.map((v, i) => v == null ? '' : `${i && valsR[i - 1] != null ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('') : '';
   const refSrc = hasR && ref.cpi ? `<a href="https://www.bls.gov/cpi/" target="_blank" rel="noopener">U.S. Bureau of Labor Statistics (CPI)</a>` : '';
   const src = `Source: ${sourceHtml(ui.metric, keys)}${refSrc ? ` · Inflation: ${refSrc}` : ''}${has2 ? ` · ${sourceHtml(overlayKey, Object.keys(s2).sort().filter(x => x.slice(0, 4) >= keys[0].slice(0, 4) && x.slice(0, 4) <= last.slice(0, 4)))}` : ''}${hasR && !ref.cpi && !ref.avg ? `<br>${ref.l.startsWith('Fair rent') ? 'Fair rent' : 'Fair value'} = local household income (U.S. Census Bureau) × this place’s average price-to-income ratio over the last 20 years${ref.l.startsWith('Fair rent') ? ' (since 2015 for rents)' : ''}. Income after the latest published year is projected at its recent pace. A rough guide, not an appraisal.` : ''}`;
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(def.l)} history" data-keys='${JSON.stringify(keys)}' data-vals='${JSON.stringify(vals)}' data-f="${f}"${has2 ? ` data-vals2='${JSON.stringify(vals2)}' data-f2="${f2}" data-l1="${esc(def.l)}" data-l2="${esc(def2.l)}"${shared ? ' data-shared="1"' : ''}` : ''}${hasR ? ` data-valsr='${JSON.stringify(valsR)}' data-rl="${esc(ref.l)}"${ref.cpi ? ' data-cpi="1"' : ''}${ref.avg ? ' data-avg="1"' : ''}` : ''} data-dims='${JSON.stringify({ W, H, L0, R0, T0, B0, lo, hi, lo2, hi2 })}'>
+  const lo1 = Math.min(...vals), hi1 = Math.max(...vals), loK = keys[vals.indexOf(lo1)], hiK = keys[vals.indexOf(hi1)];
+  const summary = `${def.l}, ${ymLabel(keys[0])} to ${ymLabel(last)}: from ${fmtV(ui.metric, first)} to ${fmtV(ui.metric, lastV)}. Lowest ${fmtV(ui.metric, lo1)} in ${ymLabel(loK)}; highest ${fmtV(ui.metric, hi1)} in ${ymLabel(hiK)}.`;
+  const table = `<details class="ctable"><summary>Show as table</summary><div class="ctable-wrap"><table><caption class="sr-only">${esc(def.l)}</caption><thead><tr><th scope="col">Date</th><th scope="col">${esc(def.l)}</th>${has2 ? `<th scope="col">${esc(def2.l)}</th>` : ''}</tr></thead><tbody>${keys.map((k, i) => `<tr><th scope="row">${ymLabel(k)}</th><td>${fmtV(ui.metric, vals[i])}</td>${has2 ? `<td>${vals2[i] == null ? '—' : fmtV(overlayKey, vals2[i])}</td>` : ''}</tr>`).reverse().join('')}</tbody></table></div></details>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${esc(summary)} Use the left and right arrow keys to read each point." data-keys='${JSON.stringify(keys)}' data-vals='${JSON.stringify(vals)}' data-f="${f}"${has2 ? ` data-vals2='${JSON.stringify(vals2)}' data-f2="${f2}" data-l1="${esc(def.l)}" data-l2="${esc(def2.l)}"${shared ? ' data-shared="1"' : ''}` : ''}${hasR ? ` data-valsr='${JSON.stringify(valsR)}' data-rl="${esc(ref.l)}"${ref.cpi ? ' data-cpi="1"' : ''}${ref.avg ? ' data-avg="1"' : ''}` : ''} data-dims='${JSON.stringify({ W, H, L0, R0, T0, B0, lo, hi, lo2, hi2 })}'>
     <defs><linearGradient id="cfill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".22"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
     ${legend}
     ${ticks.map(t => `<line x1="${L0}" x2="${W - R0}" y1="${y(t)}" y2="${y(t)}" stroke="${def.d && t === 0 ? '#374151' : 'var(--line)'}" stroke-width="${def.d && t === 0 ? 1.4 : 1}"/><text x="${L0 - 8}" y="${y(t) + 3.5}" text-anchor="end" font-size="11" fill="var(--muted)">${short(t)}</text>`).join('')}
@@ -2077,7 +2137,7 @@ function chartSvg(series, def, s2, def2, ref) {
     <line class="xh" x1="0" x2="0" y1="${T0}" y2="${H - B0}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>
     <circle class="xd" r="5" fill="var(--warm)" stroke="var(--panel)" stroke-width="2" visibility="hidden"/>
     <rect x="${L0}" y="${T0}" width="${W - L0 - R0}" height="${H - T0 - B0}" fill="transparent"/>
-  </svg><p class="note" style="margin-top:4px">${ymLabel(keys[0])} → ${ymLabel(keys[keys.length - 1])}: ${fmtV(ui.metric, first)} → ${fmtV(ui.metric, lastV)}${!def.d && first > 0 ? ` (${signed((lastV / first - 1) * 100, 'pct')})` : ''}</p>
+  </svg><p class="kbd-read" aria-live="polite"></p><p class="note" style="margin-top:4px">${ymLabel(keys[0])} → ${ymLabel(keys[keys.length - 1])}: ${fmtV(ui.metric, first)} → ${fmtV(ui.metric, lastV)}${f.startsWith('pct') ? ` (${lastV >= first ? '+' : '−'}${Math.abs(lastV - first).toFixed(2)} points)` : !def.d && first > 0 ? ` (${signed((lastV / first - 1) * 100, 'pct')})` : ''}. Lowest ${fmtV(ui.metric, lo1)} (${ymLabel(loK)}), highest ${fmtV(ui.metric, hi1)} (${ymLabel(hiK)}).</p>${table}
   ${shared && vals2[vals2.length - 1] != null ? `<p class="note gap-note">Gap in ${ymLabel(last)}: <b style="color:${C2}">${esc(def2.l)}</b> is ${gapText(lastV, vals2[vals2.length - 1], f)} than ${esc(def.l)}</p>` : ''}
   <p class="chart-src">${src}${releaseText(ui.metric) ? `<br><span class="rel">${esc(releaseText(ui.metric))}</span>` : ''}</p>`;
 }
@@ -2085,7 +2145,138 @@ function chartSvg(series, def, s2, def2, ref) {
 // colours come from the map's own cool-to-warm scale, so the charts match the site's theme
 const MIX_LAYERS = [['Under 3%', 0], ['3–4%', 1], ['4–5%', 2], ['5–6%', 4], ['6% or more', 6]];
 const fmtC = (v, f) => v == null ? '—' : f === 'T' ? '$' + v.toFixed(1) + 'T' : f === 'pct' ? v.toFixed(1) + '%' : fmt(v, f);
+// ---------- Real Fed rate vs. R* ----------
+// Rows from the data builder: [period, real rate, Fed rate, expected inflation, 1 if this month's expectation isn't out,
+// [NY Fed, Richmond Fed, Fed officials, bond market] R* estimates, real rate with past-year inflation, "c"|"p"].
+const RS_SRC = ['New York Fed model', 'Richmond Fed model', 'Fed officials (long run − 2%)', 'Bond market (TIPS)'];
+const RS_STANCE = { easy: 'Accommodative', tight: 'Restrictive', near: 'Close to neutral' };
+const rsHidden = new Set(['past']);
+let rsCache = null;
+function rstarRows() {
+  const raw = ((D.meta || {}).rstar || {}).rows || [];
+  if (rsCache && rsCache.raw === raw) return rsCache.rows;
+  const med = a => { const x = [...a].sort((p, q) => p - q), n = x.length; return n % 2 ? x[(n - 1) / 2] : (x[n / 2 - 1] + x[n / 2]) / 2; };
+  const rows = raw.map(([q, real, nom, exp, est, r, past, esrc]) => {
+    const isQ = q.includes('Q'), v = r.filter(x => x != null), y = +q.slice(0, 4), n = isQ ? +q.slice(-1) : 0;
+    return { q, key: isQ ? `${y}-${String(n * 3).padStart(2, '0')}` : q, label: isQ ? `Q${n} ${y}` : ymLabel(q), live: !isQ,
+      t: isQ ? y + (n - 1) / 4 + 0.125 : y + (+q.slice(5) - 1) / 12 + 1 / 24, real, nom, exp, est, r, past, esrc,
+      rs: v.length ? med(v) : null, lo: Math.min(...v), hi: Math.max(...v) };
+  }).filter(d => d.rs != null);
+  rsCache = { raw, rows };
+  return rows;
+}
+const rsG = k => `data-layer="${k}"${rsHidden.has(k) ? ' style="display:none"' : ''}`;
+const rsStance = d => d.real < d.lo ? 'easy' : d.real > d.hi ? 'tight' : 'near';
+function rstarChart() {
+  const all = rstarRows(); if (all.length < 2) return '<p class="note">No data yet.</p>';
+  const now = all[all.length - 1];
+  const data = chartRange === 'all' ? all : all.filter(d => d.t >= now.t - +chartRange);
+  const narrow = innerWidth <= 820;
+  const W = narrow ? 400 : 760, H = narrow ? 230 : 380, L = narrow ? 40 : 48, R = 12, T = 14, B = 26;
+  const vals = data.flatMap(d => [d.lo, d.hi, d.real, ...(rsHidden.has('past') || d.past == null ? [] : [d.past])]);
+  const step = niceStep((Math.max(...vals) - Math.min(...vals)) / 5);
+  const lo = Math.floor(Math.min(...vals) / step) * step, hi = Math.ceil(Math.max(...vals) / step) * step;
+  const t0 = data[0].t, t1 = now.t, xT = t => L + (W - L - R) * (t - t0) / (t1 - t0), x = i => xT(data[i].t), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const ticks = []; for (let v = lo; v <= hi + 1e-9; v += step) ticks.push(+v.toFixed(6));
+  const span = t1 - t0, every = span > 40 ? 10 : span > 15 ? 5 : span > 6 ? 2 : 1;
+  const xt = []; for (let yr = Math.ceil(t0); yr <= t1; yr++) if (yr % every === 0) xt.push(yr);
+  const li = data.findIndex(d => d.live);
+  const liveBox = li > 0 ? `<rect x="${x(li - 1).toFixed(1)}" y="${T}" width="${(W - R - x(li - 1)).toFixed(1)}" height="${H - T - B}" fill="var(--line)" opacity=".55"/><text x="${W - R - 4}" y="${T + 12}" text-anchor="end" font-size="10.5" font-weight="600" fill="var(--muted)">Monthly update</text>` : '';
+  // fill between the real rate and an edge, cut where the line crosses it
+  const part = (i, edge, out) => {
+    const a = data[i], b = data[i + 1], da = a.real - a[edge], db = b.real - b[edge], xa = x(i), xb = x(i + 1);
+    if (out(da) && out(db)) return `<path d="M${xa.toFixed(1)},${y(a.real).toFixed(1)}L${xb.toFixed(1)},${y(b.real).toFixed(1)}L${xb.toFixed(1)},${y(b[edge]).toFixed(1)}L${xa.toFixed(1)},${y(a[edge]).toFixed(1)}Z"/>`;
+    if (out(da) === out(db)) return '';
+    const f = da / (da - db), xc = xa + (xb - xa) * f, yc = y(a.real + (b.real - a.real) * f);
+    return out(da) ? `<path d="M${xa.toFixed(1)},${y(a.real).toFixed(1)}L${xc.toFixed(1)},${yc.toFixed(1)}L${xa.toFixed(1)},${y(a[edge]).toFixed(1)}Z"/>`
+      : `<path d="M${xc.toFixed(1)},${yc.toFixed(1)}L${xb.toFixed(1)},${y(b.real).toFixed(1)}L${xb.toFixed(1)},${y(b[edge]).toFixed(1)}Z"/>`;
+  };
+  let eL = '', tL = '', eS = '', tS = '';
+  for (let i = 0; i < data.length - 1; i++) { eL += part(i, 'rs', d => d < 0); tL += part(i, 'rs', d => d > 0); eS += part(i, 'lo', d => d < 0); tS += part(i, 'hi', d => d > 0); }
+  const line = k => data.map((d, i) => d[k] == null ? '' : `${i && data[i - 1][k] != null ? 'L' : 'M'}${x(i).toFixed(1)},${y(d[k]).toFixed(1)}`).join('');
+  const band = data.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(d.hi).toFixed(1)}`).join('') + data.map((d, i) => [d, i]).reverse().map(([d, i]) => `L${x(i).toFixed(1)},${y(d.lo).toFixed(1)}`).join('') + 'Z';
+  const st = rsStance(now), gap = now.real - now.rs, last = (D.meta.rstar || {}).last || {};
+  const qs = data.filter(d => !d.live), pc = k => Math.round(qs.filter(d => rsStance(d) === k).length / Math.max(1, qs.length) * 100);
+  const keys = data.map(d => d.key);
+  const lg = [['real', '<i class="ln"></i>Real Fed rate'], ['rs', '<i class="dash"></i>R*, middle of 4 estimates'], ['band', '<i style="background:var(--rs-band);border:1px solid var(--rstar)"></i>R* range'],
+    ['easy', '<i style="background:var(--easy-fill);border:1px solid var(--easy)"></i>Accommodative'], ['tight', '<i style="background:var(--tight-fill);border:1px solid var(--tight)"></i>Restrictive'],
+    ['past', '<i class="dot"></i>With past-year inflation']];
+  const upTo = [last.hlw ? last.hlw.replace('-', ' ') : '', last.lm ? last.lm.replace('-', ' ') : '', last.sep ? ymLabel(last.sep.slice(0, 7)) + ' projections' : '', last.mkt ? 'daily, to ' + last.mkt : ''];
+  return `<div class="rs-legend" role="group" aria-label="Show or hide parts of the chart">${lg.map(([k, h]) => `<button type="button" data-rl="${k}" aria-pressed="${!rsHidden.has(k)}" title="Click to hide or show">${h}</button>`).join('')}</div>
+  <svg viewBox="0 0 ${W} ${H}" role="img" tabindex="0" data-rstar="1" data-keys='${JSON.stringify(keys)}' data-dims='${JSON.stringify({ W, L, R, t0, t1, lo, hi, T, B, H, from: all.length - data.length })}'
+    aria-label="Real Fed rate and R* from ${data[0].label} to ${now.label}. Latest real rate ${fmt(now.real, 'pct2')}, R* range ${fmt(now.lo, 'pct2')} to ${fmt(now.hi, 'pct2')}: ${RS_STANCE[st].toLowerCase()}. Use the left and right arrow keys to read each point.">
+    ${liveBox}
+    ${ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}" stroke="${t === 0 ? 'var(--muted)' : 'var(--line)'}" stroke-width="${t === 0 ? 1.2 : 1}"/><text x="${L - 6}" y="${(y(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--muted)">${+t.toFixed(2)}%</text>`).join('')}
+    ${xt.map(yr => `<text x="${xT(yr).toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="11" fill="var(--muted)">${yr}</text>`).join('')}
+    <g ${rsG('band')}><path d="${band}" fill="var(--rs-band)"/></g>
+    <g ${rsG('easy')}><g fill="var(--easy-soft)">${eL}</g><g fill="var(--easy-fill)">${eS}</g></g>
+    <g ${rsG('tight')}><g fill="var(--tight-soft)">${tL}</g><g fill="var(--tight-fill)">${tS}</g></g>
+    <g ${rsG('rs')}><path d="${line('rs')}" fill="none" stroke="var(--rstar)" stroke-width="2.2" stroke-dasharray="6 4"/></g>
+    <g ${rsG('past')}><path d="${line('past')}" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="2 3" opacity=".75"/></g>
+    <g ${rsG('real')}><path d="${line('real')}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round"/><circle cx="${x(data.length - 1).toFixed(1)}" cy="${y(now.real).toFixed(1)}" r="4" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/></g>
+    <line class="xh" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>
+    <circle class="xd" r="4.5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2" visibility="hidden"/>
+    <circle class="xd2" r="4.5" fill="var(--rstar)" stroke="var(--panel)" stroke-width="2" visibility="hidden"/>
+    <rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/>
+  </svg><p class="kbd-read" aria-live="polite"></p>
+  <div class="rs-stance"><span class="rs-pill ${st}">${RS_STANCE[st]}</span><span>${now.label}: real Fed rate <b>${fmt(now.real, 'pct2')}</b> (Fed rate ${fmt(now.nom, 'pct2')} − expected inflation ${fmt(now.exp, 'pct2')}) vs. R* range <b>${fmt(now.lo, 'pct2')} to ${fmt(now.hi, 'pct2')}</b>, middle ${fmt(now.rs, 'pct2')}</span></div>
+  <div class="rs-est">${RS_SRC.map((n, i) => `<div>${n}<b>${now.r[i] == null ? '—' : fmt(now.r[i], 'pct2')}</b>latest: ${upTo[i]}</div>`).join('')}</div>
+  <p class="note">${data[0].label} to ${now.label}: accommodative in ${pc('easy')}% of quarters, restrictive in ${pc('tight')}%, close to neutral in ${pc('near')}%. <b>Strong color</b> = beyond every R* estimate; <b>light color</b> = past the middle estimate but inside the range. Expected inflation is the Cleveland Fed's estimate for the next 12 months (before 1982, the past year's core PCE inflation stands in). R* can't be measured directly; each estimate keeps its latest value until its next release.</p>
+  <p class="chart-src">Source: <a href="https://fred.stlouisfed.org/series/DFF" target="_blank" rel="noopener">Fed funds rate</a> (Federal Reserve) · <a href="https://www.clevelandfed.org/indicators-and-data/inflation-expectations" target="_blank" rel="noopener">expected inflation</a> (Cleveland Fed) · R*: <a href="https://www.newyorkfed.org/research/policy/rstar" target="_blank" rel="noopener">New York Fed</a>, <a href="https://www.richmondfed.org/research/national_economy/natural_rate_interest" target="_blank" rel="noopener">Richmond Fed</a>, <a href="https://fred.stlouisfed.org/series/FEDTARMDLR" target="_blank" rel="noopener">FOMC projections</a>, <a href="https://fred.stlouisfed.org/series/DFII10" target="_blank" rel="noopener">TIPS yields</a> (5-year real rate 5 years ahead)${releaseText('rstar_gap') ? `<br><span class="rel">${esc(releaseText('rstar_gap'))}</span>` : ''}</p>`;
+}
+function rsApply(svg, hl) {
+  if (!svg) return;
+  svg.querySelectorAll('[data-layer]').forEach(g => { const k = g.dataset.layer; g.style.display = rsHidden.has(k) ? 'none' : ''; g.style.opacity = hl && hl !== k ? '.18' : ''; });
+}
+function rsShow(svg, i) {
+  const all = rstarRows(), dm = JSON.parse(svg.dataset.dims), d = all[dm.from + i]; if (!d) return;
+  const xT = t => dm.L + (dm.W - dm.L - dm.R) * (t - dm.t0) / (dm.t1 - dm.t0), y = v => dm.T + (dm.H - dm.T - dm.B) * (1 - (v - dm.lo) / (dm.hi - dm.lo));
+  const cx = xT(d.t);
+  const xh = svg.querySelector('.xh'); xh.setAttribute('x1', cx); xh.setAttribute('x2', cx); xh.setAttribute('visibility', 'visible');
+  const d1 = svg.querySelector('.xd'), d2 = svg.querySelector('.xd2');
+  d1.setAttribute('cx', cx); d1.setAttribute('cy', y(d.real)); d1.setAttribute('visibility', rsHidden.has('real') ? 'hidden' : 'visible');
+  d2.setAttribute('cx', cx); d2.setAttribute('cy', y(d.rs)); d2.setAttribute('visibility', rsHidden.has('rs') ? 'hidden' : 'visible');
+  const st = rsStance(d), tip = svg.parentElement.querySelector('.ctip');
+  tip.innerHTML = `<b>${d.label}</b>${d.live ? ' · monthly update' : ''}<br>Fed rate ${fmt(d.nom, 'pct2')} − ${d.esrc === 'c' ? 'expected' : 'past-year'} inflation ${fmt(d.exp, 'pct2')}${d.est ? '*' : ''}<br>Real Fed rate: <b>${fmt(d.real, 'pct2')}</b>`
+    + (!rsHidden.has('past') && d.esrc === 'c' && d.past != null ? `<br>With past-year inflation: ${fmt(d.past, 'pct2')}` : '')
+    + `<br>R* middle: <b>${fmt(d.rs, 'pct2')}</b> (range ${fmt(d.lo, 'pct2')} to ${fmt(d.hi, 'pct2')})<br>`
+    + RS_SRC.map((n, j) => d.r[j] == null ? '' : `<span style="opacity:.8">· ${n}: ${fmt(d.r[j], 'pct2')}</span><br>`).join('')
+    + `<span class="gap">${RS_STANCE[st]}${st === 'near' ? '' : ` (${st === 'easy' ? 'below' : 'above'} every estimate)`}</span>${d.est ? '<br>*this month’s expectation isn’t out yet: last month’s used' : ''}`;
+  tip.style.display = 'block';
+  const r = svg.getBoundingClientRect(), px = cx * r.width / dm.W, tw = tip.offsetWidth;
+  tip.style.left = Math.max(0, px + 14 + tw > r.width ? px - 14 - tw : px + 14) + 'px'; tip.style.top = (svg.offsetTop + 6) + 'px';
+  const out = svg.parentElement.querySelector('.kbd-read');
+  if (out) out.textContent = `${d.label}: real Fed rate ${fmt(d.real, 'pct2')}, R* range ${fmt(d.lo, 'pct2')} to ${fmt(d.hi, 'pct2')} (middle ${fmt(d.rs, 'pct2')}): ${RS_STANCE[st].toLowerCase()}.`;
+  svg.dataset.ki = i;
+}
+function rsHover(e, svg) {
+  const dm = JSON.parse(svg.dataset.dims), r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) * dm.W / r.width;
+  const t = dm.t0 + (sx - dm.L) / (dm.W - dm.L - dm.R) * (dm.t1 - dm.t0), rows = rstarRows().slice(dm.from);
+  let best = 0; rows.forEach((d, i) => { if (Math.abs(d.t - t) < Math.abs(rows[best].t - t)) best = i; });
+  rsShow(svg, best);
+}
+document.getElementById('dBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-rl]'); if (!b) return;
+  const k = b.dataset.rl; rsHidden.has(k) ? rsHidden.delete(k) : rsHidden.add(k);
+  if (k === 'past') { renderDrawer(); return; } // the scale may change
+  b.setAttribute('aria-pressed', String(!rsHidden.has(k))); rsApply(document.querySelector('#chart svg[data-rstar]'));
+});
+for (const [ev, on] of [['mouseover', 1], ['focusin', 1], ['mouseout', 0], ['focusout', 0]])
+  document.getElementById('dBody').addEventListener(ev, e => {
+    const b = e.target.closest && e.target.closest('[data-rl]'); if (!b) return;
+    rsApply(document.querySelector('#chart svg[data-rstar]'), on && !rsHidden.has(b.dataset.rl) ? b.dataset.rl : null);
+  });
+document.getElementById('dBody').addEventListener('keydown', e => {
+  const svg = e.target.closest && e.target.closest('.chart svg[data-rstar]');
+  if (!svg || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+  e.preventDefault();
+  const n = rstarRows().length - JSON.parse(svg.dataset.dims).from;
+  let i = svg.dataset.ki == null ? n - 1 : +svg.dataset.ki;
+  i = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : Math.max(0, Math.min(n - 1, i + (e.key === 'ArrowLeft' ? -1 : 1)));
+  rsShow(svg, i);
+});
 function customChart(k, level, id, p) {
+  if (k === 'rstar_gap') return rstarChart();
   let src, keys, layers, line, kind, yFmt, yMax;
   if (k === 'rate_mix') {
     src = rateMixSeries(level, id, p) || {};
@@ -2199,8 +2390,23 @@ function niceStep(raw) {
   const p = Math.pow(10, Math.floor(Math.log10(raw || 1))), n = raw / p;
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
 }
+// Keyboard: focus a chart (Tab), then the left/right arrow keys step through the points and read each one out.
+document.getElementById('dBody').addEventListener('keydown', e => {
+  const svg = e.target.closest && e.target.closest('.chart svg[data-vals]');
+  if (!svg || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+  e.preventDefault();
+  const keys = JSON.parse(svg.dataset.keys), vals = JSON.parse(svg.dataset.vals), d = JSON.parse(svg.dataset.dims), n = keys.length;
+  let i = svg.dataset.ki == null ? n - 1 : +svg.dataset.ki;
+  i = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : Math.max(0, Math.min(n - 1, i + (e.key === 'ArrowLeft' ? -1 : 1)));
+  svg.dataset.ki = i;
+  const r = svg.getBoundingClientRect(), sx = d.L0 + (d.W - d.L0 - d.R0) * i / (n - 1);
+  svg.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: r.left + sx * r.width / d.W, clientY: r.top + r.height / 2 }));
+  const out = svg.parentElement.querySelector('.kbd-read');
+  if (out) out.textContent = `${ymLabel(keys[i])}: ${fmtV(ui.metric, vals[i])} (point ${i + 1} of ${n})`;
+});
 document.getElementById('dBody').addEventListener('mousemove', e => {
   const svg = e.target.closest('.chart svg'); if (!svg) return;
+  if (svg.dataset.rstar) { rsHover(e, svg); return; }
   if (svg.dataset.custom) { // stacked charts: every layer's value for the quarter under the pointer
     const c = JSON.parse(svg.dataset.custom), r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) * c.W / r.width;
     const i = Math.max(0, Math.min(c.n - 1, c.kind === 'bar' ? Math.floor((sx - c.L0) / (c.PW / c.n)) : Math.round((sx - c.L0) / c.PW * (c.n - 1))));
@@ -2239,7 +2445,7 @@ document.getElementById('dBody').addEventListener('mousemove', e => {
 });
 document.getElementById('dBody').addEventListener('mouseleave', () => {
   document.querySelectorAll('.chart .ctip').forEach(t => t.style.display = 'none');
-  document.querySelectorAll('.chart .xh, .chart .xd').forEach(el => el.setAttribute('visibility', 'hidden'));
+  document.querySelectorAll('.chart .xh, .chart .xd, .chart .xd2').forEach(el => el.setAttribute('visibility', 'hidden'));
 }, true);
 
 // ---------- table view ----------
