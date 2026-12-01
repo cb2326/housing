@@ -1570,8 +1570,144 @@ def treasury_10y():
         return cached
 
 
-def xlsx_rows(data):
-    """Rows of the first sheet of an Excel file, as lists of text (empty cells are ''). Standard library only."""
+def fred_series(sid, min_rows=50):
+    """One FRED series as {"YYYY-MM-DD": value} (free CSV, no key). Saved, so a failed download keeps the last copy."""
+    cached = load_dcache(f"fred_{sid}.json") or {}
+    try:
+        data = fetch(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}", f"fred_{sid}.csv", PLAIN, timeout=60, tries=2)
+        out = {r[0]: num(r[1]) for r in list(rows(data))[1:] if len(r) == 2 and re.match(r"\d{4}-\d\d-\d\d$", r[0]) and num(r[1]) is not None}
+        if len(out) < max(min_rows, len(cached) * 0.9):
+            raise ValueError(f"only {len(out)} rows")
+        save_dcache(f"fred_{sid}.json", out)
+        return out
+    except Exception as e:
+        print(f"  (FRED {sid} not available: {e}); using the saved copy")
+        return cached
+
+
+def _xlsx_quarters(data, sheet_no, date_col, val_col):
+    """{"YYYY-Qn": value} from an Excel sheet whose date column holds Excel day numbers."""
+    out = {}
+    for row in xlsx_rows(data, sheet_no):
+        if len(row) <= max(date_col, val_col):
+            continue
+        d, v = num(row[date_col]), num(row[val_col])
+        if d is None or v is None or d < 10000:
+            continue
+        day = date.fromordinal(date(1899, 12, 30).toordinal() + int(d))  # Excel day number -> date
+        out[f"{day.year}-Q{(day.month - 1) // 3 + 1}"] = round(v, 2)
+    return out
+
+
+def rstar_estimates():
+    """Two model estimates of R*, the neutral real interest rate, quarterly: the New York Fed's Holston-Laubach-Williams
+    (since 1961) and the Richmond Fed's Lubik-Matthes (median, since 1967). Saved, so a failed download keeps the last copy."""
+    cached = load_dcache("rstar_models.json") or {}
+    out = {"hlw": cached.get("hlw", {}), "lm": cached.get("lm", {})}
+    try:
+        data = fetch("https://www.newyorkfed.org/medialibrary/media/research/economists/williams/data/Holston_Laubach_Williams_current_estimates.xlsx",
+                     "nyfed_hlw.xlsx", UA, timeout=90, tries=2)
+        hlw = _xlsx_quarters(data, 2, 0, 10)  # sheet "HLW Estimates": column A = date, column K = US r*
+        if len(hlw) < 200:
+            raise ValueError(f"only {len(hlw)} quarters")
+        out["hlw"] = hlw
+    except Exception as e:
+        print(f"  (NY Fed R* not available: {e}); using the saved copy")
+    try:
+        data = fetch("https://www.richmondfed.org/-/media/RichmondFedOrg/research/economists/bios/data/lubik_matthes_natural_rate_interest.xlsx",
+                     "richfed_lm.xlsx", UA, timeout=90, tries=2)
+        lm = _xlsx_quarters(data, 1, 0, 2)  # column A = date, column C = median estimate
+        if len(lm) < 150:
+            raise ValueError(f"only {len(lm)} quarters")
+        out["lm"] = lm
+    except Exception as e:
+        print(f"  (Richmond Fed R* not available: {e}); using the saved copy")
+    save_dcache("rstar_models.json", out)
+    return out
+
+
+def policy_rates():
+    """The Fed funds rate (monthly since 1954; this month = average of the days so far) and the "Real Fed rate vs. R*"
+    chart: the Fed funds rate minus expected inflation over the next 12 months (Cleveland Fed, since 1982; before that the
+    past 12 months of core PCE inflation), against four R* estimates: [NY Fed model, Richmond Fed model,
+    Fed officials' longer-run rate minus the 2% target, bond market 5-year real rate 5 years ahead (TIPS)].
+    Rows: [period ("YYYY-Qn", then "YYYY-MM" after the last model quarter), real rate, Fed rate, expected inflation,
+    1 if this month's expectation isn't out yet, [4 R* values or null], real rate with past inflation, "c"|"p"]."""
+    ff_m, dff = fred_series("FEDFUNDS", 500), fred_series("DFF", 20000)
+    cle, pce = fred_series("EXPINF1YR", 400), fred_series("PCEPILFE", 600)
+    sep, d5, d10 = fred_series("FEDTARMDLR", 20), fred_series("DFII5", 4000), fred_series("DFII10", 4000)
+    models = rstar_estimates()
+    if not ff_m or not models.get("hlw"):
+        return {}, {}
+    def by_month(d):  # daily values -> monthly averages
+        g = {}
+        for k, v in d.items():
+            g.setdefault(k[:7], []).append(v)
+        return {m: sum(v) / len(v) for m, v in g.items()}
+    ffm = {k[:7]: v for k, v in ff_m.items()}
+    ffm.update({m: v for m, v in by_month(dff).items() if m not in ffm or m >= max(ffm)})  # newest month from the daily rate
+    clem, pcem = {k[:7]: v for k, v in cle.items()}, {k[:7]: v for k, v in pce.items()}
+    mkt_d = {k: 2 * d10[k] - d5[k] for k in d10 if k in d5}
+    mktm = by_month(mkt_d)
+    sep_pts = sorted((k, v - 2.0) for k, v in sep.items())
+
+    def avg(d, ms):
+        v = [d[m] for m in ms if m in d]
+        return sum(v) / len(v) if len(v) == len(ms) else None
+
+    def past_infl(ms):  # core PCE over these months vs the same months a year earlier, in %
+        a, b = avg(pcem, ms), avg(pcem, [months_back(m, 12) for m in ms])
+        return (a / b - 1) * 100 if a and b else None
+
+    def sep_at(m):
+        v = None
+        for k, x in sep_pts:
+            if k[:7] <= m:
+                v = x
+        return v
+
+    hlw, lm = models["hlw"], models["lm"]
+    last_q = max(max(hlw), max(lm) if lm else "")
+    rows_out, last_cle = [], None
+    q = "1961-Q1"
+    while q <= last_q:
+        y, n = int(q[:4]), int(q[-1])
+        ms = [f"{y}-{m:02d}" for m in range(3 * n - 2, 3 * n + 1)]
+        f, e_c, e_p = avg(ffm, ms), avg(clem, ms), past_infl(ms)
+        carry = lambda d: d.get(q, d[max(d)] if d and q > max(d) else None)
+        r = [carry(hlw), carry(lm) if lm else None, sep_at(ms[-1]), avg(mktm, ms)]
+        if f is not None and (e_c is not None or e_p is not None):
+            e, src = (e_c, "c") if e_c is not None else (e_p, "p")
+            rows_out.append([q, round(f - e, 2), round(f, 2), round(e, 2), 0, [None if x is None else round(x, 2) for x in r],
+                             None if e_p is None else round(f - e_p, 2), src])
+        y, n = (y, n + 1) if n < 4 else (y + 1, 1)
+        q = f"{y}-Q{n}"
+    m = f"{last_q[:4]}-{int(last_q[-1]) * 3 + 1:02d}" if int(last_q[-1]) < 4 else f"{int(last_q[:4]) + 1}-01"
+    last_pce = None
+    while m <= max(ffm):
+        f = ffm[m]
+        e_p = past_infl([months_back(m, 2), months_back(m, 1), m])
+        if e_p is not None:
+            last_pce = e_p
+        if m in clem:
+            e, est = clem[m], 0
+            last_cle = e
+        else:
+            e, est = (last_cle if last_cle is not None else clem[max(clem)]), 1
+        r = [hlw[max(hlw)], lm[max(lm)] if lm else None, sep_at(m), mktm.get(m)]
+        rows_out.append([m, round(f - e, 2), round(f, 2), round(e, 2), est, [None if x is None else round(x, 2) for x in r],
+                         None if last_pce is None else round(f - last_pce, 2), "c"])
+        y, mo = int(m[:4]), int(m[5:])
+        m = f"{y}-{mo + 1:02d}" if mo < 12 else f"{y + 1}-01"
+    fed = {"monthly": {k: round(v, 2) for k, v in sorted(ffm.items())}, "now": dff[max(dff)] if dff else None, "date": max(dff) if dff else None}
+    rstar = {"rows": rows_out, "last": {"hlw": max(hlw), "lm": max(lm) if lm else None, "sep": sep_pts[-1][0] if sep_pts else None,
+                                        "mkt": max(mkt_d) if mkt_d else None, "cle": max(clem) if clem else None, "ff": fed["date"]}}
+    print(f"  Fed funds rate since {min(ffm)}; R* chart {rows_out[0][0]} to {rows_out[-1][0]}")
+    return fed, rstar
+
+
+def xlsx_rows(data, sheet_no=1):
+    """Rows of one sheet of an Excel file (the first by default), as lists of text (empty cells are ''). Standard library only."""
     import xml.etree.ElementTree as ET
     ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
     zf = zipfile.ZipFile(io.BytesIO(data))
@@ -1579,7 +1715,9 @@ def xlsx_rows(data):
     if "xl/sharedStrings.xml" in zf.namelist():
         for si in ET.fromstring(zf.read("xl/sharedStrings.xml")).iter(ns + "si"):
             shared.append("".join(t.text or "" for t in si.iter(ns + "t")))
-    sheet = sorted(n for n in zf.namelist() if n.startswith("xl/worksheets/sheet"))[0]
+    sheet = f"xl/worksheets/sheet{sheet_no}.xml"
+    if sheet not in zf.namelist():
+        sheet = sorted(n for n in zf.namelist() if n.startswith("xl/worksheets/sheet"))[0]
     with zf.open(sheet) as f:
         for _, el in ET.iterparse(f):
             if el.tag != ns + "row":
@@ -2396,6 +2534,7 @@ def main():
     rate_hist, rate, rate_day = mortgage_rate()
     t10 = treasury_10y()
     equity, rmix = home_equity(), rate_mix()
+    fed_funds, rstar = policy_rates()
     print("Inflation (CPI)")
     cpi, cpi_index = cpi_inflation()
     LONG = long_view(rate_hist, cpi_index)
@@ -2800,14 +2939,14 @@ def main():
                   "migration": max(mig_years) if mig_years else None, "air": max(aqi) if aqi else None,
                   "hud": max(hud.get("years") or {"": 0}) or None},
         "mortgage": {"rate": rate, "date": rate_day, "history": trim_series(rate_hist, "2000-01")},
-        "cpi": {k: v for k, v in cpi.items() if k >= "2000-01"},
+        "cpi": {k: v for k, v in cpi.items() if k >= "1975-01"},  # (since 1975: the real mortgage rate chart)
         "long": LONG,
         # nationwide rates for the rate charts: the 30-year mortgage rate (monthly average since April 1971) and the
         # 10-year Treasury yield (monthly average since January 1962), with the latest week / day
         "rates": {"mortgage": rate_hist, "t10": t10.get("monthly") or {}, "t10_now": t10.get("now"), "t10_date": t10.get("date")},
         # homes' value and mortgage debt ($ trillions, quarterly since 1945) and the rate mix of outstanding mortgages
         # (% in each rate band + average rate, quarterly since 2013, for the US and each state)
-        "equity": equity, "rate_mix": rmix,
+        "equity": equity, "rate_mix": rmix, "fed_funds": fed_funds, "rstar": rstar,
         "counts": {k: len(v) for k, v in places.items()},
     }
     for lvl, ps in places.items():
@@ -3259,7 +3398,7 @@ document.getElementById('dlPdf').addEventListener('click', () => {{
         f.write(hub)
     with open(os.path.join(root, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
-        for u in ["/", "/markets/", "/armenia/"] + urls:
+        for u in ["/", "/markets/", "/armenia/", "/accessibility/"] + urls:
             f.write(f"<url><loc>{SITE_URL}{u}</loc><lastmod>{built}</lastmod></url>\n")
         f.write("</urlset>\n")
     with open(os.path.join(root, "robots.txt"), "w", encoding="utf-8") as f:
