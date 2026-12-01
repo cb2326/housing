@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accessibility · Open Housing Atlas</title>
+<meta name="description" content="How Open Housing Atlas works with screen readers, keyboards and zoom, and how to report a problem.">
+<link rel="canonical" href="https://openhousingatlas.com/accessibility/">
+<style>
+  :root { --text: #111827; --muted: #4b5563; --line: #e5e7eb; --accent: #1e40af; --bg: #f5f6f8; --panel: #fff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .skip { position: absolute; left: -999px; } .skip:focus { left: 12px; top: 12px; background: #fff; padding: 8px 12px; border-radius: 8px; }
+  header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 14px 16px; }
+  header a { color: var(--text); font-weight: 700; text-decoration: none; }
+  main { max-width: 720px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 24px; }
+  h2 { font-size: 19px; margin: 28px 0 8px; }
+  ul { padding-left: 20px; } li { margin: 4px 0; }
+  a { color: var(--accent); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-top: 10px; }
+  small { color: var(--muted); }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><a href="/">← Open Housing Atlas</a></header>
+<main id="main">
+  <h1>Accessibility</h1>
+  <p class="lead">Open Housing Atlas should be usable by everyone, including people who use a screen reader, a keyboard instead of a mouse, or a zoomed-in screen.</p>
+
+  <h2>What works today</h2>
+  <ul>
+    <li><b>Every chart has a written summary</b> (start, end, lowest and highest values) that screen readers read out.</li>
+    <li><b>"Show as table"</b> under each line chart lists every value as plain text.</li>
+    <li><b>Keyboard:</b> press Tab to reach a chart, then the left and right arrow keys to step through the points. Home and End jump to the first and last.</li>
+    <li><b>The map has a text alternative:</b> the Table button lists every state, metro, county or ZIP code with its value. You can sort and filter it.</li>
+    <li><b>"What each color means"</b> under the map legend gives the number range for every color, so color is never the only clue.</li>
+    <li><b>Every place has its own text report page</b>, for example <a href="/united-states/">the United States report</a>, and <a href="/markets/">a list of all of them</a>.</li>
+    <li>Text meets the WCAG 2.1 AA contrast level, and the site works when zoomed to 200%.</li>
+  </ul>
+
+  <h2>Known limits</h2>
+  <ul>
+    <li>The map itself is a picture of colored shapes. Use the Table button or the report pages for the same numbers in text.</li>
+    <li>Some charts with two lines or stacked bars describe the main line only; hover or the keyboard reads each point.</li>
+    <li>Data comes from outside sources and is shown as published.</li>
+  </ul>
+
+  <h2>Our goal</h2>
+  <p>We aim to meet the <a href="https://www.w3.org/TR/WCAG21/">Web Content Accessibility Guidelines (WCAG) 2.1</a> at level AA. This is a free, one-person project, so some parts are still being improved.</p>
+
+  <div class="card">
+    <h2 style="margin-top:0">Found a problem?</h2>
+    <p style="margin:0">Email <a href="mailto:contact@openhousingatlas.com?subject=Accessibility">contact@openhousingatlas.com</a> and say which page and what got in the way. We aim to reply within 5 business days, and we can send the numbers you need in another format.</p>
+  </div>
+  <p><small>Last reviewed December 2026.</small></p>
+</main>
+</body>
+</html>
