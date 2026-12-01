@@ -416,8 +416,18 @@ def census_population(R):
 
 def census_age(R):
     """Age groups and median age by county for every year since 2010 (Population Estimates by age). Returns the latest year."""
-    old = try_fetch(f"{CENSUS}/popest/datasets/2010-2020/counties/asrh/CC-EST2020-AGESEX-ALL.csv", "census_age_2010s.csv")
+    # The 2010s file never changes: its figures are also saved in data_cache, so a blocked download (Census sometimes
+    # sends a "Request Rejected" page instead of the file) doesn't lose the 2010-2019 history.
+    old, _ = fetch_first([f"{CENSUS}/popest/datasets/2010-2020/counties/asrh/CC-EST2020-AGESEX-ALL.csv"], "census_age_2010s.csv", b"SUMLEV")
     new, url = fetch_first([f"{CENSUS}/popest/datasets/2020-{y}/counties/asrh/cc-est{y}-agesex-all.csv" for y in range(THIS_YEAR, THIS_YEAR - 4, -1)], "census_age.csv", b"POPESTIMATE")
+    saved_2010s = load_dcache("census_age_2010s.json") or {}
+    if not old and saved_2010s:
+        print("  (2010s age file not available: using the saved figures)")
+        for pid, fields in saved_2010s.items():
+            for field, years in fields.items():
+                for y, v in years.items():
+                    rput(R, pid, field, int(y), v)
+    keep_2010s = {}
     latest = None
     for data, year_of in ((old, lambda k: 2007 + k if 3 <= k <= 12 else None), (new, lambda k: 2018 + k if k >= 2 else None)):
         if not data:
@@ -425,6 +435,13 @@ def census_age(R):
         r = rows(data, "latin-1")
         head = next(r)
         col = {h: i for i, h in enumerate(head)}
+        if not all(h in col for h in ("SUMLEV", "STATE", "COUNTY", "YEAR")):
+            print(f"  (Census age file has unexpected columns, skipped: {head[:6]})")
+            continue
+        if data is old:  # remember the 2010s figures as they are written
+            put = lambda pid, field, y, v: (rput(R, pid, field, y, v), v is not None and keep_2010s.setdefault(pid, {}).setdefault(field, {}).__setitem__(str(y), v))
+        else:
+            put = lambda pid, field, y, v: rput(R, pid, field, y, v)
         for row in r:
             if not row or row[col["SUMLEV"]].zfill(3) != "050":  # the 2010s file writes "50", not "050"
                 continue
@@ -438,17 +455,19 @@ def census_age(R):
             pop = g("POPESTIMATE")
             if not pop:
                 continue
-            rput(R, pid, "agepop", y, pop)
-            rput(R, pid, "u18", y, g("UNDER5_TOT", "AGE513_TOT", "AGE1417_TOT"))
-            rput(R, pid, "a2544", y, g("AGE2544_TOT"))
-            rput(R, pid, "a65", y, g("AGE65PLUS_TOT"))
-            rput(R, pid, "a75", y, g("AGE7579_TOT", "AGE8084_TOT", "AGE85PLUS_TOT"))
+            put(pid, "agepop", y, pop)
+            put(pid, "u18", y, g("UNDER5_TOT", "AGE513_TOT", "AGE1417_TOT"))
+            put(pid, "a2544", y, g("AGE2544_TOT"))
+            put(pid, "a65", y, g("AGE65PLUS_TOT"))
+            put(pid, "a75", y, g("AGE7579_TOT", "AGE8084_TOT", "AGE85PLUS_TOT"))
             med = num(row[col["MEDIAN_AGE_TOT"]]) if "MEDIAN_AGE_TOT" in col else None
             if med:
-                rput(R, pid, "medage", y, med)
-                rput(R, pid, "medage_w", y, med * pop)
+                put(pid, "medage", y, med)
+                put(pid, "medage_w", y, med * pop)
             if data is new:
                 latest = max(latest or 0, y)
+    if keep_2010s and len(keep_2010s) >= len(saved_2010s) * 0.9:
+        save_dcache("census_age_2010s.json", keep_2010s)
     return latest
 
 
