@@ -3305,7 +3305,7 @@ def write_pages(places, hist, meta, metro_names, metro_counties, county_to_cbsa)
                 link_groups.append(("Nearby and similar counties", [(title("county", c), places["county"][c]["_url"]) for c in near[:10]]))
                 zl = sorted(zips_of.get(pid, []))
                 if zl:
-                    link_groups.append((f"ZIP codes in {p['n']} (open on the map)", [(z, f"/#zip/{z}") for z in zl]))
+                    link_groups.append((f"ZIP codes in {p['n']} (open on the map)", [(z, f"/us/#zip/{z}") for z in zl]))
             # five headline tiles, each with a plain-English line, for readers new to housing data
             tile = lambda label, big, note="", tone="": f'<div class="kpi"><span>{label}</span><b class="{tone}">{big}</b><small>{note}</small></div>'
             tiles = []
@@ -3359,7 +3359,7 @@ def write_pages(places, hist, meta, metro_names, metro_counties, county_to_cbsa)
                     + (f", fair value {_fmt(v.get('fair_value'), 'usd')}" if v.get("fair_value") else "")
                     + (f", rent {_fmt(v.get('rent'), 'usd')}" if v.get("rent") else "")
                     + ". Forecast, schools, risk and more. Free, updated twice a month.")
-            hash_link = f"/#{lvl}/{pid}"
+            hash_link = f"/us/#{lvl}/{pid}"
             page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(name)} Housing Market: Home Prices, Rent and Forecast ({zm[:4]}) | Open Housing Atlas</title>
 <meta name="description" content="{esc(desc)}"><link rel="canonical" href="{SITE_URL}{p['_url']}">
@@ -3410,14 +3410,14 @@ document.getElementById('dlPdf').addEventListener('click', () => {{
 <title>Housing markets by state, metro and county ({zm[:4]}) | Open Housing Atlas</title><meta name="description" content="Home values, rent, forecasts and more for every US state, metro area and county. Free, updated twice a month.">
 <link rel="canonical" href="{SITE_URL}/markets/"><link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600;700&display=swap" rel="stylesheet"><style>{PAGE_CSS}</style>
 <script data-goatcounter="https://openhousingatlas.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script></head><body>
-<header class="top"><div><a class="logo" href="/">Open Housing Atlas</a><a class="btn" href="/">Open the map</a></div></header>
+<header class="top"><div><a class="logo" href="/">Open Housing Atlas</a><a class="btn" href="/us/">Open the map</a></div></header>
 <main><h1>US housing markets</h1><p class="sub">Every state, metro area and county · data through {data_month}</p>{"".join(rows)}</main></body></html>"""
     os.makedirs(os.path.join(root, "markets"), exist_ok=True)
     with open(os.path.join(root, "markets", "index.html"), "w", encoding="utf-8") as f:
         f.write(hub)
     with open(os.path.join(root, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
-        for u in ["/", "/markets/", "/armenia/", "/accessibility/", "/privacy/", "/terms/"] + urls:
+        for u in ["/", "/us/", "/markets/", "/armenia/", "/accessibility/", "/privacy/", "/terms/"] + urls:
             f.write(f"<url><loc>{SITE_URL}{u}</loc><lastmod>{built}</lastmod></url>\n")
         f.write("</urlset>\n")
     with open(os.path.join(root, "robots.txt"), "w", encoding="utf-8") as f:
