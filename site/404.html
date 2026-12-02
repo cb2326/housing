@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found · Open Housing Atlas</title>
+<script>
+// Web addresses are case-sensitive: /US, /Us, /ARMENIA… forward to the real lowercase pages.
+(function () {
+  var p = location.pathname, low = p.toLowerCase();
+  if (low !== p) { location.replace(low + location.search + location.hash); return; }
+  if (/^\/(us|armenia)$/.test(p)) location.replace(p + '/' + location.search + location.hash);
+})();
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Roboto+Slab:wght@700&display=swap">
+<style>
+  body { margin: 0; background: #f5f6f8; color: #111827; font: 16px/1.6 "Inter", system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; padding: 24px; box-sizing: border-box; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 28px; max-width: 460px; text-align: center; }
+  h1 { font: 700 26px/1.2 "Roboto Slab", Georgia, serif; margin: 0 0 8px; }
+  p { color: #4b5563; margin: 0 0 18px; }
+  .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  a.btn { background: #1e40af; color: #fff; text-decoration: none; font-weight: 600; padding: 10px 18px; border-radius: 999px; }
+  a.btn.line { background: #fff; color: #1e40af; border: 1px solid #e5e7eb; }
+  a:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+</style></head>
+<body><div class="card"><h1>Page not found</h1><p>That address doesn't exist on Open Housing Atlas. Try one of these:</p>
+<div class="row"><a class="btn" href="/us/">US map</a><a class="btn" href="/armenia/">Armenia map</a><a class="btn line" href="/">Home</a></div></div></body></html>
