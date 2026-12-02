@@ -22,7 +22,7 @@
 <meta name="twitter:image" content="https://openhousingatlas.com/armenia/og-armenia.png?v=2">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231e40af'/%3E%3Cpath d='M14 20l11-5 14 5 11-5v29l-11 5-14-5-11 5z' fill='none' stroke='%23e8eefc' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpath d='M25 15v29M39 20v29' stroke='%239db4ef' stroke-width='3.5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Armenian:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Slab:wght@500;600;700&family=Noto+Sans+Armenian:wght@400;600&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
   :root {
@@ -30,7 +30,8 @@
     --bg: #f5f6f8; --panel: #ffffff; --panel-2: #f3f4f6; --line: #e5e7eb; --text: #111827; --muted: #6b7280;
     --accent: #1e40af; --accent-soft: #e8eefc; --warm: #f59e0b;
     --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px -10px rgba(16, 24, 40, .18);
-    --display: "Fraunces", Georgia, "Times New Roman", serif;
+    --display: "Roboto Slab", "Noto Sans Armenian", Georgia, "Times New Roman", serif;
+  --slab: "Roboto Slab", "Noto Sans Armenian", Georgia, "Times New Roman", serif; /* the site name and place names */
     --sans: "Inter", "Noto Sans Armenian", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
     --hy: "Noto Sans Armenian", "Inter", system-ui, sans-serif;
     --na: #e5e7eb;
@@ -46,7 +47,7 @@
   .side { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; z-index: 5; }
   .brand { display: flex; align-items: center; gap: 10px; padding: 16px 16px 6px; text-decoration: none; color: inherit; }
   .brand svg { width: 34px; height: 34px; flex: none; }
-  .brand h1 { margin: 0; font: 600 21px/1.1 var(--display); }
+  .brand h1 { margin: 0; font: 700 21px/1.1 var(--slab); }
   .brand small { display: block; color: var(--muted); font: 12px var(--sans); margin-top: 2px; }
   .country { display: flex; gap: 6px; margin: 6px 14px 10px; }
   .country a, .country span { flex: 1; text-align: center; padding: 6px 8px; border-radius: 9px; border: 1px solid var(--line); font-weight: 600; font-size: 12.5px; text-decoration: none; color: var(--muted); }
@@ -193,7 +194,7 @@
     .stage .topbar, .stage .leaflet-left { transition: left .22s ease; }
   }
   .d-head { padding: 16px 18px 12px; border-bottom: 1px solid var(--line); position: relative; }
-  .d-head h2 { margin: 0; font: 700 26px/1.15 var(--display); padding-right: 40px; color: var(--accent); letter-spacing: -0.01em; }
+  .d-head h2 { margin: 0; font: 700 26px/1.15 var(--slab); padding-right: 40px; color: var(--accent); letter-spacing: -0.01em; }
   .metric-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 8px; }
   .dp-switch { position: relative; display: inline-flex; align-items: center; gap: 10px; font: 600 17px var(--sans); cursor: pointer; padding: 6px 10px 6px 0; }
   .dp-switch .sw { font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
