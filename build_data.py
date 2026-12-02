@@ -3171,9 +3171,9 @@ def _summary(name, v, rate):
 
 PAGE_CSS = """*{box-sizing:border-box}body{margin:0;font:16px/1.6 Inter,'Segoe UI',system-ui,sans-serif;color:#1d1b17;background:#faf7f1}
 a{color:#1e40af}header.top{background:#fff;border-bottom:1px solid #e7e2d8}header.top div{max-width:960px;margin:0 auto;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.logo{font:600 20px Fraunces,Georgia,serif;color:#172b6b;text-decoration:none}.btn{background:#1e40af;color:#fff;padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:600;font-size:14px;white-space:nowrap}
+.logo{font:600 20px "Roboto Slab",Georgia,serif;color:#172b6b;text-decoration:none}.btn{background:#1e40af;color:#fff;padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:600;font-size:14px;white-space:nowrap}
 main{max-width:960px;margin:0 auto;padding:20px}.crumbs{font-size:13px;color:#6b6457}.crumbs a{color:#6b6457}
-h1{font:600 32px/1.2 Fraunces,Georgia,serif;margin:6px 0 4px;color:#172b6b}h2{font:600 21px Fraunces,Georgia,serif;margin:28px 0 10px;color:#172b6b}
+h1{font:600 32px/1.2 "Roboto Slab",Georgia,serif;margin:6px 0 4px;color:#172b6b}h2{font:600 21px "Roboto Slab",Georgia,serif;margin:28px 0 10px;color:#172b6b}
 .sub{color:#6b6457;font-size:14px;margin:0 0 18px}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .kpi{background:#fff;border:1px solid #e7e2d8;border-radius:12px;padding:12px 14px}.kpi span{display:block;font-size:13px;color:#6b6457}.kpi b{font-size:22px}
 .kpi small{display:block;font-size:13px;color:#4b463d;line-height:1.4;margin-top:3px}.kpi small em{font-style:normal;font-weight:600}.up{color:#9c2f1c}.dn{color:#1e3a8a}
@@ -3365,7 +3365,7 @@ def write_pages(places, hist, meta, metro_names, metro_counties, county_to_cbsa)
 <meta name="description" content="{esc(desc)}"><link rel="canonical" href="{SITE_URL}{p['_url']}">
 <meta property="og:title" content="{esc(name)} housing market"><meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{SITE_URL}{p['_url']}"><meta property="og:image" content="{SITE_URL}/og.png?v=3"><meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600;700&display=swap" rel="stylesheet">
 <style>{PAGE_CSS}</style><script type="application/ld+json">{json.dumps(ld, separators=(",", ":"))}</script>
 <script data-goatcounter="https://openhousingatlas.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script></head><body>
 <header class="top"><div><a class="logo" href="/">Open Housing Atlas</a><span class="acts"><button type="button" class="btn ghost" id="dlPdf" title="Save this report as a PDF (choose “Save as PDF” in the print window)">⤓ Download PDF</button><a class="btn" href="{hash_link}">Open on the map</a></span></div></header>
@@ -3408,7 +3408,7 @@ document.getElementById('dlPdf').addEventListener('click', () => {{
     rows.append('<h2>Metro areas</h2><div class="links">' + "".join(f'<a href="{places["metro"][m]["_url"]}">{esc(places["metro"][m]["n"])}</a>' for m in ms) + "</div>")
     hub = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Housing markets by state, metro and county ({zm[:4]}) | Open Housing Atlas</title><meta name="description" content="Home values, rent, forecasts and more for every US state, metro area and county. Free, updated twice a month.">
-<link rel="canonical" href="{SITE_URL}/markets/"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet"><style>{PAGE_CSS}</style>
+<link rel="canonical" href="{SITE_URL}/markets/"><link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600;700&display=swap" rel="stylesheet"><style>{PAGE_CSS}</style>
 <script data-goatcounter="https://openhousingatlas.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script></head><body>
 <header class="top"><div><a class="logo" href="/">Open Housing Atlas</a><a class="btn" href="/">Open the map</a></div></header>
 <main><h1>US housing markets</h1><p class="sub">Every state, metro area and county · data through {data_month}</p>{"".join(rows)}</main></body></html>"""
@@ -3417,7 +3417,7 @@ document.getElementById('dlPdf').addEventListener('click', () => {{
         f.write(hub)
     with open(os.path.join(root, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
-        for u in ["/", "/markets/", "/armenia/", "/accessibility/"] + urls:
+        for u in ["/", "/markets/", "/armenia/", "/accessibility/", "/privacy/", "/terms/"] + urls:
             f.write(f"<url><loc>{SITE_URL}{u}</loc><lastmod>{built}</lastmod></url>\n")
         f.write("</urlset>\n")
     with open(os.path.join(root, "robots.txt"), "w", encoding="utf-8") as f:
