@@ -30,7 +30,7 @@
 <meta name="apple-mobile-web-app-title" content="Housing Atlas">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Slab:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
   /* Crisp white: white panels, soft gray lines, indigo accent. */
@@ -41,8 +41,9 @@
     --rstar: #b45309; --rs-band: rgba(180, 83, 9, .11); --easy-fill: rgba(5, 150, 105, .38); --tight-fill: rgba(220, 38, 38, .34); --easy-soft: rgba(5, 150, 105, .16); --tight-soft: rgba(220, 38, 38, .14); --easy: #047857; --tight: #b91c1c;
     --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px -10px rgba(16, 24, 40, .18);
     --serif: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
-    /* The atlas's own voice: Fraunces (a soft serif) for the name, headings and place names; Inter for everything else */
-    --display: "Fraunces", Georgia, "Times New Roman", serif;
+    /* The atlas's own voice: Roboto Slab for the name, headings and place names; Inter for everything else */
+    --display: "Roboto Slab", "Noto Sans Armenian", Georgia, "Times New Roman", serif;
+    --slab: "Roboto Slab", "Noto Sans Armenian", Georgia, "Times New Roman", serif; /* the site name and place names */
     --sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
     --na: #e5e7eb;
   }
@@ -337,7 +338,11 @@
   .dp-o:hover, .dp-o:focus-visible { background: #e8eefc; outline: 0; }
   .dp-o.on { background: #e8eefc; color: #172b6b; font-weight: 600; }
   .dp-none { padding: 14px; color: var(--muted); font-size: 13px; margin: 0; }
-  @media (max-width: 820px) { .dp-pop { left: 10px; right: 10px; max-height: 65vh; } .dp-main { font-size: 17px; } .dp-search input { font-size: 16px; } }
+  @media (max-width: 820px) { .dp-pop { left: 10px; right: 10px; max-height: 65vh; } .dp-main { font-size: 17px; } .dp-search input { font-size: 16px; }
+    /* phones: long chart titles wrap onto a second line instead of being cut off with "…" */
+    .dp-main { font-size: 16px; line-height: 1.25; align-items: center; }
+    .dp-main .dp-l { white-space: normal; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; text-wrap: balance; }
+    .dp-main .dp-sw { flex: none; } }
   .rs-legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
   .rs-legend button { font: inherit; font-size: 12px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
   .rs-legend button:hover { border-color: var(--muted); }
@@ -503,8 +508,8 @@
   .scrim { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, .3); z-index: 850; }
   .scrim.show { display: block; }
   /* ---------- display font ---------- */
-  .brand h1 { font: 700 23px/1.05 var(--display); letter-spacing: -0.01em; font-optical-sizing: auto; }
-  .drawer header h2 { font-family: var(--display); font-weight: 700; letter-spacing: -0.01em; }
+  .brand h1 { font: 700 23px/1.05 var(--slab); letter-spacing: -0.01em; }
+  .drawer header h2 { font-family: var(--slab); font-weight: 700; letter-spacing: -0.01em; }
   .drawer header h2 small { font-family: var(--sans); }
   .mpick select { font-family: var(--display); font-weight: 600; }
   .snap-h, .start h3, .afford h3, .legend h3, .tv-head h3, .sec h4 { font-family: var(--display); font-weight: 600; letter-spacing: 0; }
@@ -526,7 +531,7 @@
       <input id="dpSearch" type="search" placeholder="Find a data point" aria-label="Find a data point"></label>
     <div class="groups" id="groups"></div>
     <a class="side-support" href="https://ko-fi.com/chrisbogh" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.1C.8 8.4 2.9 4.5 6.7 4.5c2.1 0 3.6 1.1 5.3 3 1.7-1.9 3.2-3 5.3-3 3.8 0 5.9 3.9 4.3 7.4C19.5 16.4 12 21 12 21z"/></svg><span><b>Support on Ko-fi</b><small>Keep this atlas free for everyone</small></span></a>
-    <div class="side-foot"><a href="/markets/" style="display:block;margin-bottom:6px;font-weight:600;color:#1e40af">Browse all markets: state, metro and county reports →</a>Created by Chris B. Data: Zillow Research, Realtor.com, U.S. Census Bureau, BLS, IRS, FEMA, EPA, NOAA, U.S. Department of Education, MIT Election Lab, Freddie Mac. Updated twice a month. Personal use; not financial advice. <a href="/accessibility/" style="color:#1e40af;font-weight:600">Accessibility</a></div>
+    <div class="side-foot"><a href="/markets/" style="display:block;margin-bottom:6px;font-weight:600;color:#1e40af">Browse all markets: state, metro and county reports →</a>Created by Chris B. Data: Zillow Research, Realtor.com, U.S. Census Bureau, BLS, IRS, FEMA, EPA, NOAA, U.S. Department of Education, MIT Election Lab, Freddie Mac. Updated twice a month. Personal use; not financial advice. <a href="/accessibility/" style="color:#1e40af;font-weight:600">Accessibility</a> · <a href="/privacy/" style="color:#1e40af;font-weight:600">Privacy</a> · <a href="/terms/" style="color:#1e40af;font-weight:600">Terms</a></div>
   </aside>
   <main class="stage">
     <div class="aff-wrap" id="iosWrap" hidden><div class="afford ios-card" role="dialog" aria-modal="true" aria-label="Install the app">
@@ -812,16 +817,18 @@ const M = {
 // Sections in the sidebar (a data point may sit in more than one). START_HERE: the quick buttons at the top.
 const START_HERE = [['afford', 'What can I afford?'], ['hv', 'Home value'], ['hv_yoy', 'Price change'], ['school_score', 'Schools'], ['rent', 'Rent'], ['risk', 'Hazard risk'], ['walk', 'Walkability'], ['fc_1y', 'Forecast'], ['growth_score', 'Growth outlook']];
 const GROUPS = [
-  ['Prices and affordability', ['hv', 'hv_long', 'hv_real', 'mtg_long', 'mtg_real', 'hv_yoy', 'hpi_change', 'hv_mom', 'hv_5y', 'fc_1y', 'sale_price', 'sale_price_yoy', 'hv_low', 'hv_high', 'sfr', 'sfr_yoy', 'condo', 'condo_yoy', 'hv_income', 'mtg_pmt', 'mtg_pct_income', 'salary_needed', 'prop_tax', 'prop_tax_rate', 'buy_vs_rent', 'fair_value', 'overvalued', 'from_2022_peak', 'crash_2007'], 'home'],
-  // mortgages, then homeowners, then the bond market, then the Fed
+  ['Home prices', ['hv', 'hv_yoy', 'hv_mom', 'hv_5y', 'sale_price', 'sale_price_yoy', 'hv_low', 'hv_high', 'sfr', 'sfr_yoy', 'condo', 'condo_yoy', 'from_2022_peak', 'crash_2007', 'hpi_change', 'hv_long', 'hv_real'], 'home'],
+  ['Rents', ['rent', 'rent_yoy', 'rent_sfr', 'rent_3br', 'rent_4br', 'rent_census', 'fmr_0br', 'fmr_1br', 'fmr_2br', 'fmr_3br', 'fmr_4br', 'rent_pct_income'], 'key'],
+  ['Affordability', ['salary_needed', 'mtg_pmt', 'mtg_pct_income', 'hv_income', 'buy_vs_rent', 'prop_tax', 'prop_tax_rate', 'mtg_long', 'mtg_real'], 'dollar'],
+  ['Value and outlook', ['fair_value', 'overvalued', 'rent_overvalued', 'fc_1y', 'growth_score', 'market_heat'], 'target'],
+  ['Market activity', ['inv', 'inv_yoy', 'inv_mom', 'inv_vs_2019', 'sfr_inv', 'sfr_inv_yoy', 'newl', 'newl_yoy', 'sales', 'sales_yoy', 'sales_vs_2019', 'days_to_pending', 'dom', 'dom_yoy', 'pending_ratio', 'months_supply', 'sale_to_list', 'pct_above_list', 'cut', 'price_up', 'lp', 'lp_yoy', 'ppsf', 'med_sqft', 'inv_pct_houses'], 'activity'],
   ['Markets, mortgages and home equity', ['mtg_rate', 'real_rate', 'rate_spread', 'rate_mix', 'equity_share', 't10', 'curve_spread', 'fed_funds', 'rstar_gap'], 'percent'],
-  ['Market activity', ['market_heat', 'inv', 'inv_yoy', 'inv_mom', 'inv_vs_2019', 'sfr_inv', 'sfr_inv_yoy', 'newl', 'newl_yoy', 'sales', 'sales_yoy', 'sales_vs_2019', 'sale_to_list', 'pct_above_list', 'days_to_pending', 'pending_ratio', 'dom', 'dom_yoy', 'cut', 'price_up', 'lp', 'lp_yoy', 'ppsf', 'med_sqft', 'months_supply', 'inv_pct_houses'], 'activity'],
-  ['Schools', ['school_score'], 'school'],
-  ['People and income', ['income', 'income_today', 'income_real', 'rpp_all', 'rpp_housing', 'income_growth', 'unemployment', 'jobs', 'job_growth', 'avg_pay', 'pay_growth', 'commute', 'poverty', 'college', 'remote', 'pop', 'pop_growth', 'pop_growth_5y', 'growth_score', 'density', 'mig_net', 'mig_net_pct', 'mig_in', 'mig_out', 'mig_in_income', 'mig_out_income', 'dom_mig', 'dom_mig_pct', 'intl_mig', 'intl_mig_pct', 'births', 'births_pct', 'deaths', 'deaths_pct', 'birth_death', 'natural', 'natural_pct', 'vote_r', 'vote_d'], 'people'],
-  ['Climate, risk and walkability', ['risk', 'flood_risk', 'flood_zone_pct', 'flood_ins_pct', 'flood_claims', 'flood_claims_rate', 'flood_paid', 'fire_risk', 'hurricane_risk', 'tornado_risk', 'heat_risk', 'quake_risk', 'aqi_bad_days', 'aqi_median', 'noise_db', 'noise_loud', 'walk', 'temp'], 'leaf'],
-  ['Who lives here', ['med_age', 'u18_pct', 'a2544_pct', 'a65_pct', 'a75_pct', 'family_hh', 'single_hh', 'homeown', 'mortgaged', 'rent_burden', 'owner_burden', 'seasonal_pct', 'year_built', 'own_2544_pct', 'own_65_pct', 'own_75_pct', 'rent_2544_pct', 'r_rent2544_own65', 'r_rent2544_own75', 'r_u18_65', 'r_u18_75', 'r_2544_65', 'r_2544_75'], 'building'],
-  ['Lending', ['apps', 'origs', 'denial', 'avg_rate', 'conv_pct', 'govt_pct', 'fha_pct', 'va_pct', 'usda_pct', 'ltv', 'dti', 'dti43', 'buyer_income', 'loan_amt', 'price_med', 'second_pct', 'investor_pct', 'si_pct'], 'bank'],
-  ['For investors', ['rent', 'rent_sfr', 'rent_3br', 'rent_4br', 'fmr_0br', 'fmr_1br', 'fmr_2br', 'fmr_3br', 'fmr_4br', 'rent_census', 'rent_yoy', 'rent_pct_income', 'price_rent', 'gross_yield', 'cap_rate', 'rent_overvalued', 'buy_vs_rent', 'vacancy', 'shadow', 'units', 'units_growth', 'permits', 'permits_pct'], 'chart'],
+  ['Mortgage lending', ['apps', 'origs', 'denial', 'avg_rate', 'loan_amt', 'price_med', 'buyer_income', 'ltv', 'dti', 'dti43', 'conv_pct', 'govt_pct', 'fha_pct', 'va_pct', 'usda_pct', 'second_pct', 'investor_pct', 'si_pct'], 'bank'],
+  ['Jobs and income', ['income', 'income_growth', 'income_today', 'income_real', 'rpp_all', 'rpp_housing', 'unemployment', 'jobs', 'job_growth', 'avg_pay', 'pay_growth', 'poverty', 'college', 'remote', 'commute'], 'briefcase'],
+  ['Population and migration', ['pop', 'pop_growth', 'pop_growth_5y', 'density', 'mig_net', 'mig_net_pct', 'mig_in', 'mig_out', 'mig_in_income', 'mig_out_income', 'dom_mig', 'dom_mig_pct', 'intl_mig', 'intl_mig_pct', 'births', 'births_pct', 'deaths', 'deaths_pct', 'birth_death', 'natural', 'natural_pct'], 'people'],
+  ['Neighborhood: schools, climate and risk', ['school_score', 'walk', 'noise_db', 'noise_loud', 'aqi_median', 'aqi_bad_days', 'temp', 'risk', 'flood_risk', 'flood_zone_pct', 'flood_ins_pct', 'flood_claims', 'flood_claims_rate', 'flood_paid', 'fire_risk', 'hurricane_risk', 'tornado_risk', 'heat_risk', 'quake_risk'], 'leaf'],
+  ['Who lives here', ['med_age', 'u18_pct', 'a2544_pct', 'a65_pct', 'a75_pct', 'family_hh', 'single_hh', 'homeown', 'mortgaged', 'owner_burden', 'rent_burden', 'year_built', 'own_2544_pct', 'own_65_pct', 'own_75_pct', 'rent_2544_pct', 'r_rent2544_own65', 'r_rent2544_own75', 'r_u18_65', 'r_u18_75', 'r_2544_65', 'r_2544_75', 'vote_r', 'vote_d'], 'building'],
+  ['For investors', ['price_rent', 'gross_yield', 'cap_rate', 'vacancy', 'shadow', 'seasonal_pct', 'units', 'units_growth', 'permits', 'permits_pct'], 'chart'],
 ];
 // Small line icons for the section headers.
 const ICONS = {
@@ -833,6 +840,10 @@ const ICONS = {
   bank: 'M3 10h18L12 4zM5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18',
   chart: 'M4 4v16h16M7 15l4-4 3 3 6-7',
   leaf: 'M5 19c0-8 6-14 15-14 0 9-6 15-14 15-.5 0-1 0-1-1zM5 19l7-7',
+  key: 'M14 10a4 4 0 1 0-3.5 4L4 20.5V22h3v-2h2v-2h2l1.5-1.5A4 4 0 0 0 14 10zM16 8h.01',
+  dollar: 'M12 2v20M17 6.5c0-1.9-2.2-3.5-5-3.5s-5 1.6-5 3.5S9 10 12 11s5 2.1 5 4.5-2.2 3.5-5 3.5-5-1.6-5-3.5',
+  target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01',
+  briefcase: 'M3 8h18v12H3zM8 8V5h8v3M3 13h18',
   percent: 'M19 5 5 19M7.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM16.5 18a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
 };
 const icon = name => `<svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
