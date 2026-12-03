@@ -875,14 +875,17 @@ def hmda_year(y, county_to_cbsa):
     """Stream one year of purchase-mortgage applications (about 2 GB) and add them up by county, metro and state."""
     url = f"https://ffiec.cfpb.gov/v2/data-browser-api/view/nationwide/csv?years={y}&actions_taken=1,2,3,4,5&loan_purposes=1"
     print(f"  streaming HMDA {y} (takes a few minutes)", flush=True)
-    resp = io.BufferedReader(urllib.request.urlopen(urllib.request.Request(url, headers=PLAIN), timeout=600), 1 << 20)
+    # The CFPB serves these files compressed only: a request that doesn't accept gzip is refused (403).
+    resp = io.BufferedReader(urllib.request.urlopen(urllib.request.Request(url, headers={**PLAIN, "Accept-Encoding": "gzip"}), timeout=600), 1 << 20)
     stream = gzip.GzipFile(fileobj=resp) if resp.peek(2)[:2] == b"\x1f\x8b" else resp
     text = io.TextIOWrapper(stream, encoding="utf-8", errors="replace", newline="")
     r = csv.reader(text)
     head = next(r)
     c = {h: i for i, h in enumerate(head)}
     ci, si, ai, li, oi, lni = c["county_code"], c["state_code"], c["action_taken"], c["loan_type"], c["occupancy_type"], c["lien_status"]
-    ri, vi, di, ii, mi_, pi = c["interest_rate"], c["combined_loan_to_value_ratio"], c["debt_to_income_ratio"], c["income"], c["loan_amount"], c["property_value"]
+    # (the data browser calls it loan_to_value_ratio; the bulk files call it combined_loan_to_value_ratio)
+    vi = c["combined_loan_to_value_ratio"] if "combined_loan_to_value_ratio" in c else c["loan_to_value_ratio"]
+    ri, di, ii, mi_, pi = c["interest_rate"], c["debt_to_income_ratio"], c["income"], c["loan_amount"], c["property_value"]
     buckets = {"county": {}, "metro": {}, "state": {}}
     n = 0
     for row in r:
@@ -937,7 +940,10 @@ def hmda_year(y, county_to_cbsa):
 def hmda_available(y):
     try:
         data = urllib.request.urlopen(urllib.request.Request(
-            f"https://ffiec.cfpb.gov/v2/data-browser-api/view/nationwide/aggregations?years={y}&actions_taken=1&loan_purposes=1", headers=PLAIN), timeout=60).read()
+            f"https://ffiec.cfpb.gov/v2/data-browser-api/view/nationwide/aggregations?years={y}&actions_taken=1&loan_purposes=1",
+            headers={**PLAIN, "Accept-Encoding": "gzip"}), timeout=60).read()
+        if data[:2] == b"\x1f\x8b":
+            data = gzip.decompress(data)
         return json.loads(data)["aggregations"][0]["count"] > 100000
     except Exception:
         return False
@@ -2211,7 +2217,10 @@ def house_rent(rent, ratio):
     return out or None
 
 
-US_SUM = {"pop", "births", "deaths", "natural", "intl_mig", "permits", "units", "jobs", "flood_claims", "flood_paid"}
+US_SUM = {"pop", "births", "deaths", "natural", "intl_mig", "permits", "units", "jobs", "flood_claims", "flood_paid", "apps", "origs"}
+# Mortgage-lending rates and medians: combined weighted by each state's loans (not its population).
+US_BY_LOANS = {"avg_rate", "conv_pct", "govt_pct", "fha_pct", "va_pct", "usda_pct", "ltv", "dti", "dti43", "buyer_income", "loan_amt",
+               "price_med", "second_pct", "investor_pct", "si_pct"}
 US_SKIP = {"dom_mig", "dom_mig_pct", "growth_score", "density", "income", "poverty", "income_growth", "income_real", "pop_growth",
            "pop_growth_5y", "job_growth", "pay_growth", "avg_pay", "hv_long", "hpi_change", "prop_tax", "rpp_all", "rpp_housing"}
 
@@ -2219,7 +2228,8 @@ US_SKIP = {"dom_mig", "dom_mig_pct", "growth_score", "density", "income", "pover
 def us_yearly(A, R, hpi):
     """Yearly figures for the whole country. Official national numbers where they exist (Census income and poverty,
     BLS jobs and pay, FHFA prices); otherwise counts are added up over the 50 states and DC, and rates and averages
-    are combined weighted by each state's population. Moves between states cancel out nationally, so they are left out."""
+    are combined weighted by each state's population. Net moves between states cancel out nationally, so they are left
+    out; the US shows how many people moved between states instead."""
     states = {s: A["state"][s] for s in STATES if s in A["state"]}
     pops = {s: a.get("pop") or {} for s, a in states.items()}
     keys = {k for a in states.values() for k, v in a.items() if isinstance(v, dict)}
@@ -2228,7 +2238,8 @@ def us_yearly(A, R, hpi):
         if k.startswith("mig_"):
             continue
         for y in {y for a in states.values() for y in (a.get(k) if isinstance(a.get(k), dict) else {})}:
-            vals = [(a[k][y], pops[s].get(y) or latest(pops[s])[1] or 0) for s, a in states.items()
+            wk = "origs" if k in US_BY_LOANS else "apps" if k == "denial" else None
+            vals = [(a[k][y], ((a.get(wk) or {}).get(y) or 0) if wk else (pops[s].get(y) or latest(pops[s])[1] or 0)) for s, a in states.items()
                     if isinstance(a.get(k), dict) and a[k].get(y) is not None]
             if len(vals) < 40:  # most of the country has to report it
                 continue
@@ -2245,6 +2256,43 @@ def us_yearly(A, R, hpi):
     for k in ("jobs", "avg_pay", "job_growth", "pay_growth"):
         if qa.get(k):
             us[k] = qa[k]
+    # When BLS's national row isn't there: average pay over the states weighted by jobs; growth from the US totals.
+    if not us.get("avg_pay"):
+        for y in {y for a in states.values() for y in (a.get("avg_pay") or {})}:
+            vals = [(a["avg_pay"][y], (a.get("jobs") or {}).get(y) or 0) for a in states.values() if (a.get("avg_pay") or {}).get(y)]
+            tw = sum(w for _, w in vals)
+            if len(vals) >= 40 and tw:
+                us.setdefault("avg_pay", {})[y] = round(sum(v * w for v, w in vals) / tw)
+    for k, g in (("jobs", "job_growth"), ("avg_pay", "pay_growth")):
+        if not us.get(g):
+            s = us.get(k) or {}
+            for y, v in s.items():
+                old = s.get(str(int(y) - 1))
+                if old:
+                    us.setdefault(g, {})[y] = round((v / old - 1) * 100, 2)
+    # Density: everyone in the country over the country's land (each state's land = its people / its density).
+    for y in {y for a in states.values() for y in (a.get("density") or {})}:
+        land = sum(pops[s].get(y) / a["density"][y] for s, a in states.items() if (a.get("density") or {}).get(y) and pops[s].get(y))
+        people = sum(pops[s].get(y) for s, a in states.items() if (a.get("density") or {}).get(y) and pops[s].get(y))
+        if land:
+            us.setdefault("density", {})[y] = tidy(people / land)
+    # Moves between states (IRS): everyone who moved into a state from another one, and their average income.
+    # (Net moves cancel out for the country as a whole, so they are left out.)
+    for k, w_key in (("mig_in", None), ("mig_out", None), ("mig_in_income", "mig_in"), ("mig_out_income", "mig_out")):
+        for y in {y for a in states.values() for y in (a.get(k) or {})}:
+            vals = [(a[k][y], (a.get(w_key) or {}).get(y) or 0 if w_key else 1) for a in states.values() if (a.get(k) or {}).get(y) is not None]
+            if len(vals) < 40:
+                continue
+            if w_key is None:
+                us.setdefault(k, {})[y] = int(sum(v for v, _ in vals))
+            elif sum(w for _, w in vals):
+                us.setdefault(k, {})[y] = round(sum(v * w for v, w in vals) / sum(w for _, w in vals))
+    # Growth outlook: the states' scores, weighted by population (the score ranks places against each other).
+    for y in {y for a in states.values() for y in (a.get("growth_score") or {})}:
+        vals = [(a["growth_score"][y], pops[s].get(y) or latest(pops[s])[1] or 0) for s, a in states.items() if (a.get("growth_score") or {}).get(y) is not None]
+        tw = sum(w for _, w in vals)
+        if len(vals) >= 40 and tw:
+            us.setdefault("growth_score", {})[y] = round(sum(v * w for v, w in vals) / tw)
     for k, g, back in (("pop", "pop_growth", 1), ("pop", "pop_growth_5y", 5), ("income", "income_growth", 1)):
         s = us.get(k) or {}
         for y, v in s.items():
@@ -2868,6 +2916,34 @@ def main():
         if series:
             state_fc[fips] = series
 
+    # States: Zillow publishes no rents by state, so a state's rent is the average of its counties' rents (houses:
+    # of its metros'), weighted by renter households (people x the share who rent), over the places Zillow covers.
+    # Everything built on rent (rent change, rent vs income, price-to-rent, yield, cap rate, owning vs renting) follows.
+    def renters(a):
+        la_ = latest_annual(a)
+        own = la_.get("homeown")
+        return (la_.get("pop") or 0) * ((1 - own / 100) if own is not None else 0.35)
+
+    def state_blend(src, weight_of, state_of):
+        sums = {}
+        for pid, rec in (src or {}).items():
+            st, s, w = state_of(pid), (rec or {}).get("series"), weight_of(pid)
+            if st not in STATES or not s or not w:
+                continue
+            for k, v in s.items():
+                if v is not None:
+                    acc = sums.setdefault(st, {}).setdefault(k, [0.0, 0.0])
+                    acc[0] += v * w
+                    acc[1] += w
+        return {st: {"series": {k: round(a_[0] / a_[1], 1) for k, a_ in sorted(ms.items()) if a_[1]}} for st, ms in sums.items()}
+
+    metro_state = lambda c: ABBR_TO_FIPS.get(metro_names.get(c, "").rsplit(", ", 1)[-1].split("-")[0])
+    if not zr.get("state"):
+        zr["state"] = state_blend(zr.get("county"), lambda f: renters(A["county"].get(f, {})), lambda f: f[:2])
+    if not zrs.get("state"):
+        zrs["state"] = state_blend(zrs.get("metro"), lambda c: renters(A["metro"].get(c, {})), metro_state)
+    print(f"  state rents (county-weighted estimate): {len(zr['state'])} states; houses: {len(zrs['state'])}")
+
     def build(lvl, pid, name, st, extra, fc_key):
         a = A[lvl].get(pid, {})
         z = srcs(zv, lvl, pid)
@@ -2968,6 +3044,9 @@ def main():
         "equity": equity, "rate_mix": rmix, "fed_funds": fed_funds, "rstar": rstar,
         "counts": {k: len(v) for k, v in places.items()},
     }
+    # A small list of place names for the homepage search (the full place files are megabytes): [[id, name], ...]
+    write_json(os.path.join(OUT, "places.json"), {lvl: [[pid, f"{p.get('n', '')}, {p.get('s', '')}" if lvl == "county" else p.get("n", "")]
+                                                       for pid, p in places[lvl].items()] for lvl in ("state", "metro", "county") if lvl in places})
     for lvl, ps in places.items():
         write_json(os.path.join(OUT, f"{lvl}.json"), ps)
         if lvl in ("county", "metro"):
