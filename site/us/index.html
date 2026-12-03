@@ -1448,6 +1448,13 @@ async function openFromHash() {
   const m = decodeURIComponent(location.hash).match(/^#(us|state|metro|county|zip)\/(\w+)(?:\/(\w+))?/);
   if (!m) return;
   const [, level, id, metric] = m;
+  // chart settings from a shared link (…/metric?range=all&view=monthly&with=hv&axis=right&ref=0)
+  const q = new URLSearchParams(decodeURIComponent(location.hash).split('?')[1] || '');
+  if (['5', '10', '20', 'all'].includes(q.get('range'))) chartRange = q.get('range');
+  if (['yearly', 'monthly'].includes(q.get('view'))) chartMode = q.get('view');
+  if (q.has('with') || q.has('range')) overlayKey = M[q.get('with')] ? q.get('with') : '';
+  if (['left', 'right'].includes(q.get('axis'))) overlayAxis = q.get('axis');
+  if (q.has('range')) showRef = q.get('ref') !== '0';
   if (metric && M[metric] && hasData(metric) && metric !== ui.metric) setMetric(metric);
   if (level === 'us') { if (D.us && D.us.US) { if (ui.level !== 'us') setLevel('us'); openDetail('us', 'US'); } return; }
   if (level === 'zip') {
@@ -1931,7 +1938,12 @@ document.getElementById('dBody').addEventListener('click', e => {
 async function shareChart(btn) {
   if (!openPlace) return;
   const { level, id } = openPlace, k = ui.metric;
-  const url = `${location.origin}/us/#${level}/${id}/${k}`;
+  // the chart's own settings ride along, so the other person sees the same view: range, by year/month,
+  // the second data point and its axis, and whether the reference line is off
+  const opt = [`range=${chartRange}`, `view=${chartMode}`];
+  if (overlayKey && overlayKey !== k && !M[k].custom) opt.push(`with=${overlayKey}`, `axis=${overlayAxis}`);
+  if (!showRef) opt.push('ref=0');
+  const url = `${location.origin}/us/#${level}/${id}/${k}?${opt.join('&')}`;
   const title = `${M[k].l} · ${placeName(level, D[level][id])}`;
   const done = msg => { const s = btn.querySelector('span'), was = 'Share'; s.textContent = msg; btn.classList.add('on'); setTimeout(() => { s.textContent = was; btn.classList.remove('on'); }, 2200); };
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
