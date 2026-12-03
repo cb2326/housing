@@ -1610,6 +1610,47 @@ def fred_series(sid, min_rows=50):
         return cached
 
 
+# Existing homes sold in the whole country each year: the National Association of REALTORS® year-end totals, as
+# published in its January press releases (one figure a year, rounded to 10,000). Add the new year's total each
+# January; a year without one is left off the cash vs. mortgage chart.
+NAR_EXISTING = {2018: 5_340_000, 2019: 5_340_000, 2020: 5_640_000, 2021: 6_120_000, 2022: 5_030_000,
+                2023: 4_090_000, 2024: 4_060_000, 2025: 4_060_000}
+
+
+def cash_vs_mortgage(hmda):
+    """How the country's home purchases were paid for, each year (estimate): all homes sold = new homes (Census,
+    FRED HSN1FNSA) + existing homes (NAR); bought with a mortgage = first-lien purchase mortgages made (HMDA), split by
+    loan type; the rest = cash. Plus the cash share of new homes alone (Census, quarterly since 1988, summed by year).
+    {"YYYY": [cash %, conventional %, FHA %, VA %, USDA %, new-home cash % or None, mortgages, homes sold]}."""
+    def by_year(s, n):
+        y = {}
+        for d, v in s.items():
+            y.setdefault(int(d[:4]), []).append(v)
+        return {k: sum(v) * 1000 for k, v in y.items() if len(v) == n}
+    new = by_year(fred_series("HSN1FNSA", 100), 12)
+    fin = {sid: by_year(fred_series(sid, 100), 4) for sid in ("HSTFC", "HSTFCM", "HSTFFHAI", "HSTFVAG")}
+    out = {}
+    for y, h in sorted((hmda or {}).items()):
+        st = h.get("state") or {}
+        loans = sum((a.get("origs") or 0) for a in st.values())
+        sold = (new.get(y) or 0) + (NAR_EXISTING.get(y) or 0)
+        if not loans or not new.get(y) or not NAR_EXISTING.get(y):
+            if loans and not NAR_EXISTING.get(y):
+                print(f"  (cash vs. mortgage: no existing-home sales total for {y} yet; add it to NAR_EXISTING)")
+            continue
+        typ = [sum((a.get("origs") or 0) * (a.get(k) or 0) / 100 for a in st.values()) for k in ("conv_pct", "fha_pct", "va_pct", "usda_pct")]
+        tot = sum(typ) or loans
+        typ = [t / tot * loans / sold * 100 for t in typ]  # each loan type as a share of all homes sold
+        newall = sum(fin[s].get(y) or 0 for s in fin)
+        new_cash = fin["HSTFC"][y] / newall * 100 if fin["HSTFC"].get(y) and newall else None
+        out[str(y)] = [round(max(0, 100 - loans / sold * 100), 2)] + [round(t, 2) for t in typ] + [
+            None if new_cash is None else round(new_cash, 2), loans, round(sold)]
+    if out:
+        last = max(out)
+        print(f"  Cash vs. mortgage: {min(out)} to {last}; {last}: {out[last][0]}% cash")
+    return out
+
+
 def _xlsx_quarters(data, sheet_no, date_col, val_col):
     """{"YYYY-Qn": value} from an Excel sheet whose date column holds Excel day numbers."""
     out = {}
@@ -2597,6 +2638,7 @@ def main():
     acs, acs_year = acs_years()
     print("Mortgage data (HMDA)")
     hmda, hmda_year_ = hmda_years(county_to_cbsa)
+    cash = cash_vs_mortgage(hmda)
     print("Mortgage rate")
     rate_hist, rate, rate_day = mortgage_rate()
     t10 = treasury_10y()
@@ -3042,6 +3084,8 @@ def main():
         # homes' value and mortgage debt ($ trillions, quarterly since 1945) and the rate mix of outstanding mortgages
         # (% in each rate band + average rate, quarterly since 2013, for the US and each state)
         "equity": equity, "rate_mix": rmix, "fed_funds": fed_funds, "rstar": rstar,
+        # how the country's home purchases were paid for, each year: cash vs. mortgage by loan type (see cash_vs_mortgage)
+        "cash": cash,
         "counts": {k: len(v) for k, v in places.items()},
     }
     # A small list of place names for the homepage search (the full place files are megabytes): [[id, name], ...]
