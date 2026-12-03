@@ -374,6 +374,8 @@
   .ctrl-right { display: flex; align-items: center; gap: 6px; }
   .dl-btn { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--accent); cursor: pointer; }
   .dl-btn:hover { background: var(--accent-soft); }
+  .dl-btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .ctrl-right { flex-wrap: wrap; }
   .dl-btn svg { width: 14px; height: 14px; }
   .chart-empty { background: var(--panel-2); border-radius: 14px; padding: 26px 18px; text-align: center; margin: 6px 0; }
   .chart-empty b { display: block; font-size: 26px; margin-bottom: 6px; }
@@ -1870,7 +1872,8 @@ function renderDrawer() {
   // Yearly data points (Census, mortgages…) have one value a year, so the Yearly/Monthly switch only shows for monthly data.
   const toggles = `<div class="chart-ctrl">${def.custom === 'rstar' ? '<span class="note" style="margin:0">Quarterly, then monthly</span>' : annual ? '<span class="note" style="margin:0">One value per year</span>' : `<div class="seg-sm">${[['yearly', 'By year'], ['monthly', 'By month']].map(([m, l]) => `<button type="button" class="${chartMode === m ? 'on' : ''}" data-cmode="${m}">${l}</button>`).join('')}</div>`}
     <div class="ctrl-right"><div class="seg-sm">${[['5', '5Y'], ['10', '10Y'], ['20', '20Y'], ['all', 'All']].map(([r, l]) => `<button type="button" class="${chartRange === r ? 'on' : ''}" data-range="${r}">${l}</button>`).join('')}</div>
-    ${skeys.length > 1 ? `<button type="button" class="dl-btn" data-export title="Download this chart as a PNG image" aria-label="Download chart as PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg><span>PNG</span></button>` : ''}</div></div>`;
+    ${skeys.length > 1 ? `<button type="button" class="dl-btn" data-export title="Download this chart as a PNG image" aria-label="Download chart as PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg><span>PNG</span></button>` : ''}
+    <button type="button" class="dl-btn" data-share title="Share a link to this chart" aria-label="Share a link to this chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>Share</span></button></div></div>`;
   const ref = hist && skeys.length > 1 ? refFor(k, hist, p) : null;
   const refBox = ref ? `<label class="ref-chk"><input type="checkbox" id="refChk" ${showRef ? 'checked' : ''}><i class="ref-sw ${ref.cpi ? 'cpi' : ''}"></i>${esc(ref.short)}</label>` : '';
   const chart = hist == null ? '<p class="note chart-empty">Loading history…</p>'
@@ -1922,7 +1925,27 @@ document.getElementById('dBody').addEventListener('click', e => {
   if (e.target.closest('[data-ov-clear]')) { overlayKey = ''; renderDrawer(); return; }
   const ax = e.target.closest('[data-axis]'); if (ax) { overlayAxis = ax.dataset.axis; renderDrawer(); return; }
   if (e.target.closest('[data-export]')) exportChart();
+  const sh = e.target.closest('[data-share]'); if (sh) shareChart(sh);
 });
+// Share: a link that opens this place with this chart. Phones get their own share menu; computers copy the link.
+async function shareChart(btn) {
+  if (!openPlace) return;
+  const { level, id } = openPlace, k = ui.metric;
+  const url = `${location.origin}/us/#${level}/${id}/${k}`;
+  const title = `${M[k].l} · ${placeName(level, D[level][id])}`;
+  const done = msg => { const s = btn.querySelector('span'), was = 'Share'; s.textContent = msg; btn.classList.add('on'); setTimeout(() => { s.textContent = was; btn.classList.remove('on'); }, 2200); };
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title, text: `${title} (Open Housing Atlas)`, url }); } catch (e) { /* closed the menu */ }
+    return;
+  }
+  try { await navigator.clipboard.writeText(url); done('Link copied'); }
+  catch (e) { // older browsers: copy through a hidden text box
+    const t = document.createElement('textarea'); t.value = url; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); done('Link copied'); } catch (e2) { prompt('Copy this link:', url); }
+    t.remove();
+  }
+}
 document.getElementById('dBody').addEventListener('change', e => {
   if (e.target.id === 'mPick') setMetric(e.target.value);
   if (e.target.id === 'ovPick') { overlayKey = e.target.value; renderDrawer(); }
