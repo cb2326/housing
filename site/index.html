@@ -203,6 +203,7 @@ footer a:hover { color: var(--text); }
     <form class="search" role="search" id="sf" action="/us/" method="get">
       <input id="q" name="q" type="search" placeholder="Search a city, county, ZIP or Armenian town" aria-label="Search a place" autocomplete="off">
       <button type="submit" class="btn primary" id="go">Search</button>
+      <div class="sugg" id="sugg" hidden></div>
     </form>
     <div class="row">
       <a class="btn ghost" href="/us/">🇺🇸 Open the US map</a>
@@ -327,10 +328,55 @@ document.getElementById('feats').innerHTML = FEATS.map(([d, h, p]) => `<div clas
 document.getElementById('sources').innerHTML = ['U.S. Census Bureau', 'Bureau of Labor Statistics', 'Federal Reserve', 'FHFA', 'Freddie Mac', 'HUD', 'IRS', 'FEMA', 'EPA', 'NOAA', 'Dept. of Education', 'Zillow Research', 'Realtor.com', 'Cleveland Fed', 'Cadastre Committee of Armenia'].map(s => `<span>${s}</span>`).join('');
 // Search: Armenian places open the Armenia map; everything else opens the US map with the search already typed in.
 const ARM = /[\u0530-\u058F]|\b(armenia|yerevan|gyumri|vanadzor|vagharshapat|etchmiadzin|abovyan|kapan|hrazdan|armavir|artashat|ijevan|gavar|goris|dilijan|sevan|jermuk|aragatsotn|ararat|gegharkunik|kotayk|lori|shirak|syunik|tavush|vayots|kentron|arabkir|ajapnyak|avan|davtashen|erebuni|kanaker|zeytun|malatia|sebastia|nor nork|nork marash|nubarashen|shengavit)\b/i;
+// Suggestions as you type: states, metros and counties (a small name list loaded on first use), ZIP codes once a
+// number is typed. Each one opens that place on the map directly.
+const qEl = document.getElementById('q'), sugg = document.getElementById('sugg');
+const KIND = { us: 'Whole country', state: 'State', metro: 'Metro area', county: 'County', zip: 'ZIP code', am: 'Armenia map' };
+const ORDER = ['us', 'state', 'metro', 'county', 'zip'];
+let places = null, zips = null, hits = [], sel = -1;
+const loadPlaces = () => places ||= fetch('/data/places.json').then(r => r.json()).then(d => {
+  const out = [{ kind: 'us', label: 'United States', url: '/us/#us/US', key: 'united states usa us america' }];
+  for (const lvl of ['state', 'metro', 'county']) for (const [id, n] of d[lvl] || []) out.push({ kind: lvl, label: n, url: `/us/#${lvl}/${id}`, key: n.toLowerCase() });
+  return out;
+}).catch(() => (places = null, []));
+const loadZips = () => zips ||= fetch('/data/zip/index.json').then(r => r.json()).then(zi =>
+  Object.entries(zi).map(([z, [city, st]]) => ({ kind: 'zip', label: `${z} · ${city ? city + ', ' : ''}${st}`, url: `/us/#zip/${z}`, key: `${z} ${(city || '').toLowerCase()} ${st.toLowerCase()}` }))
+).catch(() => (zips = null, []));
+const escH = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function draw() {
+  sugg.innerHTML = hits.map((h, i) => `<a href="${h.url}" class="${i === sel ? 'on' : ''}" role="option" aria-selected="${i === sel}" id="sg${i}"><span>${escH(h.label)}</span><small>${KIND[h.kind]}</small></a>`).join('');
+  sugg.hidden = !hits.length;
+  qEl.setAttribute('aria-expanded', String(!!hits.length));
+  if (sel >= 0) qEl.setAttribute('aria-activedescendant', 'sg' + sel); else qEl.removeAttribute('aria-activedescendant');
+}
+async function suggest() {
+  const raw = qEl.value.trim(), q = raw.toLowerCase();
+  if (q.length < 2) { hits = []; draw(); return; }
+  const list = (await loadPlaces()).concat(/\d/.test(q) ? await loadZips() : []);
+  if (qEl.value.trim().toLowerCase() !== q) return; // typed on while loading
+  const words = q.split(/[\s,]+/).filter(Boolean);
+  hits = list.filter(x => words.every(w => x.key.includes(w)))
+    .sort((a, b) => (b.key.startsWith(q) - a.key.startsWith(q)) || (ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)) || a.label.length - b.label.length)
+    .slice(0, 8);
+  if (ARM.test(raw)) hits.unshift({ kind: 'am', label: 'Armenia: regions, Yerevan districts and towns', url: '/armenia/' });
+  sel = hits.length ? 0 : -1;
+  draw();
+}
+qEl.setAttribute('role', 'combobox'); qEl.setAttribute('aria-controls', 'sugg'); qEl.setAttribute('aria-autocomplete', 'list'); qEl.setAttribute('aria-expanded', 'false');
+sugg.setAttribute('role', 'listbox'); sugg.setAttribute('aria-label', 'Places');
+qEl.addEventListener('focus', () => { loadPlaces(); if (hits.length) sugg.hidden = false; });
+qEl.addEventListener('input', suggest);
+qEl.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!hits.length) return; e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length; draw(); }
+  if (e.key === 'Escape') { sugg.hidden = true; }
+});
+document.addEventListener('click', e => { if (!e.target.closest('.search')) sugg.hidden = true; });
 document.getElementById('sf').addEventListener('submit', e => {
-  const v = document.getElementById('q').value.trim();
-  if (!v) { e.preventDefault(); location.href = '/us/'; return; }
-  if (ARM.test(v)) { e.preventDefault(); location.href = '/armenia/'; }
+  const v = qEl.value.trim();
+  e.preventDefault();
+  if (!v) { location.href = '/us/'; return; }
+  if (hits.length && sel >= 0) { location.href = hits[sel].url; return; } // Enter opens the highlighted place
+  location.href = ARM.test(v) ? '/armenia/' : '/us/?q=' + encodeURIComponent(v);
 });
 // Live numbers from the site's own data (updated twice a month): US home value, mortgage rate, and the R* verdict.
 (async function () {
