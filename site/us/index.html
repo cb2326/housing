@@ -236,6 +236,10 @@
   @media (max-width: 820px) { .us-label .in { font-size: 20px; } .us-label .in span { font-size: 22px; } }
   .drawer header { padding: 16px 18px 12px; border-bottom: 1px solid var(--line); display: flex; gap: 10px; align-items: flex-start; }
   .drawer header h2 { margin: 0; font: 700 26px/1.15 var(--serif); flex: 1; color: var(--accent); letter-spacing: -0.02em; }
+  /* Title gets the full width; Full report / Save / Compare sit on one row under it */
+  .drawer header { flex-wrap: wrap; position: relative; padding-right: 56px; }
+  .drawer header h2 { flex-basis: 100%; }
+  .drawer header #dClose { position: absolute; right: 12px; top: 14px; }
   .drawer header h2 small { color: var(--muted); font-weight: 500; letter-spacing: 0; }
   .metric-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 8px; }
   .mpick { position: relative; flex: 1; min-width: 0; }
@@ -282,6 +286,18 @@
   /* Compare */
   .cmp-add { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; color: var(--accent); cursor: pointer; flex: none; margin-top: 2px; }
   .cmp-add.on { background: var(--accent-soft); border-color: #9db4ef; }
+  #dSave.on { color: #b45309; background: #fdf3e3; border-color: #f2c38b; }
+  .saved-box { margin: 2px 0 12px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px 4px; background: var(--panel); }
+  .sv-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px; font-weight: 700; color: #b45309; margin-bottom: 4px; }
+  .sv-h span { white-space: nowrap; flex: none; }
+  .sv-h small { flex: 1; min-width: 0; font-weight: 500; color: var(--muted); font-size: 11.5px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sv-row { display: flex; align-items: center; border-top: 1px solid var(--line); }
+  .sv-go { flex: 1; min-width: 0; display: flex; justify-content: space-between; gap: 8px; background: none; border: 0; padding: 8px 2px; font: inherit; font-size: 13.5px; color: var(--text); cursor: pointer; text-align: left; }
+  .sv-go span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sv-go b { flex: none; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .sv-go:hover span, .sv-go:focus-visible span { color: var(--accent); text-decoration: underline; }
+  .sv-x { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 6px 4px 6px 8px; font-size: 12px; }
+  .sv-x:hover { color: #b91c1c; }
   .rep-link { text-decoration: none; margin-right: 6px; }
   .rep-link[hidden] { display: none; }
   .pill-btn[hidden] { display: none; }
@@ -417,7 +433,7 @@
   .gap-note b { font-weight: 600; }
   .rel { display: inline-block; margin-top: 3px; color: #1e40af; font-size: 11.5px; }
   .rel::before { content: '↻ '; }
-  .mig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .mig-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
   .mig-grid h5 { margin: 0 0 4px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
   .mig td:nth-child(n+2), .mig th:nth-child(n+2) { text-align: right; white-space: nowrap; }
   .linkish { border: 0; background: none; padding: 0; color: #1e40af; font: inherit; text-align: left; cursor: pointer; }
@@ -522,7 +538,40 @@
   .snap-h small { font-family: var(--sans); }
   .group > button { font-family: var(--display); font-weight: 600; font-size: 14.5px; }
   .zip-hint b, .zip-banner b, .timebar b, .pc-result b { font-family: var(--display); }
+  /* Plain-English summary in the place panel */
+  .plain { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 14px 0 4px; font-size: 14px; line-height: 1.55; }
+  .plain p { margin: 0; }
+  .plain p + p { margin-top: 6px; }
+  .plain small { display: block; margin-top: 8px; color: var(--muted); font-size: 11.5px; }
+  /* Embed: the code box under the chart buttons */
+  .emb-box { border: 1px solid #9db4ef; background: var(--accent-soft); border-radius: 12px; padding: 10px 12px; margin: 8px 0 4px; font-size: 13px; }
+  .emb-box b { display: block; margin-bottom: 4px; }
+  .emb-box textarea { width: 100%; box-sizing: border-box; height: 74px; font: 12px/1.4 ui-monospace, Consolas, monospace; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; resize: vertical; background: #fff; color: var(--text); }
+  .emb-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+  .emb-row button { border: 0; background: var(--accent); color: #fff; border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 12.5px; cursor: pointer; }
+  .emb-row a { font-size: 12.5px; }
+  .emb-row .emb-x { background: none; color: var(--muted); padding: 6px 4px; }
+  .emb-box small { display: block; color: var(--muted); margin-top: 6px; font-size: 11.5px; }
+  /* Embed mode (?embed=1): only the chart, for other websites */
+  html.embed body { background: var(--panel); }
+  html.embed .side, html.embed .stage > :not(.drawer):not(.loading), html.embed body > :not(.app):not(script):not(style) { display: none !important; }
+  html.embed .app, html.embed .stage { display: block; height: auto; min-height: 100vh; overflow: visible; }
+  html.embed .drawer { position: static; width: 100%; max-width: none; transform: none; box-shadow: none; border: 0; padding: 0; height: auto; min-height: 100vh; }
+  html.embed .drawer header { padding: 12px 16px 8px; }
+  html.embed .drawer header > :not(h2) { display: none !important; }
+  html.embed .drawer header h2 { font-size: 20px !important; }
+  html.embed .drawer header h2 small { display: none; }
+  html.embed #chart svg { max-height: 280px; display: block; margin: 0 auto; }
+  html.embed .drawer .body { overflow: visible; padding: 8px 16px 12px; }
+  html.embed .dp-main { pointer-events: none; }
+  html.embed .dp-sw, html.embed .ov-pick, html.embed .ax-pick, html.embed [data-share], html.embed [data-export], html.embed [data-embed], html.embed .emb-box,
+  html.embed .snap-h, html.embed .kpis, html.embed .mig-grid, html.embed .mig-grid ~ .note, html.embed .schools, html.embed .plain { display: none !important; }
+  .emb-foot { display: none; }
+  html.embed .emb-foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; font-size: 12.5px; }
+  html.embed .emb-foot b { font-family: var(--display); color: #172b6b; }
+  html.embed .emb-msg { padding: 24px 16px; font-size: 15px; }
 </style>
+<script>if (/[?&]embed\b/.test(location.search)) document.documentElement.classList.add('embed');</script>
 </head>
 <body>
 <div class="app">
@@ -535,6 +584,7 @@
     <div class="country"><span>United States</span><a href="/armenia/">Armenia</a></div>
     <label class="dp-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="dpSearch" type="search" placeholder="Find a data point" aria-label="Find a data point"></label>
+    <div class="saved-box" id="savedBox" hidden></div>
     <div class="groups" id="groups"></div>
     <a class="side-support" href="https://ko-fi.com/chrisbogh" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.1C.8 8.4 2.9 4.5 6.7 4.5c2.1 0 3.6 1.1 5.3 3 1.7-1.9 3.2-3 5.3-3 3.8 0 5.9 3.9 4.3 7.4C19.5 16.4 12 21 12 21z"/></svg><span><b>Support on Ko-fi</b><small>Keep this atlas free for everyone</small></span></a>
     <div class="side-foot"><a href="/markets/" style="display:block;margin-bottom:6px;font-weight:600;color:#1e40af">Browse all markets: state, metro and county reports →</a>Created by Chris B. Data: Zillow Research, Realtor.com, U.S. Census Bureau, BLS, IRS, FEMA, EPA, NOAA, U.S. Department of Education, MIT Election Lab, Freddie Mac. Updated twice a month. Personal use; not financial advice. <a href="/accessibility/" style="color:#1e40af;font-weight:600">Accessibility</a> · <a href="/privacy/" style="color:#1e40af;font-weight:600">Privacy</a> · <a href="/terms/" style="color:#1e40af;font-weight:600">Terms</a></div>
@@ -594,7 +644,7 @@
       <div class="tv-foot" id="tvFoot"></div>
     </section>
     <aside class="drawer" id="drawer" aria-label="Place details">
-      <header><h2 id="dTitle"></h2><a class="cmp-add rep-link" id="dReport" href="#" target="_blank" rel="noopener" hidden title="A shareable page with this place's key numbers, summary and charts">Full report ↗</a><button class="cmp-add" id="dCmp" type="button">+ Compare</button><button class="x" id="dClose" type="button" aria-label="Close">✕</button></header>
+      <header><h2 id="dTitle"></h2><a class="cmp-add rep-link" id="dReport" href="#" target="_blank" rel="noopener" hidden title="A shareable page with this place's key numbers, summary and charts">Full report ↗</a><button class="cmp-add" id="dSave" type="button" aria-pressed="false" title="Keep this place in your side menu (saved on this device only)">☆ Save</button><button class="cmp-add" id="dCmp" type="button">+ Compare</button><button class="x" id="dClose" type="button" aria-label="Close">✕</button></header>
       <div class="body" id="dBody"></div>
     </aside>
     <div class="loading" id="loading">Loading the atlas…</div>
@@ -606,6 +656,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script>
+const EMBED = document.documentElement.classList.contains('embed'); // ?embed=1: chart only, for other websites
 // ---------- data points ----------
 // f (format): usd, pct (already in %), pct2 (2 decimals), num, ratio (×), r2 (plain, 2 decimals), days, deg, dens, yrs, score.
 // d: diverging scale centred on 0 (else light-to-dark). src: where it comes from (shown under the legend).
@@ -938,6 +989,7 @@ function renderGroups() {
     return `<div class="group ${open ? 'open' : ''}"><button type="button" data-group="${esc(name)}"><span>${icon(ic)}${esc(name)}${here}</span></button><ul>${list.map(k =>
       `<li><label class="metric ${ui.metric === k ? 'on' : ''}"><input type="radio" name="metric-${gi}" value="${k}" ${ui.metric === k ? 'checked' : ''}><span>${esc(M[k].l)}</span><button class="info" type="button" data-info="${k}" aria-label="About ${esc(M[k].l)}">i</button></label></li>`).join('')}</ul></div>`;
   }).join('') || '<p class="note" style="padding:8px">No data points match.</p>');
+  if (window.svReady) renderSaved(); // the saved places show the selected data point's value
 }
 document.getElementById('groups').addEventListener('click', e => {
   const pick = e.target.closest('[data-pick]');
@@ -1344,24 +1396,8 @@ function makeLayer(level, features) {
   });
 }
 
-async function init() {
-  map = L.map('map', { zoomControl: true, preferCanvas: true, minZoom: 3, maxZoom: 14, zoomSnap: 0.25, worldCopyJump: false }).setView([38.5, -96], 4.4);
-  map.zoomControl.setPosition('bottomleft');
-  map.createPane('labels'); map.getPane('labels').style.zIndex = 650; map.getPane('labels').style.pointerEvents = 'none';
-  labelLayer = L.layerGroup().addTo(map);
-  // Background: Esri's colourful topographic map (no key needed); the coloured areas sit on it see-through.
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { attribution: 'Basemap &copy; Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors', maxNativeZoom: 18 }).addTo(map);
-  if (innerWidth < 820) map.fitBounds([[24.5, -124.8], [49.4, -66.9]], { paddingTopLeft: [4, 110], paddingBottomRight: [4, 120] });
-
-  const get = u => fetch(u, u.startsWith('/data/') ? { cache: 'no-cache' } : {}).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
-  try {
-    [topo, D.meta, D.state, D.metro, D.county] = await Promise.all([
-      get('https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/counties-10m.json'), get('/data/meta.json'), get('/data/state.json'), get('/data/metro.json'), get('/data/county.json')]);
-  } catch (e) {
-    document.getElementById('loading').textContent = 'Couldn’t load the data. Check your connection and refresh.';
-    return;
-  }
-  try { D.us = await get('/data/us.json'); } catch (e) { D.us = {}; } // the whole country (one place)
+// Everything worked out from the loaded data (shared by the map and the chart-only embed page)
+function prepData() {
   // Real household income for the map: the latest income in today's dollars (one inflation factor for everyone,
   // so ZIP colours reuse the income steps scaled by the same factor)
   {
@@ -1401,6 +1437,27 @@ async function init() {
   if (money(aff.income)) { for (const level of ['state', 'metro', 'county']) computeAfford(Object.values(D[level])); HAS.add('afford'); }
   syncCmp();
   if (!hasData(ui.metric)) ui.metric = 'hv_yoy';
+}
+async function init() {
+  if (EMBED) return embedInit();
+  map = L.map('map', { zoomControl: true, preferCanvas: true, minZoom: 3, maxZoom: 14, zoomSnap: 0.25, worldCopyJump: false }).setView([38.5, -96], 4.4);
+  map.zoomControl.setPosition('bottomleft');
+  map.createPane('labels'); map.getPane('labels').style.zIndex = 650; map.getPane('labels').style.pointerEvents = 'none';
+  labelLayer = L.layerGroup().addTo(map);
+  // Background: Esri's colourful topographic map (no key needed); the coloured areas sit on it see-through.
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { attribution: 'Basemap &copy; Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors', maxNativeZoom: 18 }).addTo(map);
+  if (innerWidth < 820) map.fitBounds([[24.5, -124.8], [49.4, -66.9]], { paddingTopLeft: [4, 110], paddingBottomRight: [4, 120] });
+
+  const get = u => fetch(u, u.startsWith('/data/') ? { cache: 'no-cache' } : {}).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
+  try {
+    [topo, D.meta, D.state, D.metro, D.county] = await Promise.all([
+      get('https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/counties-10m.json'), get('/data/meta.json'), get('/data/state.json'), get('/data/metro.json'), get('/data/county.json')]);
+  } catch (e) {
+    document.getElementById('loading').textContent = 'Couldn’t load the data. Check your connection and refresh.';
+    return;
+  }
+  try { D.us = await get('/data/us.json'); } catch (e) { D.us = {}; } // the whole country (one place)
+  prepData();
 
   const counties = topojson.feature(topo, topo.objects.counties).features;
   const states = topojson.feature(topo, topo.objects.states).features;
@@ -1449,12 +1506,7 @@ async function openFromHash() {
   if (!m) return;
   const [, level, id, metric] = m;
   // chart settings from a shared link (…/metric?range=all&view=monthly&with=hv&axis=right&ref=0)
-  const q = new URLSearchParams(decodeURIComponent(location.hash).split('?')[1] || '');
-  if (['5', '10', '20', 'all'].includes(q.get('range'))) chartRange = q.get('range');
-  if (['yearly', 'monthly'].includes(q.get('view'))) chartMode = q.get('view');
-  if (q.has('with') || q.has('range')) overlayKey = M[q.get('with')] ? q.get('with') : '';
-  if (['left', 'right'].includes(q.get('axis'))) overlayAxis = q.get('axis');
-  if (q.has('range')) showRef = q.get('ref') !== '0';
+  readChartOpts();
   if (metric && M[metric] && hasData(metric) && metric !== ui.metric) setMetric(metric);
   if (level === 'us') { if (D.us && D.us.US) { if (ui.level !== 'us') setLevel('us'); openDetail('us', 'US'); } return; }
   if (level === 'zip') {
@@ -1466,7 +1518,46 @@ async function openFromHash() {
     pick({ level, id, label: placeName(level, D[level][id]) });
   }
 }
-addEventListener('hashchange', () => { if (!openPlace || location.hash !== `#${openPlace.level}/${openPlace.id}`) openFromHash(); });
+function readChartOpts() {
+  const q = new URLSearchParams(decodeURIComponent(location.hash).split('?')[1] || '');
+  if (['5', '10', '20', 'all'].includes(q.get('range'))) chartRange = q.get('range');
+  if (['yearly', 'monthly'].includes(q.get('view'))) chartMode = q.get('view');
+  if (q.has('with') || q.has('range')) overlayKey = M[q.get('with')] ? q.get('with') : '';
+  if (['left', 'right'].includes(q.get('axis'))) overlayAxis = q.get('axis');
+  if (q.has('range')) showRef = q.get('ref') !== '0';
+}
+// Embeds: only charts built on public (government) data. Zillow and Realtor.com data are for non-commercial use,
+// so charts that use them can be shared as links but not embedded on other websites.
+const embedOk = k => M[k] && !['zillow', 'forecast', 'fair', 'realtor'].includes(M[k].src) && (k === 'hpi_change' || !/zillow|realtor\.com/i.test(sourceParts(k).name));
+// The chart-only page other websites put in an iframe: /us/?embed=1#county/48453/hpi_change?range=all
+async function embedInit() {
+  const msg = t => { const l = document.getElementById('loading'); l.className = 'emb-msg'; l.innerHTML = t; };
+  const m = decodeURIComponent(location.hash).match(/^#(us|state|metro|county)\/(\w+)\/(\w+)/);
+  const link = m ? `/us/#${m[1]}/${m[2]}/${m[3]}` : '/us/';
+  const open = `<a href="${link}" target="_blank" rel="noopener">Open it on Open Housing Atlas ↗</a>`;
+  if (!m || !M[m[3]]) return msg(`This chart link is incomplete. ${open}`);
+  const [, level, id, k] = m;
+  if (!embedOk(k)) return msg(`This chart can’t be shown on other websites (its data source allows personal use only). ${open}`);
+  const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
+  try {
+    [D.meta, D.state] = await Promise.all([get('/data/meta.json'), get('/data/state.json')]);
+    D.us = await get('/data/us.json').catch(() => ({}));
+    D.metro = level === 'metro' || level === 'county' ? await get('/data/metro.json') : {};
+    D.county = level === 'county' ? await get('/data/county.json') : {};
+  } catch (e) { return msg(`Couldn’t load the data. ${open}`); }
+  if (!D[level] || !D[level][id]) return msg(`This place wasn’t found. ${open}`);
+  prepData();
+  ui.metric = k; // (not saved: an embed never changes the visitor's own map settings)
+  readChartOpts();
+  if (overlayKey && !embedOk(overlayKey)) overlayKey = '';
+  openPlace = { level, id };
+  hist = await loadHist(level, id);
+  renderDrawer();
+  drawer.classList.add('open');
+  document.getElementById('loading').remove();
+  document.title = `${M[k].l} · ${placeName(level, D[level][id])} · Open Housing Atlas`;
+}
+addEventListener('hashchange', () => { if (EMBED) return; if (!openPlace || location.hash !== `#${openPlace.level}/${openPlace.id}`) openFromHash(); });
 
 // ---------- place search ----------
 let index = [], zipIndexLoaded = null;
@@ -1611,6 +1702,7 @@ async function openDetail(level, id) {
   const p = D[level][id];
   if (!p) return;
   openPlace = { level, id };
+  embedOpen = false;
   syncReportLink(level, id);
   try { history.replaceState(null, '', `#${level}/${id}`); } catch (e) {}
   placesSeen++; if (typeof maybeNudge === 'function') setTimeout(maybeNudge, 1500);
@@ -1880,7 +1972,12 @@ function renderDrawer() {
   const toggles = `<div class="chart-ctrl">${def.custom === 'rstar' ? '<span class="note" style="margin:0">Quarterly, then monthly</span>' : annual ? '<span class="note" style="margin:0">One value per year</span>' : `<div class="seg-sm">${[['yearly', 'By year'], ['monthly', 'By month']].map(([m, l]) => `<button type="button" class="${chartMode === m ? 'on' : ''}" data-cmode="${m}">${l}</button>`).join('')}</div>`}
     <div class="ctrl-right"><div class="seg-sm">${[['5', '5Y'], ['10', '10Y'], ['20', '20Y'], ['all', 'All']].map(([r, l]) => `<button type="button" class="${chartRange === r ? 'on' : ''}" data-range="${r}">${l}</button>`).join('')}</div>
     ${skeys.length > 1 ? `<button type="button" class="dl-btn" data-export title="Download this chart as a PNG image" aria-label="Download chart as PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg><span>PNG</span></button>` : ''}
-    <button type="button" class="dl-btn" data-share title="Share a link to this chart" aria-label="Share a link to this chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>Share</span></button></div></div>`;
+    <button type="button" class="dl-btn" data-share title="Share a link to this chart" aria-label="Share a link to this chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>Share</span></button>
+    ${skeys.length > 1 && level !== 'zip' && embedOk(k) ? `<button type="button" class="dl-btn ${embedOpen ? 'on' : ''}" data-embed title="Put this chart on your own website or blog" aria-label="Embed this chart on a website" aria-expanded="${embedOpen}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><span>Embed</span></button>` : ''}</div></div>`;
+  const embBox = embedOpen && skeys.length > 1 && level !== 'zip' && embedOk(k) ? `<div class="emb-box" role="region" aria-label="Embed code"><b>Put this chart on your website</b>
+    <textarea readonly id="embCode" aria-label="Embed code">${esc(embedCode(level, id, k))}</textarea>
+    <div class="emb-row"><button type="button" data-emb-copy>Copy code</button><a href="${esc(embedUrl(level, id, k))}" target="_blank" rel="noopener">Preview ↗</a><button type="button" class="emb-x" data-embed>Close</button></div>
+    <small>Paste it into your page's HTML. The chart stays up to date and links back here. Free to use with the credit line shown under the chart.</small></div>` : '';
   const ref = hist && skeys.length > 1 ? refFor(k, hist, p) : null;
   const refBox = ref ? `<label class="ref-chk"><input type="checkbox" id="refChk" ${showRef ? 'checked' : ''}><i class="ref-sw ${ref.cpi ? 'cpi' : ''}"></i>${esc(ref.short)}</label>` : '';
   const chart = hist == null ? '<p class="note chart-empty">Loading history…</p>'
@@ -1894,7 +1991,10 @@ function renderDrawer() {
     ${toggles}
     ${refBox}
     ${skeys.length > 1 && !def.custom ? `<div class="ov-pick"><span>Compare with</span><button type="button" class="dp-btn dp-ov ${overlayKey && overlayKey !== k ? 'set' : ''}" data-picker="ov" aria-haspopup="listbox" title="Add a second data point to the chart"><span class="dp-l">${overlayKey && overlayKey !== k ? esc(M[overlayKey].l) : 'Search or choose a data point'}</span>${SEARCH_ICON}</button>${overlayKey && overlayKey !== k ? '<button type="button" class="ov-x" data-ov-clear aria-label="Remove the second data point">✕</button>' : ''}</div>${overlayKey && overlayKey !== k && sameUnit(k, overlayKey) ? `<div class="ax-pick"><span>Second line on</span><div class="seg-sm" role="group" aria-label="Which scale the second line uses">${[['left', 'Left axis', 'Same scale as the first line: shows the real gap between them'], ['right', 'Right axis', 'Its own scale on the right: shows how its ups and downs line up']].map(([a, l, t]) => `<button type="button" class="${overlayAxis === a ? 'on' : ''}" data-axis="${a}" title="${t}">${l}</button>`).join('')}</div></div>` : ''}` : ''}
+    ${embBox}
     ${chart}
+    <div class="emb-foot"><span><b>Open Housing Atlas</b> · free US housing data</span><a href="/us/#${level}/${id}/${k}" target="_blank" rel="noopener">See ${esc(placeName(level, p))} on the full map ↗</a></div>
+    ${plainSummary(level, p)}
     <h4 class="snap-h">At a glance</h4>
     <div class="kpis">${['hv', 'rent', 'school_score', 'dom', 'income', 'growth_score'].map(tile).join('')}</div>
     ${level === 'zip' ? schoolList() : ''}${level === 'county' ? migList() : ''}`;
@@ -1933,7 +2033,54 @@ document.getElementById('dBody').addEventListener('click', e => {
   const ax = e.target.closest('[data-axis]'); if (ax) { overlayAxis = ax.dataset.axis; renderDrawer(); return; }
   if (e.target.closest('[data-export]')) exportChart();
   const sh = e.target.closest('[data-share]'); if (sh) shareChart(sh);
+  if (e.target.closest('[data-embed]')) { embedOpen = !embedOpen; renderDrawer(); if (embedOpen) document.getElementById('embCode')?.select(); return; }
+  const ec = e.target.closest('[data-emb-copy]');
+  if (ec) {
+    const t = document.getElementById('embCode'); t.select();
+    const ok = () => { ec.textContent = 'Copied ✓'; setTimeout(() => { ec.textContent = 'Copy code'; }, 2200); };
+    (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(ok).catch(() => { try { document.execCommand('copy'); ok(); } catch (e2) {} });
+  }
 });
+// Embed: the chart-only page (?embed=1) with this chart's settings, in an iframe other websites can paste in.
+let embedOpen = false;
+function embedUrl(level, id, k) {
+  const opt = [`range=${chartRange}`, `view=${chartMode}`];
+  if (overlayKey && overlayKey !== k && !M[k].custom && embedOk(overlayKey)) opt.push(`with=${overlayKey}`, `axis=${overlayAxis}`);
+  if (!showRef) opt.push('ref=0');
+  return `${location.origin}/us/?embed=1#${level}/${id}/${k}?${opt.join('&')}`;
+}
+function embedCode(level, id, k) {
+  const title = `${M[k].l} · ${placeName(level, D[level][id])} (Open Housing Atlas)`;
+  return `<iframe src="${embedUrl(level, id, k)}" title="${title.replace(/"/g, '&quot;')}" width="100%" height="560" style="border:1px solid #e7e2d8;border-radius:12px;max-width:760px" loading="lazy"></iframe>`;
+}
+// A few plain-English sentences about the place, written from its numbers (a fixed template, the same one the
+// report pages use; no AI). Leaves out anything the place has no data for.
+function plainSummary(level, p) {
+  const v = p.v, name = level === 'us' ? 'the United States' : placeName(level, p);
+  const usd = x => fmt(x, 'usd'), s = [];
+  if (v.hv) {
+    const y = v.hv_yoy;
+    s.push(`The typical home in ${name} is worth ${usd(v.hv)}, ${y == null || Math.abs(y) < 0.5 ? 'about the same as' : `${y > 0 ? 'up' : 'down'} ${Math.abs(y).toFixed(1)}% from`} a year ago.`);
+  }
+  if (v.overvalued != null && v.fair_value) {
+    const o = v.overvalued, w = o > 10 ? 'well above' : o > 0 ? 'slightly above' : o > -10 ? 'slightly below' : 'well below';
+    s.push(`That is ${w} what local incomes have historically supported (fair value about ${usd(v.fair_value)}).`);
+  }
+  const ms = v.months_supply, iy = v.inv_yoy, dom = v.dom, y = v.hv_yoy, cut = v.cut;
+  if (ms || dom) {
+    const buyer = [ms > 4, iy > 10, y != null && y < 0, cut > 20].filter(Boolean).length;
+    const seller = [ms && ms < 2.5, iy != null && iy < 0, y > 4, dom && dom < 30].filter(Boolean).length;
+    const kind = buyer - seller >= 2 ? "a buyer's market" : seller - buyer >= 2 ? "a seller's market" : buyer > seller ? 'a balanced market, leaning toward buyers' : seller > buyer ? 'a balanced market, leaning toward sellers' : 'a balanced market';
+    const bits = [dom ? `homes take about ${Math.round(dom)} days to sell` : '', iy != null ? `listings are ${iy > 0 ? 'up' : 'down'} ${Math.abs(iy).toFixed(0)}% from a year ago` : '', cut != null ? `${cut.toFixed(0)}% of listings have had a price cut` : ''].filter(Boolean);
+    s.push(`It is ${kind}${bits.length ? ': ' + bits.join(', ') : ''}.`);
+  }
+  if (v.salary_needed) s.push(`A household needs about ${usd(v.salary_needed)} a year to afford the typical home${v.mtg_rate != null ? ` at today's ${v.mtg_rate.toFixed(2)}% mortgage rate` : ''} (20% down, payment at 30% of income)${v.income ? `; the median household here earns ${usd(v.income)}` : ''}.`);
+  if (v.rent) s.push(`Typical rent is ${usd(v.rent)} a month${v.rent_sfr ? `, or ${usd(v.rent_sfr)} for a house` : ''}.`);
+  if (v.mig_net != null && level !== 'zip') s.push(`In the latest IRS figures, ${nf0.format(Math.abs(v.mig_net))} more people moved ${v.mig_net > 0 ? 'in than out' : 'out than in'}.`);
+  if (!s.length) return '';
+  const half = Math.ceil(s.length / 2);
+  return `<h4 class="snap-h">In plain English</h4><div class="plain"><p>${esc(s.slice(0, half).join(' '))}</p>${s.length > 1 ? `<p>${esc(s.slice(half).join(' '))}</p>` : ''}<small>Written from the numbers on this page: Zillow, Realtor.com, Census, Freddie Mac and IRS data.</small></div>`;
+}
 // Share: a link that opens this place with this chart. Phones get their own share menu; computers copy the link.
 async function shareChart(btn) {
   if (!openPlace) return;
@@ -2204,7 +2351,9 @@ const EXTRA_SRC = {
   hv_real: 'U.S. Bureau of Labor Statistics (CPI)', real_rate: 'U.S. Bureau of Labor Statistics (CPI)', income_today: 'U.S. Bureau of Labor Statistics (CPI)', inv_pct_houses: 'U.S. Census Bureau (housing units)',
 };
 function sourceParts(k, keys) {
-  const [name, url] = SRC[M[k].src] || SRC.zillow;
+  let [name, url] = SRC[M[k].src] || SRC.zillow;
+  // yearly % changes come straight from FHFA's index (only the dollar values are scaled to Zillow's level)
+  if (k === 'hpi_change') name = 'FHFA House Price Index (repeat sales of the same homes)';
   const range = keys && keys.length ? `${ymLabel(keys[0])}–${ymLabel(keys[keys.length - 1])}` : '';
   return { name: name + (EXTRA_SRC[k] ? `; ${EXTRA_SRC[k]}` : ''), url, range };
 }
@@ -2851,7 +3000,45 @@ function syncCmp() {
     d.textContent = inList ? '✓ Comparing' : '+ Compare';
     d.classList.toggle('on', inList);
   }
+  syncSave();
 }
+
+// ---------- Saved places: starred places listed in the side menu, kept on this device only (no account) ----------
+let savedPlaces = (() => { try { const s = JSON.parse(localStorage.getItem('oha-saved') || '[]'); return Array.isArray(s) ? s : []; } catch (e) { return []; } })();
+const keepSaved = () => { try { localStorage.setItem('oha-saved', JSON.stringify(savedPlaces)); } catch (e) {} };
+const isSaved = (l, i) => savedPlaces.some(s => s.l === l && s.i === i);
+function syncSave() {
+  const b = document.getElementById('dSave'); if (!b || !openPlace) return;
+  const on = isSaved(openPlace.level, openPlace.id);
+  b.textContent = on ? '★ Saved' : '☆ Save'; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+}
+function renderSaved() {
+  const box = document.getElementById('savedBox'); if (!box) return;
+  box.hidden = !savedPlaces.length;
+  if (!savedPlaces.length) { box.innerHTML = ''; return; }
+  const k = ui.metric;
+  box.innerHTML = `<div class="sv-h"><span>★ Your saved places</span><small title="${esc(M[k].l)}">${esc(M[k].l)}</small></div>` + savedPlaces.map(s => {
+    const p = D[s.l] && D[s.l][s.i], v = p && p.v ? p.v[k] : null;
+    return `<div class="sv-row"><button type="button" class="sv-go" data-sv="${s.l}/${s.i}"><span>${esc(s.n)}</span><b>${v == null ? '—' : esc(fmtV(k, v))}</b></button><button type="button" class="sv-x" data-svx="${s.l}/${s.i}" aria-label="Remove ${esc(s.n)} from saved places" title="Remove">✕</button></div>`;
+  }).join('');
+}
+document.getElementById('dSave').addEventListener('click', () => {
+  if (!openPlace) return;
+  const { level, id } = openPlace, i = savedPlaces.findIndex(s => s.l === level && s.i === id);
+  if (i >= 0) savedPlaces.splice(i, 1);
+  else { savedPlaces.unshift({ l: level, i: id, n: placeName(level, D[level][id]) }); savedPlaces = savedPlaces.slice(0, 15); }
+  keepSaved(); syncSave(); renderSaved();
+});
+document.getElementById('savedBox').addEventListener('click', e => {
+  const x = e.target.closest('[data-svx]');
+  if (x) { const [l, i] = x.dataset.svx.split('/'); savedPlaces = savedPlaces.filter(s => !(s.l === l && s.i === i)); keepSaved(); renderSaved(); syncSave(); return; }
+  const g = e.target.closest('[data-sv]'); if (!g) return;
+  closeSide();
+  const h = '#' + g.dataset.sv;
+  if (location.hash === h) openFromHash(); else location.hash = h;
+});
+window.svReady = true;
+if (D.meta) renderSaved();
 document.getElementById('dCmp').addEventListener('click', () => {
   if (!openPlace) return;
   const { level, id } = openPlace, i = cmpList.findIndex(([l, x]) => l === level && x === id);
