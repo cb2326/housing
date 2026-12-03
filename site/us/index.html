@@ -304,6 +304,9 @@
   .cmp-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
   .cmp-table th, .cmp-table td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
   .cmp-table th:first-child, .cmp-table td:first-child { text-align: left; color: var(--muted); }
+  .cmp-dp { display: inline-flex; align-items: center; gap: 7px; max-width: 60%; padding: 7px 11px; border-radius: 10px; border: 1px solid var(--accent); background: var(--panel); color: var(--accent); font-weight: 600; cursor: pointer; }
+  .cmp-dp span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cmp-dp svg { width: 15px; height: 15px; flex: none; }
   .tv-head select { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); max-width: 60%; }
   /* Over time */
   .timebar { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 560; display: none; align-items: center; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 8px 12px; width: min(560px, calc(100% - 360px)); }
@@ -335,6 +338,7 @@
   .dp-list { overflow-y: auto; padding: 4px 6px 8px; }
   .dp-g { font: 600 11.5px var(--sans); color: var(--muted); text-transform: none; padding: 10px 8px 4px; }
   .dp-o { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 8px; font-size: 14px; cursor: pointer; color: var(--text); }
+  .dp-o .dp-n { display: block; font-size: 11.5px; color: var(--muted); margin-top: 1px; }
   .dp-o:hover, .dp-o:focus-visible { background: #e8eefc; outline: 0; }
   .dp-o.on { background: #e8eefc; color: #172b6b; font-weight: 600; }
   .dp-none { padding: 14px; color: var(--muted); font-size: 13px; margin: 0; }
@@ -534,16 +538,6 @@
     <div class="side-foot"><a href="/markets/" style="display:block;margin-bottom:6px;font-weight:600;color:#1e40af">Browse all markets: state, metro and county reports →</a>Created by Chris B. Data: Zillow Research, Realtor.com, U.S. Census Bureau, BLS, IRS, FEMA, EPA, NOAA, U.S. Department of Education, MIT Election Lab, Freddie Mac. Updated twice a month. Personal use; not financial advice. <a href="/accessibility/" style="color:#1e40af;font-weight:600">Accessibility</a> · <a href="/privacy/" style="color:#1e40af;font-weight:600">Privacy</a> · <a href="/terms/" style="color:#1e40af;font-weight:600">Terms</a></div>
   </aside>
   <main class="stage">
-    <div class="aff-wrap" id="iosWrap" hidden><div class="afford ios-card" role="dialog" aria-modal="true" aria-label="Install the app">
-      <button type="button" class="aff-close" data-ios-close aria-label="Close">✕</button>
-      <h3>Get the app</h3>
-      <p class="aff-help" style="margin-top:6px">Add Open Housing Atlas to your home screen. It opens full screen, like any app, and it's free.</p>
-      <ol class="ios-steps">
-        <li>Tap the <b>Share</b> button <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11v9h12v-9"/></svg> at the bottom (or top) of Safari.</li>
-        <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
-      </ol>
-      <div class="aff-actions"><button type="button" class="aff-go" data-ios-close>Got it</button></div>
-    </div></div>
     <div class="nudge" id="nudge" role="dialog" aria-label="Support this site" hidden>
       <button type="button" class="n-x" data-nudge-x aria-label="Close">✕</button>
       <b>Finding this useful?</b>
@@ -564,7 +558,6 @@
         <button data-level="us" type="button" title="The whole United States">US</button><button data-level="state" type="button">State</button><button data-level="metro" type="button">Metro</button><button data-level="county" type="button" class="on">County</button><button data-level="zip" type="button">Zip</button>
       </div>
       <button class="pill-btn" id="tableBtn" type="button" title="Every place as a sortable list (works without the map)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg><span class="btxt">Table</span></button>
-      <button class="pill-btn app-pill" id="appBtn" type="button" hidden title="Install Open Housing Atlas as an app on this device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7.5v7M9 12l3 3 3-3M10.5 18.5h3"/></svg><span class="btxt">Get the app</span></button>
       <button class="pill-btn afford-pill" id="affordBtn" type="button" title="Enter your income and savings to see where you can afford a home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M12 17v-6M10 12.5c0-.8.9-1.5 2-1.5s2 .6 2 1.4-.9 1.1-2 1.4-2 .7-2 1.5.9 1.4 2 1.4 2-.6 2-1.4"/></svg><span class="btxt">What can I afford?</span></button>
       <button class="pill-btn" id="rankBtn" type="button" title="Ready-made top 25 lists"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21V11M16 21V7M12 21V3M4 21h16"/></svg><span class="btxt">Rankings</span></button>
       <button class="pill-btn" id="timeBtn" type="button" title="Replay home values on the map since 2000"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="btxt">Over time</span></button>
@@ -584,7 +577,7 @@
     <section class="table-view" id="cmpView" aria-label="Compare places">
       <div class="tv-head"><h3>Compare places</h3>
         <div class="cmp-find"><input id="cmpSearch" type="search" placeholder="Add a place: type a ZIP, city, county…" autocomplete="off" aria-label="Add a place to compare"><div class="results" id="cmpResults"></div></div>
-        <select id="cmpPick" aria-label="Data point to compare"></select><button class="x" id="cmpClose" type="button" aria-label="Close compare">✕</button></div>
+        <button type="button" class="cmp-dp" id="cmpPick" data-picker="cmp" aria-haspopup="listbox" title="Choose what to compare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg><span id="cmpPickL">Home value</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><button class="x" id="cmpClose" type="button" aria-label="Close compare">✕</button></div>
       <div class="tv-scroll" id="cmpBody"></div>
     </section>
     <div class="timebar" id="timeBar" role="group" aria-label="Map over time">
@@ -909,7 +902,9 @@ const LEVEL_HAS = {};
 function levelHas(k, level = ui.level) {
   if (!HAS.size) return true;
   if (!HAS.has(k)) return false;
-  if (k === 'afford' || (M[k] && M[k].national)) return true; // your budget, and nationwide figures: every level
+  if (k === 'afford') return true; // your budget: every level
+  if (M[k] && M[k].national) return level === 'us'; // nationwide figures (rates, the Fed, home equity): only on the US level
+  if (k === 'rate_mix') return level === 'us'; // shown for the whole country only
   let s = LEVEL_HAS[level];
   if (!s) {
     s = new Set();
@@ -931,7 +926,9 @@ function renderGroups() {
   // Each section has its own radio group, so a data point listed in two sections (e.g. Typical rent under
   // For investors and in Start here) shows as selected everywhere.
   document.getElementById('groups').innerHTML = start + (GROUPS.map(([name, keys, ic], gi) => {
-    const list = keys.filter(k => levelHas(k) && (!q || M[k].l.toLowerCase().includes(q)));
+    const best = q ? Math.max(0, ...GROUPS.flatMap(([g, ks]) => ks.filter(k => levelHas(k)).map(k => dpScore(k, q, g)))) : 0;
+    const list = keys.filter(k => levelHas(k) && (!q || dpScore(k, q, name) >= Math.max(1, best * 0.45)))
+      .sort((a, b) => q ? dpScore(b, q, name) - dpScore(a, q, name) : 0);
     if (!list.length) return '';
     const open = q || ui.open.has(name);
     const here = list.includes(ui.metric) ? ' <i class="dot" aria-label="selected here"></i>' : '';
@@ -1930,9 +1927,10 @@ function openPicker(btn, mode) {
   dpMode = mode;
   const pop = document.createElement('div');
   pop.id = 'dpPop'; pop.className = 'dp-pop'; pop.setAttribute('role', 'dialog');
-  pop.innerHTML = `<div class="dp-search">${SEARCH_ICON}<input id="dpQ" type="search" autocomplete="off" placeholder="${mode === 'main' ? 'Search data points' : 'Search to compare'}" aria-label="Search data points"><button type="button" class="dp-close" aria-label="Close">✕</button></div><div class="dp-list" id="dpList" role="listbox"></div>`;
-  drawer.appendChild(pop);
-  const d = drawer.getBoundingClientRect(), b = btn.getBoundingClientRect();
+  pop.innerHTML = `<div class="dp-search">${SEARCH_ICON}<input id="dpQ" type="search" autocomplete="off" placeholder="${mode === 'main' ? 'Search, e.g. rent, afford, schools' : mode === 'cmp' ? 'Compare by, e.g. rent, afford, schools' : 'Compare with, e.g. income, rates, jobs'}" aria-label="Search data points"><button type="button" class="dp-close" aria-label="Close">✕</button></div><div class="dp-list" id="dpList" role="listbox"></div>`;
+  const host = mode === 'cmp' ? document.getElementById('cmpView') : drawer; // (Compare places has its own picker)
+  host.appendChild(pop);
+  const d = host.getBoundingClientRect(), b = btn.getBoundingClientRect();
   if (innerWidth > 820) { pop.style.left = Math.max(12, b.left - d.left) + 'px'; pop.style.top = (b.bottom - d.top + 6) + 'px'; pop.style.width = Math.min(440, d.width - 24) + 'px'; }
   else { pop.style.top = (b.bottom - d.top + 6) + 'px'; }
   fillPicker('');
@@ -1947,17 +1945,130 @@ function openPicker(btn, mode) {
     const o = e.target.closest('[data-pick-k]'); if (!o) return;
     const key = o.dataset.pickK, m = dpMode;
     closePicker();
-    if (m === 'main') setMetric(key); else { overlayKey = key; renderDrawer(); }
+    if (m === 'main') setMetric(key); else if (m === 'cmp') { cmpMetric = key; renderCompare(); } else { overlayKey = key; renderDrawer(); }
   });
   if (innerWidth > 820) q.focus();
 }
+// ---------- smart data point search ----------
+// People don't know our labels, so a search also matches everyday words ("afford", "bubble", "schools", "cash flow"),
+// forgives typos ("morgage"), ignores filler words ("is it a good time to buy"), and ranks the best matches first.
+const INTENT = {
+  hv: 'price prices home value values house houses worth cost expensive cheap zestimate buy buying', hv_yoy: 'appreciation price change growth rising falling up down going',
+  hv_5y: 'appreciation long term growth', fc_1y: 'forecast future predict prediction outlook next year going',
+  overvalued: 'bubble overpriced overvalued undervalued fair crash', fair_value: 'fair value bubble overpriced worth',
+  rent: 'rent rents rental renting lease apartment', rent_yoy: 'increase rent rising rents', rent_sfr: 'houses rent house',
+  rent_pct_income: 'burden rent afford affordable affordability', rent_overvalued: 'bubble rent overpriced',
+  salary_needed: 'afford affordable affordability income needed salary qualify how much', mtg_pmt: 'payment monthly cost mortgage afford',
+  mtg_pct_income: 'afford affordable affordability burden', hv_income: 'afford affordable affordability price income ratio',
+  buy_vs_rent: 'buy rent own owning renting better', prop_tax: 'tax taxes property', prop_tax_rate: 'tax taxes property rate',
+  inv: 'inventory supply listings sale available', dom: 'days market slow fast selling sell time', sale_to_list: 'bidding war over asking competition hot',
+  cut: 'cuts price reductions discount dropping', market_heat: 'hot cold competitive demand market', newl: 'new listings supply', sales: 'sales demand buyers',
+  mtg_rate: 'interest rate rates mortgage borrowing loan', real_rate: 'inflation adjusted real mortgage rate', t10: 'bond bonds treasury yield yields',
+  fed_funds: 'fed federal reserve policy interest rate', rstar_gap: 'neutral rate star fed policy tight loose easy', curve_spread: 'yield curve recession inversion',
+  rate_spread: 'spread mortgage treasury', rate_mix: 'locked rates lock in', equity_share: 'equity homeowners wealth debt owe',
+  income: 'income salary salaries wages earnings rich money', income_today: 'income inflation adjusted real', unemployment: 'jobs jobless unemployment work',
+  jobs: 'employment jobs labor work', job_growth: 'jobs growth economy hiring', avg_pay: 'pay wages salary', rpp_all: 'cost living expensive cheap prices',
+  pop: 'population people size big', pop_growth: 'growth growing shrinking population', growth_score: 'growth outlook future booming',
+  mig_net: 'moving migration people move moving in out leaving arriving', mig_in: 'moving in arriving newcomers', mig_out: 'moving out leaving',
+  school_score: 'school schools education kids children', risk: 'disaster hazard danger safe safety natural', flood_risk: 'flood flooding water',
+  fire_risk: 'wildfire fire fires', hurricane_risk: 'hurricane storm', tornado_risk: 'tornado storm', heat_risk: 'heat hot climate', quake_risk: 'earthquake quake',
+  walk: 'walkable walk transit car', commute: 'commute traffic drive driving', aqi_median: 'air pollution smog quality', noise_db: 'noise loud quiet',
+  med_age: 'age old young', a65_pct: 'retirees seniors retire retirement old', u18_pct: 'kids children families', college: 'education degree educated college',
+  vote_r: 'politics political republican conservative red', vote_d: 'politics political democrat democratic liberal blue',
+  gross_yield: 'investment investor return cash flow yield landlord rental', cap_rate: 'investment investor return cash flow landlord rental',
+  price_rent: 'investment rent ratio', vacancy: 'vacant empty vacancy', permits: 'construction building new homes supply builders',
+  hv_real: 'inflation adjusted real', crash_2007: 'crash 2008 recession housing crisis', from_2022_peak: 'peak drop decline',
+  temp: 'weather climate temperature warm cold', homeown: 'homeownership owners owning', denial: 'loan denied approval rejected',
+  investor_pct: 'investors investor buyers', apps: 'loans applications mortgage demand',
+};
+// Data points people often want next to the one they're looking at (for "Compare with" before anything is typed).
+const RELATED = {
+  hv: ['income', 'rent', 'mtg_rate', 'fair_value', 'hv_real'], hv_yoy: ['rent_yoy', 'income_growth', 'mtg_rate', 'inv_yoy'],
+  rent: ['income', 'hv', 'rent_pct_income', 'price_rent'], income: ['hv', 'rent', 'salary_needed', 'rpp_all'],
+  mtg_rate: ['t10', 'fed_funds', 'real_rate', 'rate_spread'], mtg_pmt: ['income', 'mtg_rate', 'rent', 'salary_needed'],
+  inv: ['dom', 'sales', 'newl', 'hv_yoy'], dom: ['inv', 'sale_to_list', 'cut'], pop: ['jobs', 'units', 'mig_net', 'hv'],
+  fed_funds: ['t10', 'mtg_rate', 'curve_spread', 'rstar_gap'], t10: ['mtg_rate', 'fed_funds', 'rate_spread'],
+};
+const STOP = new Set('a an the is are was be to of in on for and or my me i we it its at by with what whats which how much many do does can should would will there their this that than good best time right now place places area areas live living near'.split(' '));
+function editDist(a, b) { // (small words only; for typo tolerance)
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+const dpWordsCache = {};
+function dpWords(k, group) {
+  return dpWordsCache[k] ||= {
+    label: M[k].l.toLowerCase().split(/[^a-z0-9%*]+/).filter(Boolean),
+    intent: (INTENT[k] || '').split(' ').filter(Boolean),
+    group: (group || '').toLowerCase().split(/[^a-z]+/).filter(Boolean),
+    info: (M[k].i || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 3),
+  };
+}
+function wordHit(w, list, typos = true) { // 3: exact, 2: starts with, 1: close spelling
+  let best = 0;
+  const stem = s => s.length > 3 && s.endsWith('s') ? s.slice(0, -1) : s; // "jobs" = "job", "schools" = "school"
+  for (const x of list) {
+    if (x === w || stem(x) === stem(w)) return 3;
+    if (w.length >= 3 && x.startsWith(w)) best = Math.max(best, 2);
+    else if (typos && w.length >= 4 && x.length >= 4 && editDist(w, x) <= (w.length >= 7 ? 2 : 1)) best = Math.max(best, 1);
+  }
+  return best;
+}
+// Score of data point k for what was typed (0 = no match).
+function dpScore(k, q, group) {
+  const raw = q.toLowerCase().trim();
+  if (!raw) return 1;
+  const label = M[k].l.toLowerCase();
+  const main = (INTENT[k] || '').split(' ')[0]; // each data point's main everyday word ("rent" for Typical rent)
+  // the exact name: high (two words or more, like "mortgage rate", go first), but close cousins still show
+  if (label.includes(raw)) return (/\s/.test(raw) ? 70 : 45) + (label.startsWith(raw) ? 10 : 0) + (main === raw ? 15 : 0);
+  const words = raw.split(/[^a-z0-9%*]+/).filter(w => w && !STOP.has(w));
+  if (!words.length) return 0;
+  const W = dpWords(k, group);
+  let score = 0, hit = 0;
+  for (const w of words) {
+    const s = Math.max(wordHit(w, W.label) * 10, wordHit(w, W.intent) * 8, wordHit(w, W.group, false) * 2, wordHit(w, W.info, false) * 2);
+    if (s) { hit++; score += s + (w === main ? 25 : 0); }
+  }
+  // most of the meaningful words must match somewhere (so "rent burden" finds rent as % of income, not every rent)
+  return hit >= Math.ceil(words.length * 0.6) ? score + hit * 5 : 0;
+}
+const dpOpt = (x, cur, note) => `<button type="button" class="dp-o ${x === cur ? 'on' : ''}" data-pick-k="${x}" role="option">${esc(M[x].l)}${note ? `<small class="dp-n">${esc(note)}</small>` : ''}</button>`;
 function fillPicker(q) {
-  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean), cur = ui.metric;
-  const html = GROUPS.map(([g, keys]) => {
-    const items = [...new Set(keys)].filter(x => levelHas(x, openPlace ? openPlace.level : ui.level) && (dpMode === 'main' || x !== cur))
-      .filter(x => { const t = (M[x].l + ' ' + g).toLowerCase(); return words.every(w => t.includes(w)); });
-    return items.length ? `<div class="dp-g">${esc(g)}</div>` + items.map(x => `<button type="button" class="dp-o ${x === (dpMode === 'main' ? cur : overlayKey) ? 'on' : ''}" data-pick-k="${x}" role="option">${esc(M[x].l)}</button>`).join('') : '';
-  }).join('');
+  const cmp = dpMode === 'cmp';
+  const cur = cmp ? cmpMetric : ui.metric, lvl = openPlace ? openPlace.level : ui.level, sel = dpMode === 'main' || cmp ? cur : overlayKey;
+  // Compare places: what at least one of the places has; nationwide figures are the same everywhere, so they're left out
+  const cmpLv = [...new Set(cmpList.map(([l]) => l))];
+  const ok = cmp ? x => M[x] && hasData(x) && !M[x].national && x !== 'afford' && (!cmpLv.length || cmpLv.some(l => levelHas(x, l)))
+    : x => M[x] && levelHas(x, lvl) && (dpMode === 'main' || x !== cur);
+  const groupOf = {}; GROUPS.forEach(([g, keys]) => keys.forEach(k => { groupOf[k] ||= g; }));
+  let html = '';
+  if (q.trim()) {
+    let ranked = Object.keys(groupOf).filter(ok).map(k => [k, dpScore(k, q, groupOf[k])]).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]);
+    if (ranked.length) ranked = ranked.filter(([, s]) => s >= ranked[0][1] * 0.45).slice(0, 14); // drop weak matches when there are strong ones
+    // nothing here, but a nationwide match exists: say where to find it
+    const usOnly = !ranked.length && (cmp ? Object.keys(groupOf).some(k => M[k] && M[k].national && dpScore(k, q, groupOf[k]) >= 20)
+      : lvl !== 'us' && Object.keys(groupOf).some(k => M[k] && levelHas(k, 'us') && !levelHas(k, lvl) && dpScore(k, q, groupOf[k]) >= 20));
+    html = ranked.length ? `<div class="dp-g">Best matches</div>` + ranked.map(([k]) => dpOpt(k, sel, groupOf[k])).join('')
+      : usOnly ? (cmp ? '<p class="dp-none">That’s a nationwide figure (like interest rates or the Fed): it’s the same for every place, so there’s nothing to compare. Open the <b>US</b> level on the map to see its chart.</p>'
+        : '<p class="dp-none">That’s a nationwide figure (like interest rates or the Fed): switch the map to the <b>US</b> level to see it.</p>')
+      : '<p class="dp-none">Nothing matches yet. Try a simpler word, like "rent", "afford", "schools" or "jobs".</p>';
+  } else {
+    if (cmp) { // the questions people usually ask when weighing places against each other
+      const sug = [...new Set([...(RELATED[cur] || []), 'hv', 'hv_yoy', 'rent', 'salary_needed', 'overvalued', 'income', 'school_score', 'dom', 'risk', 'pop_growth'])].filter(x => ok(x) && x !== cur).slice(0, 8);
+      if (sug.length) html += `<div class="dp-g">Popular ways to compare places</div>` + sug.map(k => dpOpt(k, sel)).join('');
+    } else if (dpMode !== 'main') { // suggestions for comparing with what's on the chart
+      const same = (GROUPS.find(([, keys]) => keys.includes(cur)) || [, []])[1];
+      const sug = [...new Set([...(RELATED[cur] || []), ...same, 'income', 'hv', 'rent', 'mtg_rate'])].filter(ok).slice(0, 5);
+      if (sug.length) html += `<div class="dp-g">Suggested with ${esc(M[cur].l)}</div>` + sug.map(k => dpOpt(k, sel)).join('');
+    }
+    html += GROUPS.map(([g, keys]) => {
+      const items = [...new Set(keys)].filter(ok);
+      return items.length ? `<div class="dp-g">${esc(g)}</div>` + items.map(x => dpOpt(x, sel)).join('') : '';
+    }).join('');
+  }
   document.getElementById('dpList').innerHTML = html || '<p class="dp-none">No data point matches. Try another word.</p>';
 }
 document.addEventListener('click', e => {
@@ -2630,22 +2741,8 @@ document.addEventListener('click', e => {
   if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'feedback-click', title: 'Feedback clicked', event: true });
 });
 
-// ---------- install as an app ----------
-// Android and desktop Chrome/Edge offer a one-tap install (the "beforeinstallprompt" event); iPhones and iPads need
-// Safari's Share > Add to Home Screen, so there the button shows those two steps. Hidden once the app is installed.
+// (the offline cache that makes repeat visits fast; there is no "Get the app" button)
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
-const appBtn = document.getElementById('appBtn');
-const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-let installEvt = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!installed()) appBtn.hidden = false; });
-addEventListener('appinstalled', () => { appBtn.hidden = true; installEvt = null; if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'app-installed', title: 'App installed', event: true }); });
-if (isIOS && !installed()) appBtn.hidden = false;
-appBtn.addEventListener('click', async () => {
-  if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome === 'accepted') appBtn.hidden = true; installEvt = null; return; }
-  if (isIOS) document.getElementById('iosWrap').hidden = false;
-});
-document.getElementById('iosWrap').addEventListener('click', e => { if (e.target.id === 'iosWrap' || e.target.closest('[data-ios-close]')) document.getElementById('iosWrap').hidden = true; });
 
 // ---------- the support note ----------
 // Shown once, after a visitor has looked at 2 places and spent a minute on the map; pointing at the Support button.
@@ -2660,7 +2757,7 @@ function placeNudge() {
   const n = document.getElementById('nudge'), lg = document.getElementById('legend');
   if (!lg || !n.offsetParent) return;
   const stage = n.offsetParent.getBoundingClientRect(), r = lg.getBoundingClientRect();
-  n.style.bottom = Math.round(stage.bottom - r.top + 84) + 'px'; // above the Support and Feedback buttons on the legend
+  n.style.bottom = Math.round(stage.bottom - r.top + 134) + 'px'; // above the Ask, Feedback and Support buttons on the legend
 }
 function maybeNudge() {
   const n = document.getElementById('nudge');
@@ -2703,14 +2800,14 @@ document.getElementById('dCmp').addEventListener('click', () => {
 document.getElementById('cmpBtn').addEventListener('click', () => { document.getElementById('cmpView').classList.add('show'); renderCompare(); });
 document.getElementById('cmpClose').addEventListener('click', () => document.getElementById('cmpView').classList.remove('show'));
 let cmpMetric = 'hv';
-document.getElementById('cmpPick').addEventListener('change', e => { cmpMetric = e.target.value; renderCompare(); });
 async function cmpPlace([level, id]) {
   if (level === 'zip' && !D.zip[id]) { const st = (await loadZipIndex(), index.find(x => x.level === 'zip' && x.id === id) || {}).st; if (st) await loadZipState(st); }
   return D[level][id] ? { level, id, p: D[level][id], h: await loadHist(level, id) } : null;
 }
 async function renderCompare() {
   const body = document.getElementById('cmpBody');
-  document.getElementById('cmpPick').innerHTML = GROUPS.filter(([g, keys]) => keys.some(hasData)).map(([g, keys]) => `<optgroup label="${esc(g)}">${[...new Set(keys)].filter(hasData).map(x => `<option value="${x}" ${x === cmpMetric ? 'selected' : ''}>${esc(M[x].l)}</option>`).join('')}</optgroup>`).join('');
+  if (!M[cmpMetric] || M[cmpMetric].national) cmpMetric = 'hv';
+  document.getElementById('cmpPickL').textContent = M[cmpMetric].l;
   if (!cmpList.length) { body.innerHTML = '<p class="note" style="padding:16px">Type a ZIP code, city, county, metro or state in the box above, or open any place on the map and click “+ Compare” (up to 4 places).</p>'; return; }
   body.innerHTML = '<p class="note" style="padding:16px">Loading…</p>';
   const places = (await Promise.all(cmpList.map(cmpPlace))).filter(Boolean);
@@ -2897,6 +2994,7 @@ document.getElementById('timePlay').addEventListener('click', () => {
 
 init();
 </script>
+<script src="/us/ask.js"></script>
 <!-- Visitor counts (GoatCounter: no cookies, no personal data; stats at https://openhousingatlas.goatcounter.com) -->
 <script data-goatcounter="https://openhousingatlas.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
