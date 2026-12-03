@@ -445,7 +445,7 @@
   .tv-scroll td.rank { color: var(--muted); width: 1%; }
   .tv-foot { padding: 8px 14px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); }
 
-  .info-pop { position: fixed; z-index: 900; max-width: 280px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; box-shadow: var(--shadow); font-size: 12.5px; display: none; }
+  .info-pop { position: fixed; z-index: 1300; max-width: min(280px, calc(100vw - 20px)); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; box-shadow: var(--shadow); font-size: 12.5px; display: none; }
   .loading { position: absolute; inset: 0; z-index: 800; display: grid; place-items: center; background: var(--bg); color: var(--muted); font: 16px var(--serif); }
   .leaflet-control-attribution { font-size: 10px; background: color-mix(in srgb, var(--panel) 85%, transparent) !important; color: var(--muted); }
   .leaflet-control-attribution a { color: var(--muted); }
@@ -762,6 +762,7 @@ const M = {
   real_rate:     { l: 'Real mortgage rate (after inflation)', f: 'pct2', d: 1, src: 'freddie', national: 1, i: "The 30-year fixed mortgage rate minus inflation over the past year (CPI). It shows what borrowing really costs once rising prices are taken out: when it is low or below zero, inflation is doing part of the paying. The dashed line shows the average since 1975." },
   rate_spread:   { l: 'Spread: mortgage rate minus 10-year Treasury', f: 'pct2', src: 'fed', national: 1, i: "How many percentage points the 30-year mortgage rate sits above the 10-year Treasury yield (since 1971). A wide spread means mortgages are expensive compared with the bond market; when it narrows back toward its average, mortgage rates can fall even if Treasury yields don't. The dashed line shows the average spread." },
   rate_mix:      { l: 'Mortgages by interest rate', f: 'pct', src: 'nmdb', custom: 'mix', i: "How the interest rates of all outstanding mortgages are spread: under 3%, 3–4%, 4–5%, 5–6% and 6% or more, every quarter since 2013, with the average rate. The map and today's figure show the share at 6% or more; a low share means many owners are locked in to cheap loans and less likely to sell. State figures (counties, metros and ZIP codes show their state's). FHFA National Mortgage Database, a 5% sample of all mortgages." },
+  cash_share:    { l: 'Homes bought with cash vs. a mortgage (nationwide)', f: 'pct', src: 'cash', custom: 'cash', national: 1, i: "How the country's home purchases were paid for each year, new and existing homes together (estimate). All homes sold = new homes (Census) + existing homes (National Association of REALTORS®). Homes bought with a mortgage = home-purchase mortgages made that year (HMDA), split into conventional, FHA, VA and USDA loans. The rest were bought with cash. Today's figure is the cash share for the latest full year. The dotted line shows new homes alone (Census survey of how new homes were financed). A few small lenders don't report mortgages, so cash may be slightly overstated. The same for every place." },
   equity_share:  { l: 'Home equity: value, debt and equity (nationwide)', f: 'pct', src: 'z1', custom: 'equity', national: 1, i: "The value of all homes owned by US households, split into what is still owed on mortgages and what owners own outright (equity), every quarter since 1945. Today's figure is the equity share: owners' equity as a percentage of home value. Federal Reserve Financial Accounts (Z.1), table B.101. The same for every place." },
   income_today:  { l: 'Real household income (today’s dollars)', f: 'usd', src: 'income', i: "Median household income restated in today's dollars using consumer price inflation (BLS CPI), so years can be compared fairly: the chart shows whether incomes have really grown, or only kept up with prices. ZIP codes use the Census survey's income." },
   rpp_all:       { l: 'Cost of living (US = 100)', f: 'num1', src: 'bea', i: "How expensive everyday life is compared with the US average (100): 110 means prices are 10% higher. BEA Regional Price Parities, covering goods, rents, utilities and services. Counties and ZIP codes show their metro area's figure (or their state's figure for areas outside metros)." },
@@ -815,7 +816,7 @@ const GROUPS = [
   ['Affordability', ['salary_needed', 'mtg_pmt', 'mtg_pct_income', 'hv_income', 'buy_vs_rent', 'prop_tax', 'prop_tax_rate', 'mtg_long', 'mtg_real'], 'dollar'],
   ['Value and outlook', ['fair_value', 'overvalued', 'rent_overvalued', 'fc_1y', 'growth_score', 'market_heat'], 'target'],
   ['Market activity', ['inv', 'inv_yoy', 'inv_mom', 'inv_vs_2019', 'sfr_inv', 'sfr_inv_yoy', 'newl', 'newl_yoy', 'sales', 'sales_yoy', 'sales_vs_2019', 'days_to_pending', 'dom', 'dom_yoy', 'pending_ratio', 'months_supply', 'sale_to_list', 'pct_above_list', 'cut', 'price_up', 'lp', 'lp_yoy', 'ppsf', 'med_sqft', 'inv_pct_houses'], 'activity'],
-  ['Markets, mortgages and home equity', ['mtg_rate', 'real_rate', 'rate_spread', 'rate_mix', 'equity_share', 't10', 'curve_spread', 'fed_funds', 'rstar_gap'], 'percent'],
+  ['Markets, mortgages and home equity', ['mtg_rate', 'real_rate', 'rate_spread', 'rate_mix', 'cash_share', 'equity_share', 't10', 'curve_spread', 'fed_funds', 'rstar_gap'], 'percent'],
   ['Mortgage lending', ['apps', 'origs', 'denial', 'avg_rate', 'loan_amt', 'price_med', 'buyer_income', 'ltv', 'dti', 'dti43', 'conv_pct', 'govt_pct', 'fha_pct', 'va_pct', 'usda_pct', 'second_pct', 'investor_pct', 'si_pct'], 'bank'],
   ['Jobs and income', ['income', 'income_growth', 'income_today', 'income_real', 'rpp_all', 'rpp_housing', 'unemployment', 'jobs', 'job_growth', 'avg_pay', 'pay_growth', 'poverty', 'college', 'remote', 'commute'], 'briefcase'],
   ['Population and migration', ['pop', 'pop_growth', 'pop_growth_5y', 'density', 'mig_net', 'mig_net_pct', 'mig_in', 'mig_out', 'mig_in_income', 'mig_out_income', 'dom_mig', 'dom_mig_pct', 'intl_mig', 'intl_mig_pct', 'births', 'births_pct', 'deaths', 'deaths_pct', 'birth_death', 'natural', 'natural_pct'], 'people'],
@@ -953,10 +954,18 @@ function showInfo(btn) {
   const pop = document.getElementById('infoPop'), r = btn.getBoundingClientRect();
   pop.innerHTML = `<b>${esc(M[btn.dataset.info].l)}</b><br>${esc(M[btn.dataset.info].i)}${releaseText(btn.dataset.info) ? `<br><span class="rel">${esc(releaseText(btn.dataset.info))}</span>` : ''}`;
   pop.style.display = 'block';
-  pop.style.left = Math.min(r.right + 8, innerWidth - 290) + 'px';
-  pop.style.top = Math.min(r.top - 6, innerHeight - pop.offsetHeight - 10) + 'px';
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  if (innerWidth <= 820) { // phones: just under the (i), kept on screen (above it if there's no room below)
+    pop.style.left = Math.max(10, Math.min(r.right - w, innerWidth - w - 10)) + 'px';
+    pop.style.top = (r.bottom + 6 + h < innerHeight - 10 ? r.bottom + 6 : Math.max(10, r.top - h - 6)) + 'px';
+  } else {
+    pop.style.left = Math.min(r.right + 8, innerWidth - 290) + 'px';
+    pop.style.top = Math.max(10, Math.min(r.top - 6, innerHeight - h - 10)) + 'px';
+  }
 }
 document.addEventListener('click', e => { if (!e.target.closest('[data-info]')) document.getElementById('infoPop').style.display = 'none'; });
+// it's pinned to the screen, so scrolling the list would leave it behind: close it instead
+document.addEventListener('scroll', e => { if (!(e.target.closest && e.target.closest('#infoPop'))) document.getElementById('infoPop').style.display = 'none'; }, true);
 
 // Phones: the data points slide in from the left.
 const side = document.getElementById('side'), scrim = document.getElementById('scrim');
@@ -1056,6 +1065,7 @@ function sourceLine(k, meta, yr) {
   if (s === 'afford') return affordSource();
   if (s === 'freddie') return `Freddie Mac, week of ${(meta.mortgage || {}).date || ''}`;
   if (s === 'nmdb') { const u = (meta.rate_mix || {}).US || {}, q = Object.keys(u).sort().pop(); return `FHFA National Mortgage Database${q ? ', ' + ymLabel(q) : ''}`; }
+  if (s === 'cash') { const y = Object.keys(meta.cash || {}).sort().pop(); return `Census, NAR and HMDA${y ? ', ' + y : ''}`; }
   if (s === 'z1') { const q = Object.keys(meta.equity || {}).sort().pop(); return `Federal Reserve Z.1${q ? ', ' + ymLabel(q) : ''}`; }
   if (s === 'curve') return `Federal Reserve, ${(meta.rates || {}).t10_date || ''}`;
   if (s === 'fedfunds') return `Federal Reserve, ${(meta.fed_funds || {}).date || ''}`;
@@ -1375,6 +1385,8 @@ async function init() {
     if (mr != null && cpiLast) nationalNow.real_rate = Math.round((mr - D.meta.cpi[cpiLast]) * 100) / 100;
     const eq = D.meta.equity || {}, eqLast = Object.keys(eq).sort().pop();
     if (eqLast) nationalNow.equity_share = Math.round((1 - eq[eqLast][1] / eq[eqLast][0]) * 1000) / 10;
+    const cs = D.meta.cash || {}, csLast = Object.keys(cs).sort().pop();
+    if (csLast) nationalNow.cash_share = Math.round(cs[csLast][0] * 10) / 10;
     for (const level of ['us', 'state', 'metro', 'county']) for (const [id, p] of Object.entries(D[level] || {})) { Object.assign(p.v, nationalNow); setRateMix(level, id, p); }
     // ZIP colours for the rate mix: the same steps as the states'
     const sv = Object.values(D.state).map(p => p.v.rate_mix).filter(x => x != null);
@@ -1808,6 +1820,7 @@ function seriesFor(key, h, p) {
     case 'price_up': return h.inc && mapSeries(h.inc, x => x * 100);
     case 'pending_ratio': return h.pend && h.inv && mapSeries(h.pend, (x, k) => h.inv[k] ? x / h.inv[k] * 100 : null);
     case 'rate_mix': { const lv = placeLevel(p), s = lv && rateMixSeries(lv, p._id, p); return s ? mapSeries(s, r => r[4]) : null; }
+    case 'cash_share': return mapSeries(D.meta.cash || {}, r => r[0]);
     case 'equity_share': return mapSeries(D.meta.equity || {}, r => r[0] ? (1 - r[1] / r[0]) * 100 : null);
     case 'mtg_rate': return (D.meta.rates || {}).mortgage || null;
     case 't10': return (D.meta.rates || {}).t10 || null;
@@ -1965,7 +1978,7 @@ const INTENT = {
   cut: 'cuts price reductions discount dropping', market_heat: 'hot cold competitive demand market', newl: 'new listings supply', sales: 'sales demand buyers',
   mtg_rate: 'interest rate rates mortgage borrowing loan', real_rate: 'inflation adjusted real mortgage rate', t10: 'bond bonds treasury yield yields',
   fed_funds: 'fed federal reserve policy interest rate', rstar_gap: 'neutral rate star fed policy tight loose easy', curve_spread: 'yield curve recession inversion',
-  rate_spread: 'spread mortgage treasury', rate_mix: 'locked rates lock in', equity_share: 'equity homeowners wealth debt owe',
+  rate_spread: 'spread mortgage treasury', rate_mix: 'locked rates lock in', equity_share: 'equity homeowners wealth debt owe', cash_share: 'cash all-cash buyers financed financing mortgage paid',
   income: 'income salary salaries wages earnings rich money', income_today: 'income inflation adjusted real', unemployment: 'jobs jobless unemployment work',
   jobs: 'employment jobs labor work', job_growth: 'jobs growth economy hiring', avg_pay: 'pay wages salary', rpp_all: 'cost living expensive cheap prices',
   pop: 'population people size big', pop_growth: 'growth growing shrinking population', growth_score: 'growth outlook future booming',
@@ -2098,6 +2111,7 @@ const SRC = {
   bls: ['U.S. Bureau of Labor Statistics (QCEW)', 'https://www.bls.gov/cew/'],
   freddie: ['Freddie Mac Primary Mortgage Market Survey', 'https://www.freddiemac.com/pmms'],
   nmdb: ['FHFA National Mortgage Database (outstanding mortgages)', 'https://www.fhfa.gov/data/national-mortgage-database-aggregate-statistics'],
+  cash: ['U.S. Census Bureau (new home sales and how they were paid for); National Association of REALTORS® (existing-home sales); CFPB (HMDA home-purchase mortgages)', 'https://www.census.gov/construction/nrs/'],
   z1: ['Federal Reserve, Financial Accounts of the United States (Z.1), table B.101', 'https://www.federalreserve.gov/releases/z1/'],
   curve: ['Federal Reserve (H.15: 10-year Treasury yield; effective Fed funds rate)', 'https://www.federalreserve.gov/releases/h15/'],
   fedfunds: ['Federal Reserve (effective Fed funds rate)', 'https://fred.stlouisfed.org/series/FEDFUNDS'],
@@ -2127,6 +2141,7 @@ const RELEASE = {
   epa: { every: 'none', note: 'EPA has not announced a newer edition' },
   noise: { every: 'none', note: 'a one-time study of 2020 noise levels' },
   hmda: { every: 'year', m: 3 },
+  cash: { every: 'year', m: 4, note: 'a new year once the mortgage data comes out each spring; the existing-home sales total is added by hand each January' },
   nmdb: { every: 'year', m: 3, note: 'FHFA adds a quarter about every three months' }, z1: { every: 'year', m: 3, note: 'the Federal Reserve adds a quarter about every three months' },
   fedfunds: { every: 'week', note: 'the Federal Reserve publishes it daily' }, curve: { every: 'week', note: 'the Federal Reserve publishes both rates daily' }, rstar: { every: 'week', note: 'expected inflation monthly; R* models quarterly' },
   freddie: { every: 'week' }, fed: { every: 'week', note: 'the Federal Reserve publishes Treasury yields daily' },
@@ -2408,6 +2423,14 @@ function customChart(k, level, id, p) {
     kind = 'bar'; yFmt = 'pct'; yMax = 100;
     layers = MIX_LAYERS.map(([l, c], i) => ({ label: l, color: DIV[c], f: 'pct', vals: keys.map(q => src[q][i]) }));
     line = { label: 'Average rate (right)', f: 'pct', vals: keys.map(q => src[q][5]) };
+  } else if (k === 'cash_share') {
+    // [cash %, conventional %, FHA %, VA %, USDA %, new-home cash %, mortgages, homes sold], each a share of all homes sold
+    src = D.meta.cash || {};
+    keys = Object.keys(src).sort();
+    kind = 'bar'; yFmt = 'pct'; yMax = 100;
+    layers = [['USDA loan', 4, DIV[0]], ['VA loan', 3, DIV[2]], ['FHA loan', 2, '#7c9be0'], ['Conventional loan', 1, DIV[1]], ['Cash', 0, DIV[5]]]
+      .map(([l, i, c]) => ({ label: l, color: c, f: 'pct', vals: keys.map(q => src[q][i]) }));
+    line = { label: 'New homes only: share bought with cash', f: 'pct', vals: keys.map(q => src[q][5]), min: 0, max: 100, same: 1, dots: 1 };
   } else {
     src = D.meta.equity || {};
     keys = Object.keys(src).sort();
@@ -2449,14 +2472,19 @@ function customChart(k, level, id, p) {
     base = base.map((b, i) => b + (l.vals[i] || 0));
   }
   const lp = line.vals.map((v, i) => v == null ? '' : `${i && line.vals[i - 1] != null ? 'L' : 'M'}${X(i).toFixed(1)},${Y2(v).toFixed(1)}`).join('');
-  const data = { keys, kind, n, L0, PW, T0, PH, W, H, rows: layers.map(l => [l.label, l.vals, l.f]), line: [line.label.replace(' (right)', ''), line.vals, line.f], total: k === 'equity_share' ? totals : null };
+  const dots = line.dots ? line.vals.map((v, i) => v == null ? '' : `<circle cx="${X(i).toFixed(1)}" cy="${Y2(v).toFixed(1)}" r="3.5" fill="var(--text)" stroke="var(--panel)" stroke-width="1.5"/>`).join('') : '';
+  // the cash share written on each bar, when the bars are wide enough to hold it
+  const top = layers[layers.length - 1], cashLbl = k === 'cash_share' && band >= 30 ? keys.map((q, i) => top.vals[i] == null ? '' : `<text x="${X(i).toFixed(1)}" y="${(Y(totals[i] - top.vals[i] / 2) + 4).toFixed(1)}" text-anchor="middle" font-size="${narrow ? 10.5 : 12}" font-weight="700" fill="#fff">${Math.round(top.vals[i])}%</text>`).join('') : '';
+  const nf = x => x == null ? '—' : x >= 1e6 ? (x / 1e6).toFixed(2) + ' million' : Math.round(x).toLocaleString('en-US');
+  const extra = k === 'cash_share' ? keys.map(q => `Homes sold: ${nf(src[q][7])}<br>Purchase mortgages: ${nf(src[q][6])}`) : null;
+  const data = { keys, kind, n, L0, PW, T0, PH, W, H, rows: layers.map(l => [l.label, l.vals, l.f]), line: [line.label.replace(' (right)', ''), line.vals, line.f], total: k === 'equity_share' ? totals : null, extra };
   const legend = layers.map(l => `<span><i style="background:${l.color}"></i>${esc(l.label)}</span>`).join('') + `<span><i class="ln"></i>${esc(line.label)}</span>`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(M[k].l)}" data-keys='${JSON.stringify(keys)}' data-custom='${JSON.stringify(data).replace(/'/g, '&#39;')}'>
     ${ticks.map(t => `<line x1="${L0}" x2="${W - R0}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="var(--line)"/><text x="${L0 - 6}" y="${(Y(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--muted)">${yLab(t)}</text>`).join('')}
-    ${ticks2.map(t => `<text x="${W - R0 + 6}" y="${(Y2(t) + 3.5).toFixed(1)}" font-size="11" fill="var(--text)">${t % 1 ? t.toFixed(1) : t}%</text>`).join('')}
+    ${line.same ? '' : ticks2.map(t => `<text x="${W - R0 + 6}" y="${(Y2(t) + 3.5).toFixed(1)}" font-size="11" fill="var(--text)">${t % 1 ? t.toFixed(1) : t}%</text>`).join('')}
     ${xt.map(([q, i]) => `<text x="${X(i).toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="11" fill="var(--muted)">${q.slice(0, 4)}</text>`).join('')}
-    ${marks}
-    <path d="${lp}" fill="none" stroke="var(--text)" stroke-width="2" stroke-dasharray="${kind === 'area' ? '5 4' : ''}" stroke-linejoin="round"/>
+    ${marks}${cashLbl}
+    <path d="${lp}" fill="none" stroke="var(--text)" stroke-width="2" stroke-dasharray="${kind === 'area' || line.dots ? '5 4' : ''}" stroke-linejoin="round"/>${dots}
     <line class="xh" x1="0" x2="0" y1="${T0}" y2="${H - B0}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>
     <rect x="${L0}" y="${T0}" width="${PW}" height="${PH}" fill="transparent"/>
   </svg><div class="stack-legend">${legend}</div>
@@ -2536,10 +2564,10 @@ document.getElementById('dBody').addEventListener('mousemove', e => {
     const i = Math.max(0, Math.min(c.n - 1, c.kind === 'bar' ? Math.floor((sx - c.L0) / (c.PW / c.n)) : Math.round((sx - c.L0) / c.PW * (c.n - 1))));
     const cx = c.kind === 'bar' ? c.L0 + c.PW / c.n * (i + 0.5) : c.L0 + c.PW * i / (c.n - 1);
     const xh = svg.querySelector('.xh'); xh.setAttribute('x1', cx); xh.setAttribute('x2', cx); xh.setAttribute('visibility', 'visible');
-    const q = c.keys[i], qLabel = `Q${Math.ceil(+q.slice(5) / 3)} ${q.slice(0, 4)}`;
+    const q = c.keys[i], qLabel = q.length === 4 ? q : `Q${Math.ceil(+q.slice(5) / 3)} ${q.slice(0, 4)}`;
     const t = svg.parentElement.querySelector('.ctip');
     t.innerHTML = [`<b>${qLabel}</b>`, ...c.rows.slice().reverse().map(([l, v, f]) => `${esc(l)}: ${fmtC(v[i], f)}`),
-      c.total ? `Total home value: ${fmtC(c.total[i], 'T')}` : '', `<span class="gap">${esc(c.line[0])}: ${fmtC(c.line[1][i], c.line[2])}</span>`].filter(Boolean).join('<br>');
+      c.total ? `Total home value: ${fmtC(c.total[i], 'T')}` : '', c.extra ? c.extra[i] : '', `<span class="gap">${esc(c.line[0])}: ${fmtC(c.line[1][i], c.line[2])}</span>`].filter(Boolean).join('<br>');
     t.style.display = 'block';
     const px = cx * r.width / c.W, tw = t.offsetWidth;
     t.style.left = Math.max(0, Math.min(r.width - tw, px - tw / 2)) + 'px'; t.style.top = '4px';

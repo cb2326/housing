@@ -314,6 +314,12 @@ async function understand(q) {
     .filter(w => (!QWORDS.has(w) || KEEP.has(w)) && !LW.has(w)).map(w => ({ cheapest: 'cheap', priciest: 'expensive', safest: 'safe', warmest: 'warm', coldest: 'cold', hottest: 'hot', richest: 'rich', oldest: 'old', youngest: 'young', walkable: 'walk', quietest: 'noise', quiet: 'noise', loudest: 'noise', cleanest: 'air' }[w] || w));
   let metric = findMetric(words.filter(w => !['price', 'prices', 'cost', 'home', 'cheap', 'expensive', 'afford', 'affordable', 'fastest', 'slowest'].includes(w)), nq)
     || findMetric(words, nq);
+  // "2 bedroom", "three-bedroom", "studio": HUD's rent for that size (the Census survey's for 3 and 4 bedrooms when asked)
+  const bm = nq.match(/\b(studio|efficiency|0|1|2|3|4|one|two|three|four)\s*(bed|beds|bedroom|bedrooms|br|bd|bdr)?\b/);
+  if (bm && (bm[2] || /^(studio|efficiency)$/.test(bm[1])) && (!metric || /^(rent|fmr_|rent_3br|rent_4br|rent_census)/.test(metric))) {
+    const nb = { studio: 0, efficiency: 0, one: 1, two: 2, three: 3, four: 4 }[bm[1]] ?? +bm[1];
+    metric = /\b(census|survey|acs)\b/.test(nq) && nb >= 3 ? `rent_${nb}br` : `fmr_${nb}br`;
+  }
   return { q, nq, toks, places, money, level, radius: rm ? Math.min(250, +rm[1]) : null, words, metric };
 }
 
