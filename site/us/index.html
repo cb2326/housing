@@ -82,6 +82,13 @@
   .metric.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   .metric .info { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); color: var(--muted); font: 600 11px/16px var(--serif); text-align: center; background: var(--panel); }
   .metric .info:hover { color: var(--accent); border-color: var(--accent); }
+  .metric .dp-star { flex: none; border: 0; background: none; padding: 0 2px; font-size: 16px; line-height: 1; color: #cbd5e1; cursor: pointer; }
+  .metric .dp-star:hover, .metric .dp-star:focus-visible { color: #d97706; }
+  .metric .dp-star.on { color: #d97706; }
+  .sdp { border: 1px solid #fde68a; background: #fffbeb; border-radius: 12px; padding: 6px 4px 4px; margin: 0 0 10px; }
+  .sdp-h { font-size: 12.5px; font-weight: 700; color: #b45309; padding: 2px 8px 4px; }
+  .sdp ul { display: block !important; }
+  .sdp-n { margin: 2px 8px 4px; font-size: 11.5px; color: var(--muted); }
   .start { padding: 4px 8px 10px; }
   .start h3 { margin: 2px 0 7px; font: 600 13px var(--sans); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -974,9 +981,21 @@ function fitMetricToLevel() {
   if (levelHas(ui.metric)) return;
   ui.metric = ['hv_yoy', 'hv', 'rent', 'income'].find(k => levelHas(k)) || GROUPS.flatMap(g => g[1]).find(k => levelHas(k)) || ui.metric;
 }
+// ---------- Saved data points: starred in the menu, listed at the top of it and of the data point picker (this device only) ----------
+let savedDp = (() => { try { const s = JSON.parse(localStorage.getItem('oha-saved-dp') || '[]'); return Array.isArray(s) ? s.filter(k => typeof k === 'string') : []; } catch (e) { return []; } })();
+const keepSavedDp = () => { try { localStorage.setItem('oha-saved-dp', JSON.stringify(savedDp)); } catch (e) {} };
+const isSavedDp = k => savedDp.includes(k);
+function toggleSavedDp(k) {
+  savedDp = isSavedDp(k) ? savedDp.filter(x => x !== k) : [...savedDp, k].slice(-40);
+  keepSavedDp();
+}
+const dpStar = k => { const on = isSavedDp(k); return `<button class="dp-star${on ? ' on' : ''}" type="button" data-star="${k}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Save'} ${esc(M[k].l)} ${on ? 'from' : 'to'} your saved data points" title="${on ? 'Saved: click to remove' : 'Save this data point'}">${on ? '★' : '☆'}</button>`; };
 function renderGroups() {
   const q = document.getElementById('dpSearch').value.trim().toLowerCase();
-  const start = ''; // (the "Start here" quick buttons were removed; "What can I afford?" is the button on the map)
+  const sv = savedDp.filter(k => M[k]), svHere = sv.filter(k => levelHas(k)), svAway = sv.length - svHere.length;
+  const levelWord = { us: 'the US level', state: 'states', metro: 'metro areas', county: 'counties', zip: 'ZIP codes' }[ui.level] || 'this level';
+  const start = q || !sv.length ? '' : `<div class="group open sdp"><div class="sdp-h">★ Your saved data points</div><ul>${svHere.map(k =>
+      `<li><label class="metric ${ui.metric === k ? 'on' : ''}"><input type="radio" name="metric-saved" value="${k}" ${ui.metric === k ? 'checked' : ''}><span>${esc(M[k].l)}</span>${dpStar(k)}<button class="info" type="button" data-info="${k}" aria-label="About ${esc(M[k].l)}">i</button></label></li>`).join('')}</ul>${svAway ? `<p class="sdp-n">${svAway} more saved ${svAway > 1 ? 'aren’t' : 'isn’t'} available for ${levelWord}.</p>` : ''}</div>`;
   // Each section has its own radio group, so a data point listed in two sections (e.g. Typical rent under
   // For investors and in Start here) shows as selected everywhere.
   document.getElementById('groups').innerHTML = start + (GROUPS.map(([name, keys, ic], gi) => {
@@ -987,7 +1006,7 @@ function renderGroups() {
     const open = q || ui.open.has(name);
     const here = list.includes(ui.metric) ? ' <i class="dot" aria-label="selected here"></i>' : '';
     return `<div class="group ${open ? 'open' : ''}"><button type="button" data-group="${esc(name)}"><span>${icon(ic)}${esc(name)}${here}</span></button><ul>${list.map(k =>
-      `<li><label class="metric ${ui.metric === k ? 'on' : ''}"><input type="radio" name="metric-${gi}" value="${k}" ${ui.metric === k ? 'checked' : ''}><span>${esc(M[k].l)}</span><button class="info" type="button" data-info="${k}" aria-label="About ${esc(M[k].l)}">i</button></label></li>`).join('')}</ul></div>`;
+      `<li><label class="metric ${ui.metric === k ? 'on' : ''}"><input type="radio" name="metric-${gi}" value="${k}" ${ui.metric === k ? 'checked' : ''}><span>${esc(M[k].l)}</span>${dpStar(k)}<button class="info" type="button" data-info="${k}" aria-label="About ${esc(M[k].l)}">i</button></label></li>`).join('')}</ul></div>`;
   }).join('') || '<p class="note" style="padding:8px">No data points match.</p>');
   if (window.svReady) renderSaved(); // the saved places show the selected data point's value
 }
@@ -995,6 +1014,8 @@ document.getElementById('groups').addEventListener('click', e => {
   const pick = e.target.closest('[data-pick]');
   if (pick && pick.dataset.pick === 'afford') { openAfford(); return; }
   if (pick) { ui.metric = pick.dataset.pick; renderGroups(); restyle(); saveUi(); closeSide(); if (openPlace) renderDrawer(); return; }
+  const star = e.target.closest('[data-star]');
+  if (star) { e.preventDefault(); toggleSavedDp(star.dataset.star); renderGroups(); return; }
   const info = e.target.closest('[data-info]');
   if (info) { e.preventDefault(); showInfo(info); return; }
   const g = e.target.closest('[data-group]');
@@ -2251,6 +2272,8 @@ function fillPicker(q) {
         : '<p class="dp-none">That’s a nationwide figure (like interest rates or the Fed): switch the map to the <b>US</b> level to see it.</p>')
       : '<p class="dp-none">Nothing matches yet. Try a simpler word, like "rent", "afford", "schools" or "jobs".</p>';
   } else {
+    const sv = savedDp.filter(x => M[x] && ok(x));
+    if (sv.length) html += `<div class="dp-g" style="color:#b45309">★ Your saved data points</div>` + sv.map(k => dpOpt(k, sel)).join('');
     if (cmp) { // the questions people usually ask when weighing places against each other
       const sug = [...new Set([...(RELATED[cur] || []), 'hv', 'hv_yoy', 'rent', 'salary_needed', 'overvalued', 'income', 'school_score', 'dom', 'risk', 'pop_growth'])].filter(x => ok(x) && x !== cur).slice(0, 8);
       if (sug.length) html += `<div class="dp-g">Popular ways to compare places</div>` + sug.map(k => dpOpt(k, sel)).join('');
