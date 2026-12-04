@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* opened straight from disk: its preview data files can't load, so switch to the local server copy */
+if (!/^https?:$/.test(location.protocol)) {
+  const real = 'http://localhost:8791/premium/';
+  try { location.replace(real + location.hash); } catch (e) {}
+  document.addEventListener('DOMContentLoaded', () => document.body.insertAdjacentHTML('afterbegin',
+    `<div style="position:sticky;top:0;z-index:99;background:#fef3c7;border-bottom:2px solid #f59e0b;padding:12px 16px;font:600 15px system-ui;color:#78350f;text-align:center">⚠️ This is a quick file preview: it can’t load the data, so numbers here may be wrong or missing. <a href="${real}" target="_blank" style="color:#1e40af">Open the real page: ${real}</a></div>`));
+}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Premium · Open Housing Atlas</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Slab:wght@500;600;700&display=swap">
+<style>
+  :root { --bg: #f5f6f8; --panel: #fff; --panel-2: #f3f4f6; --line: #e5e7eb; --text: #111827; --muted: #4b5563; --accent: #1e40af; --accent-soft: #e8eefc;
+    --gold: #b45309; --gold-soft: #fef3c7; --good: #047857; --bad: #b91c1c; --sans: "Inter", "Segoe UI", system-ui, sans-serif; --slab: "Roboto Slab", Georgia, serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 var(--sans); color: var(--text); background: var(--bg); overflow-x: clip; }
+  a { color: var(--accent); }
+  header.top { background: #fff; border-bottom: 1px solid var(--line); }
+  header.top .in { max-width: 1180px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .logo { display: flex; align-items: center; gap: 10px; font: 700 19px var(--slab); color: #172b6b; text-decoration: none; }
+  .logo svg { width: 32px; height: 32px; }
+  .prem-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; background: var(--gold-soft); color: var(--gold); border: 1px solid #fcd34d; border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 12.5px; }
+  .tabs { max-width: 1180px; margin: 0 auto; padding: 0 20px; display: flex; gap: 4px; overflow-x: auto; }
+  .tabs button { border: 0; background: none; padding: 12px 14px; font: 600 14.5px var(--sans); color: var(--muted); border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; }
+  .tabs button.on { color: var(--accent); border-color: var(--accent); }
+  @media (max-width: 560px) {
+    header.top .in { padding: 10px 14px; }
+    .prem-badge { margin-left: 0; font-size: 11.5px; padding: 3px 10px; }
+    .tabs { padding: 0 8px; gap: 0; overflow: visible; }
+    .tabs button { flex: 1 1 0; min-width: 0; padding: 10px 4px; font-size: 12.5px; white-space: normal; line-height: 1.25; text-align: center; }
+  }
+  main { max-width: 1180px; margin: 0 auto; padding: 20px; }
+  h1 { font: 700 26px/1.2 var(--slab); color: #172b6b; margin: 0 0 4px; }
+  .lead { color: var(--muted); margin: 0 0 16px; max-width: 760px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .note { color: var(--muted); font-size: 12.5px; }
+  .src { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  button.btn { border: 0; background: var(--accent); color: #fff; border-radius: 999px; padding: 9px 16px; font: 600 14px var(--sans); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  button.btn.ghost { background: #fff; color: var(--accent); border: 1px solid #c7d2fe; }
+  /* ---------- finder ---------- */
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .presets button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 13px; font: 500 13.5px var(--sans); cursor: pointer; color: var(--text); }
+  .presets button.on { background: var(--accent-soft); border-color: #9db4ef; color: var(--accent); font-weight: 600; }
+  .fgrid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .conds h3, .res-head h3 { margin: 0 0 10px; font: 600 16px var(--slab); }
+  .cond { display: grid; grid-template-columns: 64px minmax(0, 1fr) 26px; gap: 6px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+  .cond [data-f="k"] { grid-column: 1 / 3; font-weight: 600; }
+  .cond .x { grid-column: 3; grid-row: 1; }
+  .cond select, .cond input, .lvl select { font: 13.5px var(--sans); border: 1px solid var(--line); border-radius: 8px; padding: 7px 6px; background: #fff; min-width: 0; width: 100%; color: var(--text); }
+  .cond .x { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 14px; }
+  .cond small { grid-column: 1 / -1; color: var(--muted); font-size: 11.5px; margin-top: -2px; }
+  .addc { margin-top: 8px; border: 1px dashed #9db4ef; background: var(--accent-soft); color: var(--accent); border-radius: 10px; padding: 8px; width: 100%; font: 600 13.5px var(--sans); cursor: pointer; }
+  .lvl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .lvl label { font-size: 12px; color: var(--muted); display: grid; gap: 3px; }
+  .lvl .lock { color: var(--muted); }
+  .res-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .res-head h3 { margin: 0; }
+  .res-head b { color: var(--accent); }
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; max-height: 560px; overflow-y: auto; }
+  table.res { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  table.res th { position: sticky; top: 0; background: var(--panel-2); text-align: right; font-weight: 600; font-size: 12px; color: var(--muted); padding: 8px 10px; cursor: pointer; white-space: nowrap; border-bottom: 1px solid var(--line); }
+  table.res th:first-child, table.res td:first-child { text-align: left; }
+  table.res th.sorted { color: var(--accent); }
+  table.res td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  table.res td:first-child a { font-weight: 600; text-decoration: none; }
+  table.res tr:hover td { background: #fafbff; }
+  /* ---------- score ---------- */
+  .pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .pick input { font: 15px var(--sans); border: 1px solid var(--line); border-radius: 999px; padding: 9px 14px; width: min(360px, 100%); }
+  .sgrid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .dial { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .dial svg { width: 168px; flex: none; }
+  .dial { background: linear-gradient(135deg, #f8faff, #f3f6fb); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; gap: 22px; }
+  .pill { display: inline-block; font: 700 12px var(--sans); padding: 4px 10px; border-radius: 999px; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+  .dial .verdict { flex: 1; min-width: 220px; }
+  .dial .verdict b { display: block; font: 700 22px var(--slab); }
+  .dial .verdict p { margin: 4px 0 0; color: var(--muted); font-size: 14px; max-width: 360px; }
+  .bars { margin-top: 14px; display: grid; gap: 10px; }
+  .bar { display: grid; grid-template-columns: 150px minmax(0, 1fr) 64px; gap: 10px; align-items: center; font-size: 13.5px; }
+  .bar .track { height: 12px; background: var(--panel-2); border-radius: 6px; position: relative; overflow: hidden; }
+  .bar .track i { position: absolute; top: 0; bottom: 0; border-radius: 6px; }
+  .bar .track .mid { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #9ca3af; }
+  .bar b { text-align: right; font-variant-numeric: tabular-nums; }
+  .chart h4 { margin: 18px 0 2px; font: 600 15px var(--slab); }
+  .legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); margin: 4px 0; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; }
+  .lists { display: grid; gap: 16px; }
+  .lists ol { margin: 0; padding-left: 22px; font-size: 13.5px; }
+  .lists li { padding: 4px 0; border-bottom: 1px solid var(--line); }
+  .lists li button { border: 0; background: none; padding: 0; color: var(--accent); font: 600 13.5px var(--sans); cursor: pointer; text-align: left; }
+  .lists li span { float: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .lists h3 { margin: 0 0 8px; font: 600 15.5px var(--slab); }
+  .g-rows { margin-top: 12px; }
+  .otabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .otabs button { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 8px 10px; text-align: left; cursor: pointer; font: 600 13px var(--sans); color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+  .otabs button b { font: 700 26px var(--slab); }
+  .otabs button b small { font: 600 13px var(--sans); color: #94a3b8; margin-left: 2px; }
+  .otabs .ob { display: block; height: 6px; border-radius: 3px; background: #eef1f6; overflow: hidden; margin-top: 4px; }
+  .otabs .ob i { display: block; height: 100%; border-radius: 3px; }
+  .otabs button { transition: transform .12s, box-shadow .12s; } .otabs button:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(15,23,42,.08); }
+  .otabs button.on { border-color: var(--accent); box-shadow: 0 0 0 2px #c7d2fe; color: #172b6b; }
+  .g-row.off { opacity: .5; }
+  .g-count { margin: -4px 0 8px; font-size: 13px; color: var(--muted); }
+  .trust { margin: 12px 0 4px; border: 1px dashed #cbd5e1; border-radius: 14px; padding: 12px 16px; background: #fff; }
+  .trust-h { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .trust-h .pill { font-size: 12px; padding: 2px 10px; border-radius: 999px; }
+  .trust p { margin: 6px 0 4px; font-size: 13.5px; } .trust small { color: var(--muted); font-size: 12px; }
+  @media (max-width: 560px) { .otabs button { padding: 6px; font-size: 11.5px; } .otabs button b { font-size: 20px; } }
+  .g-grp { font: 700 12px var(--sans); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 12px 0 4px; }
+  .g-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px 110px 34px; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  .g-row small { display: block; color: var(--muted); font-size: 11.5px; }
+  .g-val { text-align: right; font-variant-numeric: tabular-nums; }
+  .g-track { height: 8px; background: var(--panel-2); border-radius: 5px; overflow: hidden; }
+  .g-track i { display: block; height: 100%; border-radius: 5px; }
+  .g-sc { text-align: right; font-variant-numeric: tabular-nums; }
+  .g-why { color: #1f2937 !important; font-size: 13.5px !important; margin-top: 8px !important; }
+  .dial .verdict .g-why b { display: inline; font: 700 13.5px var(--sans); }
+  .lvl { display: inline-flex; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 3px; justify-self: start; }
+  .lvl button { border: 0; background: none; border-radius: 999px; padding: 6px 12px; font: 600 13px var(--sans); color: var(--muted); cursor: pointer; }
+  .lvl button.on { background: var(--accent); color: #fff; }
+  @media (max-width: 560px) { .g-row { grid-template-columns: minmax(0, 1fr) 84px 50px 30px; } }
+  .tm-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; background: linear-gradient(135deg, #f8faff, #f3f6fb); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+  .tm-bar label { display: flex; flex-direction: column; gap: 4px; font: 600 12px var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .tm-bar select { font: 500 14.5px var(--sans); color: #0f172a; text-transform: none; letter-spacing: 0; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: #fff; width: 100%; min-width: 0; box-sizing: border-box; }
+  .tm-bar label { min-width: 0; }
+  .tm-sum { margin: 0 0 8px; color: var(--muted); font-size: 13.5px; }
+  .tm-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; transition: box-shadow .12s, transform .12s; }
+  .tm-row:hover { box-shadow: 0 6px 18px rgba(15,23,42,.07); transform: translateY(-1px); }
+  .tm-rank { font: 700 18px var(--slab); color: #94a3b8; text-align: center; }
+  .tm-row:nth-child(-n+4) .tm-rank { color: var(--accent); }
+  .tm-name b { display: block; font: 600 15px var(--sans); color: #0f172a; }
+  .tm-name small { color: var(--muted); font-size: 12.5px; }
+  .tm-chips { display: flex; gap: 6px; }
+  .tm-chip { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 3px; min-width: 58px; padding: 5px 8px 7px; border-radius: 9px; background: #f8fafc; border: 1px solid var(--line); font: 700 14px var(--slab); color: #334155; }
+  .tm-chip i { font-style: normal; font-size: 12px; }
+  .tm-chip em { position: absolute; left: 0; bottom: 0; height: 3px; }
+  .tm-chip.on { background: #eef2ff; border-color: #c7d2fe; color: #172b6b; }
+  .tm-act { display: flex; gap: 6px; }
+  .tm-act button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font: 600 13px var(--sans); color: var(--accent); cursor: pointer; }
+  .tm-act button:hover { background: #eef2ff; }
+  .tm-empty { padding: 30px; text-align: center; color: var(--muted); background: #fff; border: 1px dashed var(--line); border-radius: 14px; }
+  .tm-more { display: block; margin: 10px auto 0; }
+  @media (max-width: 720px) { .tm-bar { grid-template-columns: 1fr 1fr; } .tm-row { grid-template-columns: 28px minmax(0, 1fr); } .tm-chips, .tm-act { grid-column: 2; } }
+  .tm-act button.saved, .s-act button.saved { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+  .tm-tools { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; }
+  .tm-tools .tm-sum { margin: 0; }
+  .btn.sm { padding: 7px 13px; font-size: 13px; }
+  .s-act { display: flex; gap: 8px; flex-wrap: wrap; margin: -4px 0 12px; }
+  .s-act button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font: 600 13px var(--sans); color: var(--accent); cursor: pointer; }
+  .s-act button:hover { background: #eef2ff; }
+  /* ---------- watchlist ---------- */
+  .wcount { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--gold-soft); color: var(--gold); font-size: 11.5px; line-height: 18px; }
+  .wcount:empty { display: none; }
+  .w-alerts { display: grid; grid-template-columns: 1fr minmax(200px, 280px); gap: 8px 16px; align-items: end; background: linear-gradient(135deg, #fffbeb, #fff7ed); border: 1px solid #fde68a; border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; }
+  .w-alerts b { display: block; font-size: 15px; color: #92400e; } .w-alerts span { font-size: 13px; color: #78350f; }
+  .w-email { display: flex; flex-direction: column; gap: 4px; font: 600 12px var(--sans); color: #92400e; }
+  .w-email input { font: 14px var(--sans); border: 1px solid #fcd34d; border-radius: 10px; padding: 8px 10px; background: #fff; }
+  .w-note { grid-column: 1 / -1; margin: 0; font-size: 12px; color: #92400e; }
+  .w-tools { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; color: var(--muted); font-size: 13.5px; }
+  .w-row { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; }
+  .w-row .tm-name small { display: block; }
+  .w-sc { display: flex; gap: 6px; flex-wrap: wrap; }
+  .w-chip { display: inline-flex; flex-direction: column; align-items: center; min-width: 74px; padding: 5px 8px; border-radius: 10px; background: #f8fafc; border: 1px solid var(--line); }
+  .w-chip span { font-size: 11px; color: var(--muted); } .w-chip b { font: 700 16px var(--slab); color: #0f172a; }
+  .w-chip em { font-style: normal; font-size: 11px; font-weight: 600; } .w-chip em.up { color: #047857; } .w-chip em.dn { color: #b91c1c; } .w-chip em.eq { color: #94a3b8; }
+  .w-opts { grid-column: 1 / -1; display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--line); padding-top: 8px; font-size: 13px; }
+  .w-opts label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .w-opts input { accent-color: var(--accent); width: 16px; height: 16px; }
+  .w-opts .tm-act { margin-left: auto; }
+  .w-new { display: inline-block; font-size: 11.5px; font-weight: 600; color: #b45309; background: #fff7ed; border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
+  .w-sample { margin-top: 16px; } .w-sample summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14px; }
+  .w-mail { margin-top: 10px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; font-size: 14px; max-width: 620px; box-shadow: 0 6px 18px rgba(15,23,42,.06); }
+  .w-mail p { margin: 8px 0; }
+  @media (max-width: 720px) { .w-alerts { grid-template-columns: 1fr; } .w-row { grid-template-columns: minmax(0, 1fr); } .w-opts .tm-act { margin-left: 0; } }
+  /* ---------- report ---------- */
+  .rep-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .paper-wrap { overflow-x: auto; padding-bottom: 8px; }
+  .paper { width: 816px; margin: 0 auto; font-size: 12.5px; color: #1f2937; }
+  .sheet { background: #fff; box-shadow: 0 6px 30px rgba(0,0,0,.12); min-height: 1056px; padding: 30px 44px 22px; margin-bottom: 20px; display: flex; flex-direction: column; }
+  .sheet .grow { flex: 1; }
+  .sect { display: flex; align-items: center; gap: 10px; margin: 12px 0 7px; padding: 7px 12px; border-radius: 8px; font: 700 15px var(--slab); }
+  .sect.buy { background: #ecfdf5; color: #065f46; }
+  .sect.inv { background: #eff6ff; color: #1e3a8a; }
+  .sect.risk { background: #fff7ed; color: #9a3412; }
+  .sect small { margin-left: auto; font: 500 11px var(--sans); opacity: .8; }
+  .cmp { display: block; font-size: 10px; color: var(--muted); margin-top: 1px; }
+  .cmp.hi { color: #b45309; } .cmp.lo { color: #1d4ed8; }
+  .calc td:first-child { color: #374151; }
+  .calc tr.tot td { border-top: 2px solid #111827; border-bottom: 0; font-weight: 700; padding-top: 7px; }
+  .calc tr.tot td:last-child { font-size: 14px; }
+  .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .checks li { display: grid; grid-template-columns: 20px 1fr; gap: 6px; font-size: 12px; line-height: 1.4; }
+  .checks li i { font-style: normal; font-weight: 700; text-align: center; border-radius: 50%; width: 18px; height: 18px; line-height: 18px; font-size: 11px; color: #fff; }
+  .checks .g i { background: #059669; } .checks .w i { background: #d97706; } .checks .n i { background: #6b7280; }
+  .big3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .big3 div { border-radius: 10px; padding: 9px 11px; background: #f8fafc; border: 1px solid var(--line); }
+  .big3 span { display: block; font-size: 11px; color: var(--muted); }
+  .big3 b { font: 700 20px var(--slab); color: #172b6b; }
+  .big3 em { display: block; font-style: normal; font-size: 10.5px; color: var(--muted); }
+  .fmr { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 5px 0 3px; }
+  .pin input { width: 52px; font: inherit; font-weight: 700; text-align: right; border: 1px solid #c7d2fe; border-radius: 5px; padding: 0 4px; margin: -2px 2px -2px 6px; line-height: 1.2; height: 18px; box-sizing: border-box; background: #eef2ff; color: inherit; }
+  .pin-reset { border: 0; background: none; color: var(--accent); font: 600 11px var(--sans); text-decoration: underline; cursor: pointer; padding: 0 4px; }
+  @media print { .pin input { border: 0; background: none; width: 40px; -moz-appearance: textfield; } .pin input::-webkit-inner-spin-button { display: none; } }
+  .fmr button { border: 1px solid var(--line); border-radius: 6px; padding: 4px 5px; text-align: center; background: #fff; font: inherit; color: inherit; cursor: pointer; }
+  .fmr button:hover:not(:disabled) { border-color: #9db4ef; }
+  .fmr button:disabled { opacity: .5; cursor: default; }
+  .fmr button.used { border: 2px solid #1e40af; background: var(--accent-soft); padding: 3px 4px; }
+  @media print { .no-print { display: none !important; } }
+  .fmr span { display: block; font-size: 10px; color: var(--muted); }
+  .fmr b { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  sup.cty { font: 600 8.5px var(--sans); color: #7c3aed; background: #f3e8ff; border-radius: 4px; padding: 0 3px; margin-left: 3px; vertical-align: 2px; letter-spacing: .02em; }
+  .zipnote { font-size: 11px; color: #4b5563; background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 8px; padding: 6px 10px; margin: -6px 0 10px; line-height: 1.45; }
+  .yr { display: inline-block; font: 600 10px var(--sans); color: #4338ca; background: #eef2ff; border-radius: 4px; padding: 0 4px; margin-left: 3px; vertical-align: 1px; }
+  .rtype { display: inline-flex; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .rtype button { border: 0; background: none; border-radius: 999px; padding: 7px 14px; font: 600 13.5px var(--sans); color: var(--muted); cursor: pointer; }
+  .rtype button.on { background: var(--accent); color: #fff; }
+  .cont { font-size: 11px; color: var(--muted); text-align: right; margin-top: 6px; }
+  .paper .ph { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid var(--accent); padding-bottom: 12px; }
+  .paper .ph .logo { font-size: 16px; }
+  .paper .ph .logo svg { width: 26px; height: 26px; }
+  .paper .who { text-align: right; font-size: 12px; color: var(--muted); }
+  .paper .who [contenteditable] { color: #111827; font-weight: 600; outline: 1px dashed #c7d2fe; border-radius: 4px; padding: 0 4px; }
+  .paper h2 { font: 700 26px var(--slab); color: #172b6b; margin: 12px 0 0; }
+  .paper .sub { color: var(--muted); margin: 2px 0 10px; }
+  .paper .plain { background: #f8fafc; border-left: 4px solid var(--accent); padding: 9px 13px; margin: 0 0 10px; font-size: 12.5px; line-height: 1.5; }
+  .paper h3 { font: 600 14px var(--slab); color: #172b6b; margin: 12px 0 6px; text-transform: none; }
+  .kgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .kgrid div { border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; }
+  .kgrid span { display: block; font-size: 11px; color: var(--muted); }
+  .kgrid b { font-size: 16px; }
+  .kgrid .cmp, .big3 .cmp { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .twocol { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; }
+  .paper table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .paper td { padding: 4px 0; border-bottom: 1px solid var(--line); }
+  .paper td:last-child { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .paper .foot { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 8px; font-size: 10.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; }
+  .lockrow { margin-top: 26px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .lockrow div { border: 1px dashed #fcd34d; background: #fffbeb; border-radius: 12px; padding: 12px 14px; font-size: 13px; }
+  .lockrow b { display: block; color: var(--gold); margin-bottom: 2px; }
+  @media (max-width: 900px) {
+    .fgrid, .sgrid { grid-template-columns: minmax(0, 1fr); }
+    .paper { transform-origin: top left; }
+  }
+  @media (max-width: 600px) {
+    main { padding: 14px; }
+    h1 { font-size: 22px; }
+    .bar { grid-template-columns: 110px minmax(0, 1fr) 58px; font-size: 12.5px; }
+    .dial svg { width: 160px; }
+    .lockrow { grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #fff; }
+    header.top, .tabs, .lead, h1, .rep-tools, .lockrow, section:not(#tab-report) { display: none !important; }
+    main { padding: 0; max-width: none; }
+    .paper { width: auto; transform: none !important; }
+    .sheet { box-shadow: none; min-height: 0; padding: 0; margin: 0; break-after: page; }
+    .sheet:last-child { break-after: auto; }
+    .paper-wrap { height: auto !important; overflow: visible; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .paper .who [contenteditable] { outline: 0; }
+    @page { size: letter; margin: 14mm; }
+  }
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="logo" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#1e40af"/><path d="M14 20l11-5 14 5 11-5v29l-11 5-14-5-11 5z" fill="none" stroke="#e8eefc" stroke-width="3.5" stroke-linejoin="round"/><path d="M25 15v29M39 20v29" stroke="#9db4ef" stroke-width="3.5"/></svg>Open Housing Atlas</a>
+  <span class="prem-badge">★ Premium · preview</span>
+</div>
+<nav class="tabs" role="tablist">
+  <button type="button" class="on" data-tab="top">🏆 Top markets</button>
+  <button type="button" data-tab="score">📈 Outlook scores</button>
+  <button type="button" data-tab="report">🖨️ Printable report</button>
+  <button type="button" data-tab="watch">⭐ Watchlist <span class="wcount" id="wCount"></span></button>
+</nav></header>
+<main>
+  <p id="loading" class="note">Loading 3,100+ counties…</p>
+
+  <section id="tab-top" hidden>
+    <h1>Top markets</h1>
+    <p class="lead">Pick what matters to you and where to look. Every place is ranked by our outlook scores, built only from government data. Click a place for its full scores or a printable report.</p>
+    <div class="tm-bar">
+      <label>Rank by<select id="tmKind"><option value="growth">📈 Growth outlook</option><option value="price">🏠 Price appreciation outlook</option><option value="rent">🔑 Rent appreciation outlook</option></select></label>
+      <label>Where<select id="tmWhere"><option value="">All of the US</option></select></label>
+      <label>Show<select id="tmLvl"><option value="metro" selected>Metro areas</option><option value="county">Counties</option><option value="zip">ZIP codes</option></select></label>
+      <label>Order<select id="tmDir"><option value="-1">Best first</option><option value="1">Weakest first</option></select></label>
+    </div>
+    <div id="tmList"></div>
+  </section>
+
+  <section id="tab-score" hidden>
+    <h1>Outlook scores</h1>
+    <p class="lead">Three scores from 1 to 10: how strongly a place is growing, and the outlook for home prices and for rents. Built only from government data (population, jobs, pay, mortgage applications, prices, HUD rents, vacancy), for every ZIP code, county, metro area, state and the US as a whole.</p>
+    <div class="pick"><input id="scorePick" list="countyList" placeholder="A ZIP code, county, metro area, state or United States" aria-label="Pick a ZIP code, county, metro area, state or the United States"><span class="note">Each place is compared with places of its own kind: ZIPs with ZIPs in their state, counties with counties, and so on.</span></div>
+    <div class="sgrid">
+      <div class="card" id="scoreCard"></div>
+      <div class="lists">
+        <div class="lvl" role="group" aria-label="Which places to list"><button type="button" data-lvl="metro" class="on">Metro areas</button><button type="button" data-lvl="county">Counties (100k+)</button><button type="button" data-lvl="state">States</button></div>
+        <div class="card"><h3>🟢 Strongest <span class="kname">growth outlook</span></h3><ol id="topShort"></ol></div>
+        <div class="card"><h3>🔴 Weakest <span class="kname">growth outlook</span></h3><ol id="topOver"></ol></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-watch" hidden>
+    <h1>Watchlist</h1>
+    <p class="lead">The places you’re keeping an eye on. See how their scores have moved since you saved them, and get an email when something changes.</p>
+    <div class="w-alerts">
+      <div><b>🔔 Email alerts</b><span>Sent to the email on your Premium account, at most once a week, after our twice-monthly data update.</span></div>
+      <label class="w-email">Your email<input type="email" placeholder="you@example.com" disabled title="Comes with Premium accounts"></label>
+      <p class="w-note">Preview: your watchlist and alert choices are saved on this device. Emails start when Premium accounts launch.</p>
+    </div>
+    <div class="w-tools"><span id="wSum"></span><button type="button" class="btn" id="wCsv">⬇ Download as spreadsheet (CSV)</button></div>
+    <div id="wList"></div>
+    <details class="w-sample"><summary>What an alert email looks like (made-up example)</summary>
+      <div class="w-mail"><b>Open Housing Atlas · Watchlist update</b><p>2 of your places changed since the last update:</p>
+        <p>📈 <b>Austin-Round Rock-San Marcos, TX metro area</b>: Growth outlook rose from <b>7.9</b> to <b>8.5</b> (more people moving in, faster job growth).</p>
+        <p>🚩 <b>ZIP 91326 · Porter Ranch, CA</b>: new red flag: home-purchase mortgage applications down 12% from a year before.</p>
+        <p style="color:var(--muted)">Change what you get or stop these emails on your Watchlist page.</p></div>
+    </details>
+  </section>
+
+  <section id="tab-report" hidden>
+    <h1>Printable report</h1>
+    <p class="lead">A clean two-page report per place, for home buyers or for investors, with your name on it, ready to print or save as PDF and hand to a client. Click the dashed fields to type your own details.</p>
+    <div class="rep-tools"><input id="repPick" list="countyList" placeholder="A ZIP code, county, metro area or state" aria-label="Pick a ZIP code, county, metro area or state for the report" style="font:15px var(--sans);border:1px solid var(--line);border-radius:999px;padding:9px 14px;width:min(320px,100%)"><div class="rtype" role="group" aria-label="Report type"><button type="button" data-rtype="buy" class="on">🏠 Report for buyers</button><button type="button" data-rtype="inv">📈 Report for investors</button></div><button type="button" class="btn" onclick="print()">🖨️ Print or save as PDF</button></div>
+    <div class="paper-wrap"><div class="paper" id="paper"></div></div>
+  </section>
+
+  <div class="lockrow">
+    <div><b>★ Premium is coming soon</b>This is an early preview. Sign-up opens shortly.</div>
+    <div><b>$12 / month or $99 / year</b>Cancel any time, online.</div>
+    <div><b>Government data only</b>Census, BLS, IRS, HUD, FHFA and CFPB mortgage data.</div>
+  </div>
+  <p class="no-print" style="margin:22px 0 0;font-size:12.5px;color:var(--muted);line-height:1.55">For information and education only, not financial, investment, real-estate, legal or tax advice. Outlook scores, rankings, red flags and estimates are based on past data and can be wrong; back-test results don't guarantee future results. Do your own research and talk to a qualified professional before you buy, sell or rent. See our <a href="/terms/">Terms of use</a>.</p>
+  <datalist id="countyList"></datalist>
+</main>
+
+<script>
+// ---------- data ----------
+let C = [], byName = {}, hist = {}, MET = [], STA = [];
+const F = {
+  income:        ['Household income (median)', 'usd', 'Census'],
+  income_growth: ['Income change (1 year)', 'spct', 'Census'],
+  job_growth:    ['Job growth (1 year)', 'spct', 'BLS'],
+  pay_growth:    ['Pay growth (1 year)', 'spct', 'BLS'],
+  avg_pay:       ['Average pay', 'usd', 'BLS'],
+  pop:           ['Population', 'num', 'Census'],
+  pop_growth:    ['Population change (1 year)', 'spct', 'Census'],
+  pop_growth_5y: ['Population change (5 years)', 'spct', 'Census'],
+  permits_pct:   ['New homes permitted (% of homes)', 'pct2', 'Census'],
+  units_growth:  ['Housing unit growth', 'spct', 'Census'],
+  growth:        ['Growth outlook (1–10)', 'n1', 'This site'],
+  price_outlook: ['Price appreciation outlook (1–10)', 'n1', 'This site'],
+  rent_outlook:  ['Rent appreciation outlook (1–10)', 'n1', 'This site'],
+  hpi_change:    ['Home price change (FHFA, 1 year)', 'spct', 'FHFA'],
+  avg_rate:      ['Average mortgage rate', 'pct2', 'HMDA'],
+  denial:        ['Loan denial rate', 'pct', 'HMDA'],
+  investor_pct:  ['Investor purchases', 'pct', 'HMDA'],
+  fha_pct:       ['FHA loans (share)', 'pct', 'HMDA'],
+  buyer_income:  ['Typical buyer income', 'usd', 'HMDA'],
+  loan_amt:      ['Typical loan amount', 'usd', 'HMDA'],
+  school_score:  ['School rating (1–10)', 'n1', 'Dept. of Education'],
+  flood_risk:    ['Flood risk (0–100)', 'n0', 'FEMA'],
+  poverty:       ['Poverty rate', 'pct', 'Census'],
+  med_age:       ['Median age', 'n1', 'Census'],
+};
+const nf = new Intl.NumberFormat('en-US');
+function fmt(v, f) {
+  if (v == null || isNaN(v)) return '—';
+  if (f === 'usd') return '$' + nf.format(Math.round(v));
+  if (f === 'spct') return (v >= 0.05 ? '+' : v <= -0.05 ? '−' : '') + Math.abs(v).toFixed(1) + '%';
+  if (f === 'pct') return v.toFixed(1) + '%';
+  if (f === 'pct2') return v.toFixed(2) + '%';
+  if (f === 'num') return nf.format(Math.round(v));
+  if (f === 'n1') return v.toFixed(1);
+  return Math.round(v).toString();
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+// ---------- top markets ----------
+// Pick a score, a state and a kind of place: a ranked list with all three scores and each place's red flags.
+let tmShown = 25;
+async function loadZipState(st) {
+  if (ZIPST[st]) return ZIPST[st];
+  ZIPIDX ||= await fetch(LIVE + '/data/zip/index.json').then(r => r.json());
+  const z = Object.keys(ZIPIDX).find(k => ZIPIDX[k][1] === st);
+  if (z) await loadZipPlace(z);
+  return ZIPST[st];
+}
+const sKey = kind => kind === 'growth' ? 'growth' : kind + '_outlook';
+async function renderTop(more) {
+  const kind = document.getElementById('tmKind').value, st = document.getElementById('tmWhere').value;
+  const lvl = document.getElementById('tmLvl').value, dir = +document.getElementById('tmDir').value, el = document.getElementById('tmList');
+  if (!more) tmShown = 25;
+  let pool;
+  if (lvl === 'zip') {
+    if (!st) { el.innerHTML = '<div class="tm-empty">Pick a state to rank its ZIP codes.</div>'; return; }
+    el.innerHTML = '<div class="tm-empty">Loading the ZIP codes…</div>';
+    const Z = await loadZipState(st).catch(() => null);
+    if (!Z) { el.innerHTML = '<div class="tm-empty">Couldn’t load the ZIP codes for this state.</div>'; return; }
+    pool = Z.list.filter(z => (z.v.pop || 0) >= 2000);
+    for (const z of pool) if (!z.sc) scoreZip(z);
+  } else pool = (lvl === 'metro' ? MET : C.filter(c => c.v.pop >= 20000)).filter(c => !st || c.s === st);
+  const k = sKey(kind);
+  const list = pool.filter(c => c.v[k] != null).sort((a, b) => dir * (a.v[k] - b.v[k]));
+  const chip = (c, kk) => { const s = c.sc && c.sc[kk] && c.sc[kk].s; return `<span class="tm-chip${kk === kind ? ' on' : ''}" title="${SCORES[kk].name}"><i>${SCORES[kk].icon}</i>${s == null ? '—' : s.toFixed(1)}<em style="width:${s == null ? 0 : (s - 1) / 9 * 100}%;background:${s == null ? '#e5e7eb' : VERDICT(s)[1]}"></em></span>`; };
+  const rows = list.slice(0, tmShown).map((c, i) => {
+    return `<div class="tm-row"><span class="tm-rank">${i + 1}</span>
+      <div class="tm-name"><b>${esc(c.label)}</b><small>${c.v.pop ? nf.format(Math.round(c.v.pop)) + ' people' : ''}</small></div>
+      <div class="tm-chips">${Object.keys(SCORES).map(kk => chip(c, kk)).join('')}</div>
+      <div class="tm-act">${saveBtn(c, `data-tm="save" data-i="${i}"`)}<button type="button" data-tm="score" data-i="${i}">Scores</button><button type="button" data-tm="report" data-i="${i}">Report</button></div></div>`;
+  }).join('');
+  const where = st ? STA.find(x => x.s === st)?.n || st : 'the US';
+  el.innerHTML = list.length ? `<div class="tm-tools"><p class="tm-sum">${dir < 0 ? 'Best' : 'Weakest'} ${SCORES[kind].name.toLowerCase()} among ${nf.format(list.length)} ${lvl === 'zip' ? 'ZIP codes of 2,000+ people' : lvl === 'metro' ? 'metro areas' : 'counties of 20,000+ people'} in ${esc(where)}</p><button type="button" class="btn sm" id="tmCsv">⬇ Download all ${nf.format(list.length)} (CSV)</button></div>${rows}
+    ${list.length > tmShown ? `<button type="button" class="btn tm-more" id="tmMore">Show 25 more</button>` : ''}` : '<div class="tm-empty">No places with this score here.</div>';
+  el._list = list;
+}
+document.querySelector('.tm-bar').addEventListener('change', () => renderTop());
+document.getElementById('tmList').addEventListener('click', e => {
+  if (e.target.id === 'tmMore') { tmShown += 25; renderTop(true); return; }
+  if (e.target.id === 'tmCsv') { csvTop(); return; }
+  const b = e.target.closest('[data-tm]'); if (!b) return;
+  const c = document.getElementById('tmList')._list[+b.dataset.i];
+  if (b.dataset.tm === 'save') { toggleWatch(c); b.outerHTML = saveBtn(c, `data-tm="save" data-i="${b.dataset.i}"`); return; }
+  if (b.dataset.tm === 'score') { scoreKind = document.getElementById('tmKind').value; showTab('score'); renderScore(c); renderTopLists(); }
+  else { showTab('report'); repBeds = 3; renderReport(c); }
+  scrollTo({ top: 0 });
+});
+
+async function loadHist(id) {
+  if (hist[id]) return hist[id];
+  try {
+    const r = await fetch(`/data/hist/county/b${id.slice(0, 4)}.json.gz`); const b = new Uint8Array(await r.arrayBuffer());
+    const txt = b[0] === 0x1f ? await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(b);
+    const all = JSON.parse(txt); for (const [k, h] of Object.entries(all)) hist[k] = h.a || {};
+  } catch (e) { hist[id] = {}; }
+  return hist[id] || {};
+}
+// People added each year vs new homes permitted each year (Census)
+function peopleVsHomes(a, w = 520, h = 190) {
+  const pop = a.pop || {}, per = a.permits || {};
+  const yrs = Object.keys(pop).sort().filter(y => pop[+y - 1] != null && per[y] != null).slice(-12);
+  if (yrs.length < 3) return '<p class="note">Not enough history for this chart.</p>';
+  const ppl = yrs.map(y => pop[y] - pop[+y - 1]), hom = yrs.map(y => per[y]);
+  // people per home: about 2.5 people per household, so homes × 2.5 is the population those homes can house
+  const cap = hom.map(x => x * 2.5);
+  const mx = Math.max(...ppl, ...cap, 1), mn = Math.min(0, ...ppl);
+  const L = 46, R = 8, T = 10, B = 22, iw = w - L - R, ih = h - T - B, bw = iw / yrs.length;
+  const y = v => T + ih * (mx - v) / (mx - mn);
+  const ticks = [mn, (mx + mn) / 2, mx].map(v => `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="#6b7280">${Math.abs(v) >= 1000 ? Math.round(v / 1000) + 'k' : Math.round(v)}</text><line x1="${L}" x2="${w - R}" y1="${y(v)}" y2="${y(v)}" stroke="#eef0f3"/>`).join('');
+  const bars = yrs.map((yr, i) => `<rect x="${L + i * bw + bw * .12}" width="${bw * .36}" y="${Math.min(y(ppl[i]), y(0))}" height="${Math.abs(y(ppl[i]) - y(0))}" fill="#f97316"><title>${yr}: ${nf.format(ppl[i])} more people</title></rect>
+    <rect x="${L + i * bw + bw * .5}" width="${bw * .36}" y="${y(cap[i])}" height="${y(0) - y(cap[i])}" fill="#2563eb"><title>${yr}: ${nf.format(hom[i])} homes permitted (room for about ${nf.format(Math.round(cap[i]))} people)</title></rect>
+    ${i % 2 === yrs.length % 2 ? '' : `<text x="${L + i * bw + bw / 2}" y="${h - 6}" text-anchor="middle" font-size="10" fill="#6b7280">${yr}</text>`}`).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto">${ticks}<line x1="${L}" x2="${w - R}" y1="${y(0)}" y2="${y(0)}" stroke="#9ca3af"/>${bars}</svg>
+    <div class="legend"><span><i style="background:#f97316"></i>People added</span><span><i style="background:#2563eb"></i>Room for people in new homes permitted (homes × 2.5)</span></div>`;
+}
+// ---------- outlook scores ----------
+// Three of our own 1–10 scores from government data. Each measure is ranked against places of the same kind (counties
+// of 20,000+ people, metro areas, states, or the state's ZIP codes of 2,000+ people); a score is the weighted average
+// rank stretched to 1–10. ZIP codes use only their own figures: measures published only for bigger areas are left out.
+// [key, label, group, weight, higher is better?, format, source]
+const F_ = {
+  dom: ['dom_mig_pct', 'People moving in from other US places', 'People', 0, true, 'spct', 'net moves from elsewhere in the US, % of population (Census)'],
+  intl: ['intl_mig_pct', 'People moving in from abroad', 'People', 0, true, 'spct', '% of population, last year (Census)'],
+  pop5: ['pop_growth_5y', 'Population change, 5 years', 'People', 0, true, 'spct', 'Census population estimates'],
+  pop: ['pop_growth', 'Population change, last year', 'People', 0, true, 'spct', 'Census population estimates'],
+  popz: ['pop_growth', 'Population change, last year', 'People', 0, true, 'spct', 'American Community Survey, this ZIP'],
+  natural: ['natural_pct', 'Births minus deaths', 'People', 0, true, 'spct', '% of population, last year (Census)'],
+  young: ['a2544_pct', 'Share of people aged 25–44', 'People', 0, true, 'pct', 'prime first-time-buyer and renter ages (Census)'],
+  futbuy: ['r_rent2544_own65', 'Renters aged 25–44 per owner aged 65+', 'People', 0, true, 'n1', 'future buyers vs. future sellers (Census)'],
+  job: ['job_growth', 'Job growth, last year', 'Jobs and pay', 0, true, 'spct', 'Bureau of Labor Statistics'],
+  pay: ['pay_growth', 'Pay growth, last year', 'Jobs and pay', 0, true, 'spct', 'Bureau of Labor Statistics'],
+  inc: ['income_growth', 'Household income change, last year', 'Jobs and pay', 0, true, 'spct', 'American Community Survey'],
+  unemp: ['unemployment', 'Unemployment', 'Jobs and pay', 0, false, 'pct', 'Bureau of Labor Statistics / Census'],
+  mover: ['mover_income', 'Income of people arriving vs. leaving', 'Jobs and pay', 0, true, 'ratio', 'IRS tax returns of households that moved'],
+  college: ['college', 'Adults with a college degree', 'Jobs and pay', 0, true, 'pct', 'American Community Survey'],
+  poverty: ['poverty', 'Poverty rate', 'Jobs and pay', 0, false, 'pct', 'Census'],
+  tight: ['tight', 'People added vs. homes added', 'Housing supply', 0, true, 'gap', 'last year’s population growth minus growth in homes (Census)'],
+  permits: ['permits_pct', 'New homes permitted, % of all homes', 'Housing supply', 0, false, 'pct2', 'Census building permits'],
+  vac: ['vacancy', 'Rental vacancy', 'Housing supply', 0, false, 'pct', 'American Community Survey'],
+  shadow: ['shadow', 'Homes sitting empty off the market', 'Housing supply', 0, false, 'pct', 'possible extra supply (American Community Survey)'],
+  hpi: ['hpi_change', 'Home prices, last year (same homes resold)', 'Prices and buyers', 0, true, 'spct', 'FHFA House Price Index'],
+  apps: ['apps_yoy', 'Home-purchase mortgage applications, change', 'Prices and buyers', 0, true, 'spct', 'CFPB mortgage data (HMDA), latest year vs the year before'],
+  pti: ['pti', 'Typical price ÷ household income', 'Prices and buyers', 0, false, 'x', 'room to rise: CFPB mortgage data (HMDA) and Census'],
+  buyer: ['buyer_mult', 'Buyers’ income vs. local households', 'Prices and buyers', 0, true, 'x', 'higher earners buying in (HMDA, Census)'],
+  denial: ['denial', 'Mortgage applications turned down', 'Prices and buyers', 0, false, 'pct', 'easier credit, more buyers (HMDA)'],
+  overval: ['overval', 'Prices vs. incomes, compared with this place’s own history', 'Prices and buyers', 0, false, 'ov', 'FHFA price index ÷ Census income, vs. its long-term average'],
+  investor: ['investor_pct', 'Purchases by investors', 'Prices and buyers', 0, true, 'pct', 'investors expect gains here (HMDA)'],
+  fmr: ['fmr_yoy', 'HUD Fair Market Rent, 2 bedrooms, change', 'Rents', 0, true, 'spct', 'HUD, latest year vs the year before'],
+  burden: ['rent_burden', 'Renters spending 30%+ of income on rent', 'Rents', 0, false, 'pct', 'room for rents to rise (American Community Survey)'],
+  ownrent: ['own_rent', 'Cost to own ÷ rent for a 3-bedroom', 'Rents', 0, true, 'x', 'the costlier owning is, the more people rent (HMDA, Census, HUD)'],
+  school: ['school_score', 'School rating (1–10)', 'Quality', 0, true, 'n1', 'state test results (Dept. of Education)'],
+  mignet: ['mig_net_pct', 'Households moving in minus moving out', 'People', 0, true, 'spct', '% of population (IRS tax returns)'],
+  jobs3: ['jobs_3y', 'Job growth, 3 years', 'Jobs and pay', 0, true, 'spct', 'Bureau of Labor Statistics'],
+  inc3: ['income_3y', 'Household income change, 3 years', 'Jobs and pay', 0, true, 'spct', 'American Community Survey'],
+  remote: ['remote', 'People working from home', 'Jobs and pay', 0, true, 'pct', 'American Community Survey'],
+  units: ['units_growth', 'Homes added, last year', 'Housing supply', 0, true, 'spct', 'Census housing unit estimates'],
+  hpi3: ['hpi_3y', 'Home prices, 3 years (same homes resold)', 'Prices and buyers', 0, true, 'spct', 'FHFA House Price Index'],
+  rc1: ['rent_census_yoy', 'Rents tenants actually pay, change last year', 'Rents', 0, true, 'spct', 'Census median rent (American Community Survey)'],
+  rc3: ['rent_census_3y', 'Rents tenants actually pay, change over 3 years', 'Rents', 0, true, 'spct', 'Census median rent (American Community Survey)'],
+  fmrmkt: ['fmr_vs_market', 'HUD 2-bedroom rent vs. rents tenants pay', 'Rents', 0, false, 'spct', 'when HUD’s figure runs ahead of real rents, it slows down (HUD, Census)'],
+  homeown: ['homeown', 'Homes lived in by their owners', 'Housing supply', 0, false, 'pct', 'fewer owners, more renters competing (American Community Survey)'],
+  rvi: ['rent_vs_income_3y', 'HUD rent growth minus income growth, 3 years', 'Rents', 0, false, 'spct', 'rents that outran incomes tend to cool (HUD, Census)'],
+};
+// W(measure, weight[, higher is better]) — the same measure can count the other way in another score
+const W = (f, w, up) => { const x = [...F_[f]]; x[3] = w; if (up !== undefined) x[4] = up; return x; };
+const OWN_DEAR = 'the costlier owning is vs. renting, the less room for prices (HMDA, Census, HUD)';
+// Growth: weights fitted on 2019–2021, checked on 2022–2023. Rent: fitted on 2017–2019, checked on 2020–2024 (drafts/tune.py [long]).
+// Price: the hand-set recipe; fitting it on the 2020–21 boom failed afterwards, while this one held up every year.
+const BUILDERS = [...W('permits', 56, true).slice(0, 6), 'builders follow demand (Census building permits)'];
+const SCORES = {
+  growth: { name: 'Growth outlook', icon: '📈', what: 'How strongly the place is growing: people moving in, jobs and pay rising, housing being built.',
+    test: { grade: 'High', col: '#047857', text: 'Tested on 2022 and 2023, years the score never saw: the top-rated fifth of counties grew <b>+3.9%</b> and <b>+3.4%</b> in population over the next two years, while the bottom fifth shrank (<b>−0.4%</b>, <b>−0.3%</b>).' },
+    f: [W('pop5', 58), W('mignet', 57), W('pop', 43), W('jobs3', 44), W('poverty', 34), W('job', 31), W('remote', 31), W('mover', 29), W('college', 27), W('unemp', 21), W('inc3', 11), W('pay', 8),
+      W('units', 57), BUILDERS, W('shadow', 32), W('vac', 9), W('hpi', 29), W('school', 22)],
+    z: [W('popz', 20), W('mover', 10), W('college', 10), W('unemp', 8), W('inc', 8), W('shadow', 10), W('vac', 4), W('hpi', 10), W('school', 8)] },
+  price: { name: 'Price appreciation outlook', icon: '🏠', what: 'Signs that home prices will rise faster than elsewhere: buyer demand, price momentum, incomes, affordability and new supply.',
+    test: { metro: { grade: 'High', col: '#047857', text: 'Tested on <b>9 years</b>, 2015–2023, with a recipe that was never fitted to them: home prices in the top-rated fifth of metro areas rose more than in the bottom fifth <b>every year</b> (2019: <b>+20.4%</b> vs <b>+12.5%</b> over the next two years; 2021: <b>+27.6%</b> vs <b>+19.6%</b>; even in the cooler 2023 market: <b>+9.3%</b> vs <b>+6.2%</b>).', base: 'Back-tested on 382 US metro areas, using only the figures available at the time.' },
+      county: { grade: 'Fair', col: '#0f766e', text: 'Tested on <b>9 years</b>, 2015–2023: home prices in the top-rated fifth of counties rose more than in the bottom fifth <b>every year</b>, by about 6–10 points over two years through 2021 (e.g. 2019: <b>+18.2%</b> vs <b>+12.5%</b>) and about 2 points in the cooler 2022–2023 market (2023: <b>+9.6%</b> vs <b>+7.5%</b>). Single counties are noisier than whole metro areas; interest rates and the national market move prices more than any local sign.' } },
+    f: [W('hpi', 14), W('apps', 9), W('dom', 9), W('pop5', 5), W('job', 7), W('inc', 5), W('mover', 4), W('buyer', 3), W('futbuy', 5), W('pti', 7), [...W('ownrent', 5, false).slice(0, 6), OWN_DEAR], W('denial', 3), W('investor', 2),
+      W('permits', 7), W('vac', 3), W('shadow', 3), W('school', 4), W('overval', 8)],
+    z: [W('hpi', 22), W('popz', 10), W('inc', 10), W('futbuy', 6), W('young', 4), W('pti', 8), [...W('ownrent', 6, false).slice(0, 6), OWN_DEAR], W('buyer', 4), W('denial', 3), W('vac', 6), W('shadow', 5), W('school', 8)] },
+  rent: { name: 'Rent appreciation outlook', icon: '🔑', what: 'Signs that HUD rents will rise faster than elsewhere: home prices pulling ahead, people and jobs arriving, and what tenants really pay vs. HUD’s figure.',
+    test: { grade: 'Fair', col: '#0f766e', text: 'Tested on <b>5 years</b> the score never saw, 2020–2024: HUD rents in the top-rated fifth of counties rose more than in the bottom fifth <b>every year</b> (e.g. 2020: <b>+17.4%</b> vs <b>+11.2%</b> over the next two years; 2023: <b>+10.6%</b> vs <b>+5.9%</b>). The edge was smallest in the latest year (+6.8% vs +5.7%).' },
+    f: [W('pop5', 23), W('pop', 21), W('dom', 16), W('intl', 10), [...W('futbuy', 8).slice(0, 6), 'young renters who aren’t buying yet (Census)'],
+      W('jobs3', 23), W('job', 17), W('inc3', 13), W('pay', 6), W('inc', 6),
+      W('shadow', 18), W('tight', 12), W('vac', 9), W('homeown', 6),
+      W('hpi3', 33), W('hpi', 26), [...W('overval', 22, true).slice(0, 6), 'when buying is stretched, more people rent (FHFA, Census)'],
+      W('rc1', 18), W('fmrmkt', 16), [...W('fmr', 12, false).slice(0, 6), 'after a big jump, HUD rents tend to rise less next (HUD)']],
+    z: [W('popz', 21), [...W('futbuy', 8).slice(0, 6), 'young renters who aren’t buying yet (Census)'], W('inc', 6), W('shadow', 18), W('vac', 9), W('hpi', 26), W('fmrmkt', 16)] },
+};
+let scoreKind = 'growth';
+function scoreInputs(v) {
+  return {
+    ...v,
+    mover_income: v.mig_in_income && v.mig_out_income ? v.mig_in_income / v.mig_out_income : null,
+    tight: v.pop_growth != null && v.units_growth != null ? v.pop_growth - v.units_growth : null,
+    pti: v.price_med && v.income ? v.price_med / v.income : null,
+    own_rent: v.own_cost && (v.rent_3br ?? v.fmr_3br) ? v.own_cost / (v.rent_3br ?? v.fmr_3br) : null,
+    fmr_vs_market: v.fmr_vs_market ?? (v.fmr_2br && v.rent_census ? (v.fmr_2br / v.rent_census - 1) * 100 : null),
+  };
+}
+const VERDICT = s => s >= 8 ? ['Strong', '#047857', 'Ahead of most places on almost every measure.']
+  : s >= 6.5 ? ['Above average', '#0f766e', 'More positive signs than most places.']
+  : s >= 4.5 ? ['Average', '#374151', 'A mix of strengths and weaknesses; about like a typical place.']
+  : s >= 3 ? ['Below average', '#b45309', 'Fewer positive signs than most places.']
+  : ['Weak', '#b91c1c', 'Behind most places on most measures.'];
+function sortedRefs(inputs, factors) {
+  return Object.fromEntries(factors.map(([k]) => [k, inputs.map(v => v[k]).filter(x => x != null && !isNaN(x)).sort((a, b) => a - b)]));
+}
+function rankIn(r, x) { let lo = 0, hi = r.length; while (lo < hi) { const m = (lo + hi) >> 1; if (r[m] < x) lo = m + 1; else hi = m; } let up = lo; while (up < r.length && r[up] === x) up++; return (lo + up) / 2 / r.length * 100; }
+function scorePlace(c, v, factors, refs, kind) {
+  let sum = 0, w = 0; const g = {}, need = factors.reduce((a, f) => a + f[3], 0) / 2;
+  for (const [k, , , wt, up] of factors) {
+    if (v[k] == null || isNaN(v[k]) || !refs[k] || refs[k].length < 5) continue;
+    const p = up ? rankIn(refs[k], v[k]) : 100 - rankIn(refs[k], v[k]);
+    g[k] = p; sum += p * wt; w += wt;
+  }
+  (c.sc ||= {})[kind] = { g, in: v, f: factors, s: w >= need ? Math.round((1 + 9 * sum / w / 100) * 10) / 10 : null };
+  c.v[kind === 'growth' ? 'growth' : kind + '_outlook'] = c.sc[kind].s;
+}
+function computeScores(list, peers) {
+  const P = peers.map(c => scoreInputs(c.v));
+  for (const [kind, S] of Object.entries(SCORES)) {
+    const refs = sortedRefs(P, S.f);
+    for (const c of list) scorePlace(c, scoreInputs(c.v), S.f, refs, kind);
+  }
+}
+// ZIP codes: only the ZIP's own numbers (anything copied from its county is removed first)
+const ZSREF = {};
+const zipOnly = z => { const v = { ...z.v }; for (const k of z.fromC || []) delete v[k]; return scoreInputs(v); };
+function scoreZip(z) {
+  if (!ZSREF[z.s]) { const P = ZIPST[z.s].list.filter(x => (x.v.pop || 0) >= 2000).map(zipOnly); ZSREF[z.s] = Object.fromEntries(Object.entries(SCORES).map(([kind, S]) => [kind, sortedRefs(P, S.z)])); }
+  const v = zipOnly(z);
+  for (const [kind, S] of Object.entries(SCORES)) scorePlace(z, v, S.z, ZSREF[z.s][kind], kind);
+}
+// The United States: its own national figures, each ranked among the 50 states and DC
+let US = null;
+function scoreUS() { if (US) { computeScores([US], STA); byName[US.label] = US; } return US; }
+function growthDial(s) {
+  const col = VERDICT(s)[1], r = 64, C = 2 * Math.PI * r, f = Math.max(0.02, (s - 1) / 9);
+  return `<svg viewBox="0 0 160 160" role="img" aria-label="${s} out of 10"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".55"/><stop offset="1" stop-color="${col}"/></linearGradient></defs>
+    <circle cx="80" cy="80" r="${r}" fill="none" stroke="#eef1f6" stroke-width="14"/>
+    <circle cx="80" cy="80" r="${r}" fill="none" stroke="url(#rg)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C * f} ${C}" transform="rotate(-90 80 80)"><animate attributeName="stroke-dasharray" from="0 ${C}" to="${C * f} ${C}" dur=".7s" fill="freeze"/></circle>
+    <text x="80" y="86" text-anchor="middle" font-family="Roboto Slab" font-weight="700" font-size="40" fill="#0f172a">${s.toFixed(1)}</text>
+    <text x="80" y="108" text-anchor="middle" font-size="12" fill="#64748b">out of 10</text></svg>`;
+}
+const gfmt = (x, f) => x == null || isNaN(x) ? '—' : f === 'ratio' ? `${x >= 1 ? '+' : '−'}${Math.abs((x - 1) * 100).toFixed(0)}%` : f === 'gap' ? (Math.abs(x) < 0.05 ? 'even' : `${x > 0 ? 'people' : 'homes'} +${Math.abs(x).toFixed(1)} pts`) : f === 'ov' ? `${Math.abs(x) < 0.5 ? 'in line' : (x > 0 ? '+' : '−') + Math.abs(x).toFixed(0) + '% ' + (x > 0 ? 'over' : 'under')}` : f === 'x' ? x.toFixed(1) + '×' : fmt(x, f);
+const peerWord = c => c.lvl === 'metro' ? 'metro areas' : c.lvl === 'state' ? 'states' : c.lvl === 'us' ? 'the 50 states and DC (these are the US’s own national figures)' : c.zip ? `${c.s} ZIP codes of 2,000+ people` : 'counties of 20,000+ people';
+let scorePlaceNow = null;
+function renderScore(c) {
+  scorePlaceNow = c;
+  document.getElementById('scorePick').value = c.label;
+  const card = document.getElementById('scoreCard'), S = SCORES[scoreKind], R = c.sc && c.sc[scoreKind];
+  const tabs = `<div class="otabs" role="tablist">${Object.entries(SCORES).map(([kind, X]) => { const s = c.sc && c.sc[kind] && c.sc[kind].s; return `<button type="button" role="tab" data-kind="${kind}" aria-selected="${kind === scoreKind}" class="${kind === scoreKind ? 'on' : ''}"><span>${X.icon} ${X.name}</span><b style="color:${s == null ? '#9ca3af' : VERDICT(s)[1]}">${s == null ? '—' : s.toFixed(1)}<small>/10</small></b><i class="ob"><i style="width:${s == null ? 0 : (s - 1) / 9 * 100}%;background:${s == null ? '#e5e7eb' : VERDICT(s)[1]}"></i></i></button>`; }).join('')}</div>`;
+  const head = `<h3 style="margin:0 0 10px;font:700 20px var(--slab);color:#172b6b">${esc(c.label)}</h3>
+    <div class="s-act">${c.lvl === 'us' ? '' : saveBtn(c, 'data-sact="save"')}<button type="button" data-sact="csv">⬇ Download all measures (CSV)</button></div>${tabs}`;
+  if (!R || R.s == null) { card.innerHTML = `${head}<p class="note">Not enough data for this score here.</p>`; return; }
+  const s = R.s, [vt, col, txt] = VERDICT(s);
+  const fac = R.f.filter(([k]) => R.g[k] != null);
+  const best = [...fac].sort((a, b) => R.g[b[0]] - R.g[a[0]]), good = best.filter(f => R.g[f[0]] >= 65).slice(0, 2), bad = [...best].reverse().filter(f => R.g[f[0]] <= 35).slice(0, 2);
+  const lc = s2 => s2.charAt(0).toLowerCase() + s2.slice(1);
+  const why = [good.length ? `<b>Helping:</b> ${good.map(f => `${lc(f[1])} (${gfmt(R.in[f[0]], f[5])})`).join('; ')}.` : '', bad.length ? `<b>Holding it back:</b> ${bad.map(f => `${lc(f[1])} (${gfmt(R.in[f[0]], f[5])})`).join('; ')}.` : ''].filter(Boolean).join('<br>');
+  const wsum = fac.reduce((a, f) => a + f[3], 0);
+  let grp = '';
+  const GORD = ['People', 'Jobs and pay', 'Housing supply', 'Prices and buyers', 'Rents', 'Quality'];
+  const rows = [...R.f].sort((a, b) => GORD.indexOf(a[2]) - GORD.indexOf(b[2])).map(([k, l, g, wt, , f, src]) => {
+    const p = R.g[k], sc = p == null ? null : 1 + 9 * p / 100;
+    const head2 = g !== grp ? `<div class="g-grp">${(grp = g)}</div>` : '';
+    return `${head2}<div class="g-row${p == null ? ' off' : ''}"><div><b>${l}</b><small>${src} · ${p == null ? 'no figure here, left out' : `counts ${Math.round(wt / wsum * 100)}%`}</small></div><span class="g-val">${gfmt(R.in[k], f)}</span>
+      <div class="g-track" title="${sc == null ? 'no data' : sc.toFixed(1) + ' / 10'}"><i style="width:${p ?? 0}%;background:${p == null ? '#e5e7eb' : p >= 65 ? '#10b981' : p <= 35 ? '#f87171' : '#9ca3af'}"></i></div><b class="g-sc">${sc == null ? '—' : sc.toFixed(1)}</b></div>`;
+  }).join('');
+  const agencies = new Set(fac.flatMap(f => (f[6].match(/Census|Bureau of Labor|HMDA|HUD|FHFA|IRS|FEMA|Education|Community Survey/g) || []).map(x => x === 'Community Survey' ? 'Census' : x)));
+  card.innerHTML = `${head}
+    <p class="g-count">Built from <b>${fac.length} measures</b> from ${agencies.size} government sources${c.zip ? ' for this ZIP code itself' : ''}.</p>
+    <div class="dial">${growthDial(s)}<div class="verdict"><span class="pill" style="background:${col}1a;color:${col}">${vt}</span><b>${S.name}</b><p>${S.what} ${txt}</p>${why ? `<p class="g-why">${why}</p>` : ''}</div></div>
+    ${(T => `<div class="trust"><div class="trust-h">🧪 How reliable is this score? <span class="pill" style="background:${T.col}1a;color:${T.col}">${T.grade}</span></div>
+      <p>${T.text}</p><small>${T.base || 'Back-tested on about 1,800 US counties of 20,000+ people, using only the figures available at the time.'}${c.zip ? ' ZIP codes use the same idea with the measures published for ZIPs; there isn’t enough ZIP history to test them separately.' : c.lvl === 'state' ? ' States use the same recipe; there are too few states to test them on their own.' : c.lvl === 'us' ? ' The US score uses the same recipe with national figures, ranked among the states.' : c.lvl === 'metro' && !S.test.metro ? ' Metro areas use the same recipe.' : ''}</small></div>`)(S.test.grade ? S.test : (S.test[c.lvl] || S.test.county))}
+    <div class="g-rows">${rows}</div>
+    <p class="src">Each measure is scored 1–10 against all ${peerWord(c)}: 10 means better than nearly all of them. The score is the weighted average.${c.zip ? ' ZIP codes use only their own figures; measures the government publishes only for counties or larger areas are left out.' : ''} Based on the latest year of each source: it reads recent signals, it is not a guarantee of future prices or rents.</p>`;
+}
+let topLvl = 'metro';
+function renderTopLists() {
+  const key = scoreKind === 'growth' ? 'growth' : scoreKind + '_outlook';
+  const pool = (topLvl === 'metro' ? MET : topLvl === 'state' ? STA : C.filter(c => c.v.pop >= 100000)).filter(c => c.v[key] != null);
+  const li = c => `<li><button type="button" data-name="${esc(c.label)}">${esc(c.label)}</button><span>${c.v[key].toFixed(1)}</span></li>`;
+  const by = [...pool].sort((a, b) => b.v[key] - a.v[key]);
+  document.getElementById('topShort').innerHTML = by.slice(0, 10).map(li).join('');
+  document.getElementById('topOver').innerHTML = by.slice(-10).reverse().map(li).join('');
+  document.querySelectorAll('.lists h3 .kname').forEach(x => x.textContent = SCORES[scoreKind].name.toLowerCase());
+}
+document.getElementById('scoreCard').addEventListener('click', e => {
+  const a = e.target.closest('[data-sact]');
+  if (a) { if (a.dataset.sact === 'csv') csvPlace(scorePlaceNow); else { toggleWatch(scorePlaceNow); a.outerHTML = saveBtn(scorePlaceNow, 'data-sact="save"'); } return; }
+  const b = e.target.closest('[data-kind]'); if (!b) return; scoreKind = b.dataset.kind; renderScore(scorePlaceNow); renderTopLists(); });
+document.querySelector('.lists').addEventListener('click', e => {
+  const b = e.target.closest('[data-name]'); if (b) { renderScore(byName[b.dataset.name]); scrollTo({ top: 0, behavior: 'smooth' }); }
+  const l = e.target.closest('[data-lvl]'); if (l) { topLvl = l.dataset.lvl; document.querySelectorAll('[data-lvl]').forEach(x => x.classList.toggle('on', x === l)); renderTopLists(); }
+});
+document.getElementById('scorePick').addEventListener('change', async e => {
+  const q = e.target.value.trim(), z = (q.match(/\b\d{5}\b/) || [])[0];
+  if (z) { e.target.disabled = true; const c = await loadZipPlace(z).catch(() => null); e.target.disabled = false; if (c) { scoreZip(c); renderScore(c); } else alert('No data for ZIP ' + z); return; }
+  const c = byName[q] || (/^(us|usa|united states)$/i.test(q) ? byName['United States'] : null); if (c) renderScore(c);
+});
+
+// ---------- report ----------
+// How a number compares with other US counties of 20,000+ people: "higher than 82% of counties".
+let REF = {}, REFC = {}, REFM = {}, REFS = {}, REFWHO = 'counties', FROMC = new Set();
+const REFKEYS = ['pop_growth', 'job_growth', 'pay_growth', 'income', 'income_growth', 'unemployment', 'buyer_income', 'price_med', 'avg_rate', 'denial', 'investor_pct', 'si_pct', 'dti43',
+    'vacancy', 'rent_burden', 'homeown', 'prop_tax_rate', 'risk', 'flood_claims_rate', 'r_rent2544_own65', 'fmr_2br', 'fmr_3br', 'rent_3br', 'shadow', 'year_built', 'remote', 'school_score', 'yield0', 'yield1', 'yield2', 'yield3', 'yield4', 'flow0', 'flow1', 'flow2', 'flow3', 'flow4', 'own_gap', 'buyer_mult', 'mig_gap', 'units_growth', 'permits_pct', 'hpi_change', 'own_cost', 'rent_census', 'poverty', 'apps_yoy', 'pti', 'overval', 'cap0', 'cap1', 'cap2', 'cap3', 'cap4'];
+function refFrom(list) { const r = {}; for (const k of REFKEYS) r[k] = list.filter(c => !(c.fromC && c.fromC.has(k))).map(c => c.v[k]).filter(x => x != null && !isNaN(x)).sort((a, b) => a - b); return r; }
+function buildRef() { REFC = REF = refFrom(C.filter(c => c.v.pop >= 20000)); }
+function pctile(k, x) {
+  const r = REF[k]; if (!r || !r.length || x == null || isNaN(x)) return null;
+  let lo = 0, hi = r.length; while (lo < hi) { const m = (lo + hi) >> 1; if (r[m] < x) lo = m + 1; else hi = m; }
+  return Math.round(lo / r.length * 100);
+}
+// a small note under a number; hiWord/loWord say what high and low mean
+function cmpTag(k, x, hiWord = 'higher', loWord = 'lower') {
+  if (FROMC.has(k)) return ''; // (a county figure in a ZIP report: not compared with ZIP codes)
+  const p = pctile(k, x); if (p == null) return '';
+  if (p >= 60) return `<span class="cmp hi">${hiWord} than ${p}% of ${REFWHO}</span>`;
+  if (p <= 40) return `<span class="cmp lo">${loWord} than ${100 - p}% of ${REFWHO}</span>`;
+  return '<span class="cmp">about average</span>';
+}
+const pmt = (loan, ratePct, years = 30) => { const r = ratePct / 1200, n = years * 12; return r ? loan * r / (1 - Math.pow(1 + r, -n)) : loan / n; };
+// Worked-out numbers, government data only (HMDA purchase prices and loans, Census taxes and rents, HUD rents)
+const BEDS = ['Studio', '1 bed', '2 beds', '3 beds', '4 beds'], BEDS_LONG = ['studio', '1 bedroom', '2 bedrooms', '3 bedrooms', '4 bedrooms'];
+const bedRent = (v, b) => v[`fmr_${b}br`] ?? (b === 3 ? v.rent_3br : b === 4 ? v.rent_4br : null);
+let repBeds = 3, repPlace = null, repType = 'buy', repVac = null, repMgmt = 15; // repVac null = the local vacancy rate (at least 5%) // the size picked in the report's HUD rent boxes
+// New buyers' property tax rate where long-time owners pay much less than a buyer will (California, Prop 13)
+const BUY_TAX = { CA: 1.25 };
+// States whose limits on yearly tax increases end when a home is sold: long-time owners pay less than a new buyer will
+const CAP_STATES = new Set(['FL', 'MI', 'SC', 'NM', 'OK', 'AR', 'MD', 'DC', 'TX', 'GA']);
+const setTax = (v, st) => { if (BUY_TAX[st]) v.tax_buy = BUY_TAX[st]; else if (CAP_STATES.has(st)) v.tax_cap = 1; };
+const taxRate = v => Math.max(v.prop_tax_rate || 1, v.tax_buy || 0);
+const taxNote = v => v.tax_buy && v.tax_buy > (v.prop_tax_rate || 0) ? `new buyers' rate (Prop 13); current owners average ${fmt(v.prop_tax_rate, 'pct2')}` : v.tax_cap ? 'average of all owners: this state caps long-time owners’ increases, so a new buyer often pays more' : '';
+function deriveAll() { for (const c of C) { setTax(c.v, c.s); deriveOne(c.v); } }
+function deriveOne(v) {
+  {
+    const price = v.price_med, rent = v.rent_3br ?? v.fmr_3br;
+    if (price && v.avg_rate) {
+      const loan = v.ltv ? price * v.ltv / 100 : (v.loan_amt || price * 0.8), tax = taxRate(v) / 100 * price / 12, ins = price * 0.005 / 12;
+      v.own_cost = pmt(loan, v.avg_rate) + tax + ins;
+      if (rent) v.own_gap = v.own_cost - rent;
+      // investor numbers for each size, from HUD's Fair Market Rent (Census rent for 3–4 beds if HUD has none)
+      for (let b = 0; b <= 4; b++) {
+        const ri = bedRent(v, b);
+        if (!ri) continue;
+        const vac = Math.max(5, v.vacancy || 5) / 100;
+        v['yield' + b] = ri * 12 / price * 100;
+        v['flow' + b] = ri * (1 - vac) - ri * 0.15 - pmt(price * 0.75, v.avg_rate + 0.75) - tax - ins;
+        v['cap' + b] = (ri * 12 * (1 - vac) - ri * 12 * 0.15 - tax * 12 - ins * 12) / price * 100;
+      }
+    }
+    if (v.buyer_income && v.income) v.buyer_mult = v.buyer_income / v.income;
+    if (v.mig_in_income && v.mig_out_income) v.mig_gap = v.mig_in_income - v.mig_out_income;
+    if (v.price_med && v.income) v.pti = v.price_med / v.income;
+  }
+}
+const ct = (...keys) => keys.some(k => FROMC.has(k)) ? '<sup class="cty" title="County figure">county</sup>' : '';
+function money(x) { return x == null || isNaN(x) ? '—' : (x < 0 ? '−$' : '$') + nf.format(Math.abs(Math.round(x))); }
+
+const LIVE = 'https://openhousingatlas.com';
+let META = {}, HUDY = 'FY', ACSY = 'ACS'; // data years, from the site's meta.json
+// numbers the government publishes for ZIP codes themselves (Census survey, HUD rents, FEMA, schools, FHFA)
+const ZIP_OWN = ['pop', 'pop_growth', 'income', 'income_growth', 'unemployment', 'fmr_0br', 'fmr_1br', 'fmr_2br', 'fmr_3br', 'fmr_4br', 'rent_3br', 'rent_4br', 'rent_census',
+  'vacancy', 'rent_burden', 'owner_burden', 'homeown', 'prop_tax_rate', 'risk', 'flood_claims_rate', 'school_score', 'r_rent2544_own65', 'remote', 'year_built', 'shadow', 'hpi_change', 'units', 'college', 'commute',
+  'a2544_pct', 'a65_pct', 'u18_pct', 'med_age', 'r_2544_65', 'own_2544_pct', 'rent_2544_pct', 'mortgaged', 'density', 'family_hh', 'single_hh', 'income_real'];
+const DERIVED = ['own_cost', 'own_gap', 'buyer_mult', 'mig_gap', 'pti', ...[0, 1, 2, 3, 4].flatMap(b => ['yield' + b, 'flow' + b, 'cap' + b])];
+let ZIPIDX = null, ZHMDA = null; const ZIPST = {}, CBYID = {};
+const ZIP_HMDA = ['price_med', 'loan_amt', 'buyer_income', 'avg_rate', 'ltv', 'denial', 'investor_pct', 'si_pct', 'fha_pct', 'va_pct', 'usda_pct', 'dti43', 'origs'];
+async function loadZipPlace(z) {
+  ZIPIDX ||= await fetch(LIVE + '/data/zip/index.json').then(r => r.json()).catch(() => fetch('/data/zip/index.json').then(r => r.json()));
+  const e = ZIPIDX[z]; if (!e) return null;
+  const st = e[1];
+  if (!ZIPST[st]) {
+    const d = await fetch(LIVE + `/data/zip/${st}.json`).then(r => r.json()).catch(() => fetch(`/data/zip/${st}.json`).then(r => r.json()));
+    const list = [];
+    for (const [id, p] of Object.entries(d)) {
+      const cty = CBYID[p.k]; if (!cty) continue;
+      // Only this ZIP's own figures (Census, HUD, FHFA, schools, and its own mortgages if 20+ last year).
+      // Nothing is borrowed from the county: a figure the ZIP doesn't have is simply left out.
+      const v = {}, from = new Set();
+      for (const k of ZIP_OWN) v[k] = p.v[k] ?? null;
+      const h = p.v.origs != null && p.v.price_med != null; // the ZIP's own home-purchase mortgages (live data: 20+ last year)
+      for (const k of ZIP_HMDA) v[k] = h ? p.v[k] ?? null : null;
+      if (h && p.v.apps_yoy != null) v.apps_yoy = p.v.apps_yoy;
+      setTax(v, st); // the state's property-tax rules (a law, not a county figure)
+      deriveOne(v);
+      const city = (ZIPIDX[id] || [p.c])[0] || p.c;
+      list.push({ id, zip: true, n: `ZIP ${id}`, s: st, v, fromC: from, county: cty, hmda: !!h, label: `ZIP ${id} · ${city}, ${st}` });
+    }
+    ZIPST[st] = { list, ref: refFrom(list.filter(x => (x.v.pop || 0) >= 2000)) };
+  }
+  return ZIPST[st].list.find(x => x.id === z) || null;
+}
+const jobWords = j => j == null ? 'has no job figures' : Math.abs(j) < 0.05 ? 'kept about the same number of jobs' : `${j > 0 ? 'added' : 'lost'} ${Math.abs(j).toFixed(1)}% jobs`;
+function useRef(c) {
+  if (c.zip) { REF = ZIPST[c.s].ref; REFWHO = `${c.s} ZIPs`; FROMC = c.fromC; }
+  else if (c.lvl === 'metro') { REF = REFM; REFWHO = 'metro areas'; FROMC = new Set(); }
+  else if (c.lvl === 'state') { REF = REFS; REFWHO = 'states'; FROMC = new Set(); }
+  else { REF = REFC; REFWHO = 'counties'; FROMC = new Set(); }
+}
+// Red flags: shown only when the government data for this place is a real warning sign
+function redFlags(c) {
+  useRef(c); const v = c.v;
+  const own = k => v[k] != null && !isNaN(v[k]) && !FROMC.has(k);
+  const pc = (k, x) => pctile(k, x ?? v[k]);
+  const pti = v.price_med && v.income && !FROMC.has('price_med') ? v.price_med / v.income : null;
+  return [
+    [own('hpi_change') && v.hpi_change <= -1, 'Home prices are falling', fmt(v.hpi_change, 'spct'), 'same homes resold, last year (FHFA)'],
+    [own('apps_yoy') && v.apps_yoy <= -5, 'Fewer people applying for home loans', fmt(v.apps_yoy, 'spct'), 'home-purchase applications vs. the year before (HMDA)'],
+    [own('pop_growth') && v.pop_growth <= -0.3, 'Population is shrinking', fmt(v.pop_growth, 'spct'), 'last year (Census)'],
+    [own('dom_mig_pct') && v.dom_mig_pct <= -0.5, 'More people moving out than in', fmt(v.dom_mig_pct, 'spct'), 'net moves to other US places, last year (Census)'],
+    [own('job_growth') && v.job_growth <= -0.5, 'Jobs are being lost', fmt(v.job_growth, 'spct'), 'last year (BLS)'],
+    [own('unemployment') && pc('unemployment') >= 80, 'High unemployment', fmt(v.unemployment, 'pct'), `higher than ${pc('unemployment')}% of ${REFWHO}`],
+    [own('permits_pct') && pc('permits_pct') >= 85, 'A wave of new building', fmt(v.permits_pct, 'pct2') + ' of homes', `more new homes permitted than ${pc('permits_pct')}% of ${REFWHO}: more competition for sellers and landlords`],
+    [own('vacancy') && pc('vacancy') >= 80, 'Many empty rentals', fmt(v.vacancy, 'pct'), `rental vacancy higher than ${pc('vacancy')}% of ${REFWHO}`],
+    [own('shadow') && pc('shadow') >= 85, 'Many homes sitting empty off the market', fmt(v.shadow, 'pct'), 'could come up for sale or rent'],
+    [own('overval') && v.overval >= 20 && pc('overval') >= 80, 'Prices high vs. local incomes, by this place’s own history', '+' + (v.overval ?? 0).toFixed(0) + '%', 'FHFA prices ÷ Census incomes vs. the long-term average: a risk of slower gains or a dip'],
+    [pti != null && REF.pti && pc('pti', pti) >= 85, 'Prices far above local incomes', (pti ?? 0).toFixed(1) + '× income', `higher than ${pc('pti', pti)}% of ${REFWHO}`],
+    [own('dti43') && pc('dti43') >= 85, 'Buyers are stretching', fmt(v.dti43, 'pct'), 'of buyers with debts above 43% of income (HMDA)'],
+    [own('denial') && pc('denial') >= 85, 'Many loan applications turned down', fmt(v.denial, 'pct'), 'home-purchase applications (HMDA)'],
+    [own('investor_pct') && pc('investor_pct') >= 90, 'Heavy investor buying', fmt(v.investor_pct, 'pct'), 'of purchases: prices can fall faster if investors pull back'],
+    [own('rent_burden') && pc('rent_burden') >= 85, 'Renters are already stretched', fmt(v.rent_burden, 'pct'), 'spend 30%+ of income on rent: little room for increases'],
+    [own('poverty') && pc('poverty') >= 85, 'High poverty rate', fmt(v.poverty, 'pct'), `higher than ${pc('poverty')}% of ${REFWHO}`],
+    [own('year_built') && v.year_built < 1970, 'Older homes', 'built ' + v.year_built, 'typical home: budget for repairs and updates'],
+  ].filter(f => f[0]);
+}
+async function renderReport(c) {
+  useRef(c);
+  document.getElementById('repPick').value = c.label;
+  const v = c.v;
+  repPlace = c;
+  const bd = repBeds, rentI = bedRent(v, bd), Y = v['yield' + bd];
+  // the reader's own vacancy and upkeep/management percentages (defaults: local vacancy, at least 5%, and 15%)
+  const vacDef = Math.max(5, v.vacancy || 5), vacP = repVac ?? vacDef, mgP = repMgmt;
+  const custom = repVac != null || repMgmt !== 15;
+  let CAP = v['cap' + bd], FL = v['flow' + bd];
+  if (custom && rentI && v.price_med && v.avg_rate) {
+    const pr = v.price_med, tx = taxRate(v) / 100 * pr / 12, insM = pr * 0.005 / 12;
+    FL = rentI * (1 - vacP / 100) - rentI * mgP / 100 - pmt(pr * 0.75, v.avg_rate + 0.75) - tx - insM;
+    CAP = (rentI * 12 * (1 - vacP / 100) - rentI * 12 * mgP / 100 - tx * 12 - insM * 12) / pr * 100;
+  }
+  const cmpOwn = (k, x) => custom ? '<span class="cmp">with your percentages</span>' : cmpTag(k, x, 'better', 'worse');
+  const price = v.price_med, rent3 = v.rent_3br ?? v.fmr_3br, rentSrc = v.rent_3br != null ? 'Census median rent, 3 bedrooms' : 'HUD Fair Market Rent, 3 bedrooms';
+  const loan = price ? (v.ltv ? price * v.ltv / 100 : (v.loan_amt || price * 0.8)) : null, down = price && loan ? price - loan : null;
+  const tax = price ? taxRate(v) / 100 * price / 12 : null, ins = price ? price * 0.005 / 12 : null;
+  const pi = loan && v.avg_rate ? pmt(loan, v.avg_rate) : null;
+  const ownCost = v.own_cost, needInc = ownCost ? ownCost * 12 / 0.3 : null;
+  const lowDown = (v.fha_pct || 0) + (v.va_pct || 0) + (v.usda_pct || 0);
+  const today = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const k = (l, x, f, kk, hi, lo) => `<div><span>${l}${kk ? ct(kk) : ''}</span><b>${fmt(x, f)}</b>${kk ? cmpTag(kk, x, hi, lo) : ''}</div>`;
+  const P = x => x == null ? null : Math.round(x);
+
+  const isBuy = repType === 'buy';
+  const ck = (ok, txt) => `<li class="${ok === true ? 'g' : ok === false ? 'w' : 'n'}"><i>${ok === true ? '✓' : ok === false ? '!' : '•'}</i><span>${txt}</span></li>`;
+  const cty = key => FROMC.has(key) ? '<sup class="cty">county</sup> ' : '';
+
+  // plain-English summary, written for the report's reader
+  const sum = (isBuy ? [
+    `${c.label} has about ${nf.format(v.pop)} people (${v.pop_growth >= 0 ? 'up' : 'down'} ${Math.abs(v.pop_growth).toFixed(1)}% last year), and the median household earns ${money(v.income)}.`,
+    price ? `Last year the typical home bought with a mortgage${FROMC.has('price_med') ? ' in the county' : ' here'} cost ${money(price)}${v.hpi_change != null ? `, and prices of the same homes resold ${v.hpi_change >= 0 ? 'rose' : 'fell'} ${Math.abs(v.hpi_change).toFixed(1)}% over the year` : ''}.` : '',
+    ownCost ? `With a typical down payment, owning costs about ${money(ownCost)} a month, and takes a household income of about ${money(needInc)}.` : '',
+  ] : [
+    `${c.label} has about ${nf.format(v.pop)} people (${v.pop_growth >= 0 ? 'up' : 'down'} ${Math.abs(v.pop_growth).toFixed(1)}% last year)${v.vacancy != null ? ` and a rental vacancy rate of ${v.vacancy.toFixed(1)}%` : ''}.`,
+    rentI ? `HUD's Fair Market Rent for a ${['studio', '1-bedroom', '2-bedroom', '3-bedroom', '4-bedroom'][bd]} is ${money(rentI)} a month; against the typical purchase price of ${money(price)}, that is a ${fmt(Y, 'pct')} gross yield.` : '',
+    FL != null ? `Bought with 25% down at an investor rate, the typical home would ${FL >= 0 ? 'earn' : 'lose'} about ${money(Math.abs(FL))} a month after vacancy (${+vacP.toFixed(1)}%), upkeep and management (${mgP}%), tax and insurance.` : '',
+  ]).filter(Boolean).join(' ');
+
+  const glance = `<h3>The market at a glance</h3>
+    <div class="kgrid">${k('Typical purchase price', price, 'usd', 'price_med', 'pricier', 'cheaper')}${k('Home prices (FHFA, 1 yr)', v.hpi_change, 'spct', 'hpi_change', 'rising faster', 'rising slower')}${k('Population change (1 yr)', v.pop_growth, 'spct', 'pop_growth', 'faster', 'slower')}${k('Household income', v.income, 'usd', 'income')}
+      ${k('Unemployment', v.unemployment, 'pct', 'unemployment')}${(() => { const r = [0, 1, 2, 3, 4].map(b => v[`fmr_${b}br`]).filter(x => x); return r.length ? `<div><span>HUD rents, studio to 4 beds <span class="yr">${HUDY}</span></span><b style="font-size:17px">$${nf.format(Math.min(...r))}–$${nf.format(Math.max(...r))}</b>${v.fmr_2br ? `<span class="cmp">2 beds: $${nf.format(v.fmr_2br)}</span>` : ''}</div>` : k('HUD rents', null, 'usd'); })()}${k('School rating (1–10)', v.school_score, 'n1', 'school_score', 'better', 'worse')}${v.tax_buy ? `<div><span>Property tax rate</span><b>${fmt(taxRate(v), 'pct2')}</b><span class="cmp">new buyers' rate (Prop 13)</span></div>` : v.tax_cap ? `<div><span>Property tax rate</span><b>${fmt(v.prop_tax_rate, 'pct2')}</b><span class="cmp hi">new buyers often pay more</span></div>` : k('Property tax rate', v.prop_tax_rate, 'pct2', 'prop_tax_rate')}</div>`;
+
+  const hdr = `<div class="ph"><span class="logo"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#1e40af"/><path d="M14 20l11-5 14 5 11-5v29l-11 5-14-5-11 5z" fill="none" stroke="#e8eefc" stroke-width="3.5" stroke-linejoin="round"/><path d="M25 15v29M39 20v29" stroke="#9db4ef" stroke-width="3.5"/></svg>Open Housing Atlas</span>
+      <div class="who">Prepared by <span contenteditable="true" spellcheck="false">Your name</span><br><span contenteditable="true" spellcheck="false">Your company · phone</span></div></div>`;
+  const foot = n => `<div class="foot"><span>Sources: CFPB mortgage data (HMDA, 2025), U.S. Census Bureau (population, American Community Survey), U.S. Bureau of Labor Statistics, HUD Fair Market Rents, FHFA, IRS migration, U.S. Department of Education. For information only: not financial, investment or real-estate advice. Estimates and scores are based on past data and can be wrong. Terms: openhousingatlas.com/terms</span><span>openhousingatlas.com · page ${n} of 2</span></div>`;
+  const top = `${hdr}
+    <h2>${esc(c.label)}</h2><p class="sub">${isBuy ? 'Home buyer’s report' : 'Investor’s report'} · ${today}${c.zip ? ` · in ${esc(c.county.label)}` : ''}</p>
+    ${c.zip ? `<div class="zipnote">Only this ZIP code's own numbers, compared with other ${esc(c.s)} ZIPs. Figures the government publishes only for counties or larger areas are left out.${c.hmda ? '' : ' <b>Fewer than 20 home-purchase mortgages were made here last year</b>, too few for a reliable ZIP price, loan or buyer figures, so those are left out too.'}</div>` : ''}
+    <div class="plain">${esc(sum)}</div>
+    ${glance}`;
+
+  const FLAGS = redFlags(c).slice(0, 6);
+  const risks = `<div class="sect risk">🚩 Red flags</div><table>
+        ${FLAGS.length ? FLAGS.map(([, l, val, note]) => `<tr><td>🚩 ${l}<span class="cmp">${note}</span></td><td>${val}</td></tr>`).join('') : '<tr><td colspan="2">✅ No red flags in the government data we track here.</td></tr>'}
+      </table>`;
+
+  let html;
+  if (isBuy) {
+    const buyChecks = [
+      v.buyer_mult != null ? ck(v.buyer_mult < 1.6, `${cty('buyer_mult')}Buyers here earned <b>${v.buyer_mult.toFixed(1)}×</b> the typical local household${v.buyer_mult >= 1.6 ? ': homes are priced for higher earners than most people here' : ': prices are within reach of local incomes'}.`) : '',
+      lowDown ? ck(lowDown >= 20, `${cty('fha_pct')}<b>${lowDown.toFixed(0)}%</b> of buyers used a low-down-payment loan (FHA, VA or USDA)${lowDown >= 20 ? ', so lenders here are used to them' : '; most buyers put down more'}.`) : '',
+      v.denial != null ? ck(v.denial < 12, `${cty('denial')}Lenders turned down <b>${v.denial.toFixed(0)}%</b> of purchase applications ${pctile('denial', v.denial) >= 60 ? '(more than most places: get pre-approved early)' : '(fewer than most places)'}.`) : '',
+      v.dti43 != null ? ck(v.dti43 < 30, `${cty('dti43')}<b>${v.dti43.toFixed(0)}%</b> of buyers took on debts above 43% of income${v.dti43 >= 30 ? ': many are stretching' : ''}.`) : '',
+      v.investor_pct != null ? ck(v.investor_pct < 10, `${cty('investor_pct')}Investors made <b>${v.investor_pct.toFixed(0)}%</b> of mortgage purchases${v.investor_pct >= 10 ? ': expect competition from investors' : ''}.`) : '',
+      v.r_rent2544_own65 != null ? ck(null, `There are <b>${v.r_rent2544_own65.toFixed(1)}</b> renters aged 25–44 for every owner 65+: ${v.r_rent2544_own65 > 2 ? 'many future buyers, few future sellers' : 'plenty of homes should come up for sale as owners age'}.`) : '',
+    ].filter(Boolean).join('');
+    const living = `<div class="sect buy">🏡 Living here</div><table>
+        <tr><td>School rating (1–10)</td><td>${fmt(v.school_score, 'n1')}${cmpTag('school_score', v.school_score, 'better', 'worse')}</td></tr>
+        <tr><td>Average commute</td><td>${v.commute != null ? Math.round(v.commute) + ' min' : '—'}</td></tr>
+        <tr><td>Working from home</td><td>${fmt(v.remote, 'pct')}</td></tr>
+        <tr><td>College graduates</td><td>${fmt(v.college, 'pct')}</td></tr>
+        <tr><td>Homeownership rate</td><td>${fmt(v.homeown, 'pct')}</td></tr>
+        <tr><td>Owners spending 30%+ on housing</td><td>${fmt(v.owner_burden, 'pct')}</td></tr>
+        <tr><td>Unemployment</td><td>${fmt(v.unemployment, 'pct')}</td></tr>
+      </table>`;
+    html = `<div class="sheet">${top}
+    <div class="sect buy">🏠 What it really takes to buy here</div>
+    ${!price ? `<p class="plain">Not enough home-purchase mortgages were made in ${esc(c.label)} last year to give a typical price, down payment and monthly cost from this place's own data.</p>` : `<div class="big3">
+      <div><span>Typical purchase price${ct('price_med')}</span><b>${money(price)}</b><em>homes bought with a mortgage, 2025</em>${cmpTag('price_med', price, 'pricier', 'cheaper')}</div>
+      <div><span>Monthly cost to own</span><b>${money(ownCost)}</b><em>loan, tax and insurance</em>${cmpTag('own_cost', ownCost, 'costlier', 'cheaper')}</div>
+      <div><span>Income needed</span><b>${money(needInc)}</b><em>so the cost is 30% of pay</em>${needInc && v.income ? `<span class="cmp ${needInc > v.income * 1.25 ? 'hi' : needInc < v.income ? 'lo' : ''}">${(needInc / v.income).toFixed(1)}× the median income here${needInc > v.income * 1.25 ? ': out of reach for most' : needInc < v.income ? ': within reach' : ': a stretch'}</span>` : ''}</div>
+    </div>
+    <table class="calc">
+      <tr><td>Typical price paid${ct('price_med')}</td><td>${money(price)}</td></tr>
+      <tr><td>Typical down payment${ct('ltv')}${v.ltv ? ` (${100 - v.ltv}%)` : ''}</td><td>${money(down)}</td></tr>
+      <tr><td>Loan at ${fmt(v.avg_rate, 'pct2')} (average rate here)${ct('avg_rate')}, 30 years</td><td>${money(pi)}</td></tr>
+      <tr><td>Property tax (${fmt(taxRate(v), 'pct2')} a year)${taxNote(v) ? `<br><span class="cmp">${taxNote(v)}</span>` : ''}</td><td>${money(tax)}</td></tr>
+      <tr><td>Home insurance (estimate)</td><td>${money(ins)}</td></tr>
+      <tr class="tot"><td>Cost to own, per month</td><td>${money(ownCost)}</td></tr>
+    </table>`}
+    <div class="grow"></div>${foot(1)}
+  </div>
+  <div class="sheet">${hdr}
+    <div class="sect buy">✅ Before you buy: what the numbers say</div>
+    <ul class="checks" style="margin-bottom:6px">${buyChecks}</ul>
+    <div class="twocol" style="grid-template-columns:1fr 1fr">${`<div>${living}</div><div>${risks}</div>`}</div>
+    <div class="grow"></div>
+    <p class="note" style="margin:8px 0 0">How the estimates work: price, loan, down payment and rate are the medians of last year's home-purchase mortgages here (HMDA). Insurance is estimated at 0.5% of the price a year; check real quotes.</p>
+    ${foot(2)}
+  </div>`;
+  } else {
+    const invChecks = [
+      v.vacancy != null ? ck(v.vacancy < 6, `Rental vacancy is <b>${v.vacancy.toFixed(1)}%</b>${v.vacancy < 6 ? ': rentals fill quickly' : ': expect longer gaps between tenants'}.`) : '',
+      v.rent_burden != null ? ck(pctile('rent_burden', v.rent_burden) < 50, `<b>${v.rent_burden.toFixed(0)}%</b> of renters already spend 30%+ of income on rent${pctile('rent_burden', v.rent_burden) >= 50 ? ', more than in most places: little room for rent increases' : ', fewer than in most places'}.`) : '',
+      v.homeown != null ? ck(null, `<b>${(100 - v.homeown).toFixed(0)}%</b> of households rent${v.r_rent2544_own65 != null ? `, and there are <b>${v.r_rent2544_own65.toFixed(1)}</b> renters aged 25–44 for every owner 65+` : ''}.`) : '',
+      v.mig_gap != null ? ck(v.mig_gap > 0, `${cty('mig_gap')}Households moving in earn <b>${money(v.mig_in_income)}</b> vs <b>${money(v.mig_out_income)}</b> for those leaving (IRS)${v.mig_gap > 0 ? ': higher earners are arriving' : ': the people leaving earn more'}.`) : '',
+      v.investor_pct != null ? ck(v.investor_pct < 12, `${cty('investor_pct')}Investors made <b>${v.investor_pct.toFixed(0)}%</b> of mortgage purchases${v.investor_pct >= 12 ? ': a crowded market for rentals' : ''}.`) : '',
+      v.unemployment != null ? ck(v.unemployment < 5, `Unemployment is <b>${v.unemployment.toFixed(1)}%</b>${v.pay_growth != null ? `, and pay rose <b>${v.pay_growth.toFixed(1)}%</b>${cty('pay_growth') ? ' in the county' : ''} last year` : ''}.`) : '',
+      v.shadow != null ? ck(v.shadow < 2, `<b>${v.shadow.toFixed(1)}%</b> of homes sit empty off the market${v.shadow >= 2 ? ': a possible source of extra supply' : ''}.`) : '',
+    ].filter(Boolean).join('');
+    html = `<div class="sheet">${top}
+    <div class="sect inv">📈 A rental at the typical price <small>rough numbers</small></div>
+    <div class="big3">
+      <div><span>Gross rent yield</span><b>${fmt(Y, 'pct')}</b><em>a year's rent ÷ price</em>${cmpTag('yield' + bd, Y)}</div>
+      <div><span>Cap rate (estimate)</span><b>${fmt(CAP, 'pct')}</b><em>after vacancy, upkeep, tax, insurance</em>${cmpOwn('cap' + bd, CAP)}</div>
+      <div><span>Monthly cash flow</span><b style="color:${FL >= 0 ? '#047857' : '#b91c1c'}">${FL == null ? '—' : (FL >= 0 ? '+' : '−') + '$' + nf.format(Math.abs(Math.round(FL)))}</b><em>${price ? money(price * 0.25) + ' down (25%)' : '25% down'}, investor rate</em>${cmpOwn('flow' + bd, FL)}</div>
+    </div>
+    <table class="calc">
+      <tr><td colspan="2" style="text-align:left;font-weight:400;padding-bottom:6px">HUD Fair Market Rent, per month <span class="yr">${HUDY}</span>
+        <div class="fmr" role="group" aria-label="Choose the rental size">${BEDS.map((l, i) => { const x = v[`fmr_${i}br`]; return `<button type="button" data-beds="${i}" class="${i === bd ? 'used' : ''}" aria-pressed="${i === bd}" ${bedRent(v, i) ? '' : 'disabled'}><span>${l}</span><b>${x ? '$' + nf.format(x) : '—'}</b></button>`; }).join('')}</div>
+        <span class="cmp"><span class="no-print">Click a size to run the numbers for it. </span>${v[`fmr_${bd}br`] ? `Numbers use the ${BEDS_LONG[bd]} rent (highlighted).` : `No HUD rent for this size here: the Census ${BEDS_LONG[bd]} median rent is used.`}${bd < 3 ? ' The price is still the area’s typical home, so a smaller unit looks weaker here than it would at its own, lower price.' : ''}</span></td></tr>
+      <tr><td>Rent used (${BEDS_LONG[bd]})</td><td>${money(rentI)}</td></tr>
+      <tr><td>Less vacancy <label class="pin"><input type="number" data-pin="vac" min="0" max="50" step="0.5" value="${+vacP.toFixed(1)}" aria-label="Vacancy percentage">%</label>${repVac == null ? ` <span class="cmp">${v.vacancy != null && v.vacancy < 5 ? `local ${v.vacancy.toFixed(1)}%, 5% minimum` : 'local rate'}</span>` : ''}</td><td>${money(rentI ? -rentI * vacP / 100 : null)}</td></tr>
+      <tr><td>Less upkeep and management <label class="pin"><input type="number" data-pin="mgmt" min="0" max="60" step="0.5" value="${mgP}" aria-label="Upkeep and management percentage">%</label>${custom ? ' <button type="button" class="pin-reset no-print" data-pin-reset>reset</button>' : ''}</td><td>${money(rentI ? -rentI * mgP / 100 : null)}</td></tr>
+      <tr><td>Less loan: 25% down on ${money(price)}${ct('price_med')}, ${v.avg_rate ? (v.avg_rate + 0.75).toFixed(2) : '—'}% investor rate</td><td>${money(price && v.avg_rate ? -pmt(price * 0.75, v.avg_rate + 0.75) : null)}</td></tr>
+      <tr><td>Less property tax and insurance</td><td>${money(tax != null ? -(tax + ins) : null)}</td></tr>
+      <tr class="tot"><td>Cash flow, per month</td><td>${money(FL)}</td></tr>
+    </table>
+    <div class="grow"></div>${foot(1)}
+  </div>
+  <div class="sheet">${hdr}
+    <div class="sect inv">🔑 Rental demand: what the numbers say</div>
+    <ul class="checks" style="margin-bottom:6px">${invChecks}</ul>
+    <div class="twocol" style="grid-template-columns:1fr 1fr"><div>
+      <div class="sect inv">💵 Rents here</div><table>
+        ${BEDS_LONG.map((l, i) => `<tr><td>HUD Fair Market Rent, ${l} <span class="yr">${HUDY}</span></td><td>${money(v[`fmr_${i}br`])}</td></tr>`).join('')}
+        <tr><td>Rental vacancy <span class="yr">${ACSY}</span></td><td>${fmt(v.vacancy, 'pct')}${cmpTag('vacancy', v.vacancy)}</td></tr>
+        <tr><td>Renters spending 30%+ on rent <span class="yr">${ACSY}</span></td><td>${fmt(v.rent_burden, 'pct')}${cmpTag('rent_burden', v.rent_burden)}</td></tr>
+      </table>
+      <p class="note" style="margin:6px 0 0">${HUDY}: HUD's fiscal year ${META.hud || ''}, in effect from October ${(+META.hud || 1) - 1}.${c.zip && !FROMC.has('fmr_2br') ? ' HUD sets these rents for this ZIP code itself (Small Area Fair Market Rents).' : ''} Section 8 tenants pay up to the HUD Fair Market Rent, a useful floor for what a modest rental earns here. ${ACSY}: American Community Survey, 5 years ending ${META.acs || ''}.</p></div>
+      <div>${risks}</div></div>
+    <div class="grow"></div>
+    <p class="note" style="margin:8px 0 0">How the estimates work: price and rate are the medians of last year's home-purchase mortgages here (HMDA); investor loans are assumed 0.75 points higher. Insurance is estimated at 0.5% of the price a year; check real quotes.</p>
+    ${foot(2)}
+  </div>`;
+  }
+  document.getElementById('paper').innerHTML = html;
+  fitPaper();
+}
+function fitPaper() {
+  const wrap = document.querySelector('.paper-wrap'), p = document.getElementById('paper');
+  const s = Math.min(1, (wrap.clientWidth - 4) / 816);
+  p.style.transform = s < 1 ? `scale(${s})` : ''; p.style.transformOrigin = 'top left';
+  wrap.style.height = s < 1 ? (p.offsetHeight * s + 10) + 'px' : '';
+}
+addEventListener('resize', fitPaper);
+document.getElementById('paper').addEventListener('click', e => {
+  const b = e.target.closest('[data-beds]'); if (!b || b.disabled || !repPlace) return;
+  // keep the agent's typed name and company when the report redraws
+  const who = [...document.querySelectorAll('.who [contenteditable]')].map(x => x.textContent);
+  repBeds = +b.dataset.beds; renderReport(repPlace).then(() => document.querySelectorAll('.who [contenteditable]').forEach((x, i) => { if (who[i]) x.textContent = who[i]; }));
+});
+const keepWho = fn => { const who = [...document.querySelectorAll('.who [contenteditable]')].map(x => x.textContent); fn(); renderReport(repPlace).then(() => document.querySelectorAll('.who [contenteditable]').forEach((x, i) => { if (who[i % 2]) x.textContent = who[i % 2]; })); };
+document.getElementById('paper').addEventListener('change', e => {
+  const i = e.target.closest('[data-pin]'); if (!i || !repPlace) return;
+  const x = Math.min(+i.max, Math.max(0, parseFloat(i.value)));
+  if (isNaN(x)) return;
+  keepWho(() => { if (i.dataset.pin === 'vac') repVac = x; else repMgmt = x; });
+});
+document.getElementById('paper').addEventListener('click', e => { if (e.target.closest('[data-pin-reset]')) keepWho(() => { repVac = null; repMgmt = 15; }); });
+document.querySelector('.rtype').addEventListener('click', e => {
+  const b = e.target.closest('[data-rtype]'); if (!b || !repPlace) return;
+  repType = b.dataset.rtype;
+  document.querySelectorAll('.rtype button').forEach(x => x.classList.toggle('on', x === b));
+  const who = [...document.querySelectorAll('.who [contenteditable]')].map(x => x.textContent);
+  renderReport(repPlace).then(() => document.querySelectorAll('.who [contenteditable]').forEach((x, i) => { if (who[i % 2]) x.textContent = who[i % 2]; }));
+});
+document.getElementById('repPick').addEventListener('change', async e => {
+  const q = e.target.value.trim(), z = (q.match(/\b\d{5}\b/) || [])[0];
+  if (z) { e.target.disabled = true; const c = await loadZipPlace(z).catch(() => null); e.target.disabled = false; if (c) { repBeds = 3; renderReport(c); } else alert('No data for ZIP ' + z); return; }
+  const c = byName[q]; if (c && c.lvl !== 'us') { repBeds = 3; renderReport(c); }
+});
+
+// ---------- downloads (CSV, opens in Excel, Google Sheets, Numbers) ----------
+const KINDS = Object.keys(SCORES), sOf = (c, k) => c.sc && c.sc[k] ? c.sc[k].s : null;
+const r2 = x => x == null || isNaN(x) ? '' : Math.round(x * 100) / 100;
+const fileName = s => s.replace(/[^\w\-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+const today = () => new Date().toISOString().slice(0, 10);
+function download(name, rows) {
+  const cell = x => { x = x == null ? '' : String(x); return /[",\r\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
+  const text = '﻿' + rows.map(r => r.map(cell).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })); a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+const CSV_FOOT = [[], ['Open Housing Atlas Premium · government data only (Census, BLS, IRS, HUD, FHFA, CFPB mortgage data) · downloaded ' + today() + ' · not financial advice']];
+const KEYCOLS = [['pop', 'Population'], ['pop_growth', 'Population change last year (%)'], ['job_growth', 'Job growth last year (%)'], ['income', 'Median household income ($)'],
+  ['hpi_change', 'Home prices last year, FHFA (%)'], ['price_med', 'Typical purchase price, mortgage data ($)'], ['fmr_2br', 'HUD Fair Market Rent, 2 bedrooms ($)'], ['vacancy', 'Rental vacancy (%)']];
+function csvTop() {
+  const list = document.getElementById('tmList')._list || [], kind = document.getElementById('tmKind').value;
+  const lvl = document.getElementById('tmLvl').value, st = document.getElementById('tmWhere').value;
+  const rows = [['Rank', 'Place', 'State', ...KINDS.map(k => SCORES[k].name + ' (1-10)'), ...KEYCOLS.map(x => x[1])]];
+  list.forEach((c, i) => rows.push([i + 1, c.zip ? c.id : c.label, c.s, ...KINDS.map(k => r2(sOf(c, k))), ...KEYCOLS.map(([k]) => r2(c.zip ? zipOnly(c)[k] : c.v[k]))]));
+  download(`top-markets-${kind}-${lvl}-${fileName(st || 'us')}-${today()}.csv`, [...rows, ...CSV_FOOT]);
+}
+function csvPlace(c) {
+  const rows = [[c.label], ['Compared with', peerWord(c)], [], ['Score', 'Value (1-10)'], ...KINDS.map(k => [SCORES[k].name, r2(sOf(c, k))]), [],
+    ['Score', 'Topic', 'Measure', 'Figure here', 'Measure score (1-10)', 'Counts for (%)', 'Source']];
+  for (const k of KINDS) {
+    const R = c.sc && c.sc[k]; if (!R) continue;
+    const wsum = R.f.filter(([m]) => R.g[m] != null).reduce((a, f) => a + f[3], 0);
+    for (const [m, label, grp, wt, , , src] of R.f) {
+      const p = R.g[m];
+      rows.push([SCORES[k].name, grp, label, r2(R.in[m]), p == null ? '' : r2(1 + 9 * p / 100), p == null ? 'left out: no figure here' : Math.round(wt / wsum * 100), src]);
+    }
+  }
+  download(`${fileName(c.label)}-outlook-scores-${today()}.csv`, [...rows, ...CSV_FOOT]);
+}
+
+// ---------- watchlist (saved on this device for the preview; on the real site it belongs to the Premium account) ----------
+const WKEY = 'oha-premium-watch';
+const wKey = c => c.zip ? 'zip:' + c.id : c.label;
+const wLoad = () => { try { return JSON.parse(localStorage.getItem(WKEY)) || []; } catch { return []; } };
+const wSave = W => { localStorage.setItem(WKEY, JSON.stringify(W)); wBadge(); };
+const isWatched = c => wLoad().some(w => w.k === wKey(c));
+const wBadge = () => { const n = wLoad().length; document.getElementById('wCount').textContent = n || ''; };
+const saveBtn = (c, attrs) => isWatched(c) ? `<button type="button" class="saved" ${attrs} title="Remove from your watchlist">★ Saved</button>` : `<button type="button" ${attrs} title="Add to your watchlist">☆ Save</button>`;
+function toggleWatch(c) {
+  const W = wLoad(), k = wKey(c), i = W.findIndex(w => w.k === k);
+  if (i >= 0) W.splice(i, 1);
+  else W.unshift({ k, label: c.label, zip: c.zip ? c.id : null, at: today(), sc: Object.fromEntries(KINDS.map(x => [x, sOf(c, x)])),
+    flags: redFlags(c).map(f => f[1]), alerts: { move: true, flag: true } });
+  wSave(W);
+}
+async function wPlace(w) {
+  if (!w.zip) return byName[w.label] || null;
+  const z = await loadZipPlace(w.zip).catch(() => null); if (z && !z.sc) scoreZip(z); return z;
+}
+async function renderWatch() {
+  const W = wLoad(), el = document.getElementById('wList');
+  document.getElementById('wSum').textContent = W.length ? `${W.length} place${W.length > 1 ? 's' : ''} saved` : '';
+  document.getElementById('wCsv').hidden = !W.length;
+  if (!W.length) { el.innerHTML = '<div class="tm-empty">Nothing saved yet. Tap <b>☆ Save</b> on any place in Top markets or Outlook scores to watch it here.</div>'; el._p = []; return; }
+  el.innerHTML = '<div class="tm-empty">Loading your places…</div>';
+  const P = await Promise.all(W.map(wPlace)); el._p = P;
+  el.innerHTML = W.map((w, i) => {
+    const c = P[i]; if (!c) return `<div class="w-row"><div class="tm-name"><b>${esc(w.label)}</b><small>No longer in the data</small></div></div>`;
+    const newFl = redFlags(c).map(f => f[1]).filter(f => !w.flags.includes(f));
+    const chip = k => { const now = sOf(c, k), then = w.sc[k], d = now != null && then != null ? Math.round((now - then) * 10) / 10 : null;
+      return `<div class="w-chip"><span>${SCORES[k].icon} ${SCORES[k].name.replace(' outlook', '').replace(' appreciation', '')}</span><b>${now == null ? '—' : now.toFixed(1)}</b><em class="${d > 0 ? 'up' : d < 0 ? 'dn' : 'eq'}">${d == null ? '' : d > 0 ? '▲ ' + d.toFixed(1) : d < 0 ? '▼ ' + Math.abs(d).toFixed(1) : 'no change'}</em></div>`; };
+    return `<div class="w-row" data-w="${i}"><div class="tm-name"><b>${esc(c.label)}</b><small>Saved ${new Date(w.at + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}${newFl.length ? `<span class="w-new">🚩 ${newFl.length} new red flag${newFl.length > 1 ? 's' : ''}</span>` : ''}</small></div>
+      <div class="w-sc">${KINDS.map(chip).join('')}</div>
+      <div class="w-opts"><span style="font-weight:600">Email me when:</span>
+        <label><input type="checkbox" data-al="move" ${w.alerts.move ? 'checked' : ''}>a score moves by 0.5 or more</label>
+        <label><input type="checkbox" data-al="flag" ${w.alerts.flag ? 'checked' : ''}>a new red flag appears</label>
+        <div class="tm-act"><button type="button" data-wa="score">Scores</button><button type="button" data-wa="report">Report</button><button type="button" data-wa="rm" title="Remove from your watchlist">✕ Remove</button></div></div></div>`;
+  }).join('');
+}
+document.getElementById('wList').addEventListener('change', e => {
+  const cb = e.target.closest('[data-al]'), row = e.target.closest('[data-w]'); if (!cb || !row) return;
+  const W = wLoad(); W[+row.dataset.w].alerts[cb.dataset.al] = cb.checked; wSave(W);
+});
+document.getElementById('wList').addEventListener('click', e => {
+  const b = e.target.closest('[data-wa]'), row = e.target.closest('[data-w]'); if (!b || !row) return;
+  const i = +row.dataset.w, c = document.getElementById('wList')._p[i];
+  if (b.dataset.wa === 'rm') { const W = wLoad(); W.splice(i, 1); wSave(W); renderWatch(); return; }
+  if (!c) return;
+  if (b.dataset.wa === 'score') { showTab('score'); renderScore(c); renderTopLists(); } else { showTab('report'); repBeds = 3; renderReport(c); }
+  scrollTo({ top: 0 });
+});
+document.getElementById('wCsv').addEventListener('click', async () => {
+  const W = wLoad(), P = document.getElementById('wList')._p || await Promise.all(W.map(wPlace));
+  const rows = [['Place', 'Saved on', ...KINDS.flatMap(k => [SCORES[k].name + ' when saved', SCORES[k].name + ' now', 'Change']), 'New red flags since saved', 'Alert: score moves 0.5+', 'Alert: new red flag']];
+  W.forEach((w, i) => { const c = P[i]; const nf2 = c ? redFlags(c).map(f => f[1]).filter(f => !w.flags.includes(f)) : [];
+    rows.push([w.label, w.at, ...KINDS.flatMap(k => { const now = c ? sOf(c, k) : null; return [r2(w.sc[k]), r2(now), now != null && w.sc[k] != null ? r2(now - w.sc[k]) : '']; }), nf2.join('; '), w.alerts.move ? 'on' : 'off', w.alerts.flag ? 'on' : 'off']); });
+  download(`watchlist-${today()}.csv`, [...rows, ...CSV_FOOT]);
+});
+
+// ---------- tabs ----------
+function showTab(t) {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  document.querySelectorAll('main > section').forEach(s => { s.hidden = s.id !== 'tab-' + t; });
+  if (t === 'report') fitPaper();
+  if (t === 'watch') renderWatch();
+  history.replaceState(null, '', '#' + t);
+}
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
+
+(async () => {
+  // the live site's data (it has HUD rents and Census survey numbers that a local build may lack)
+  const d = await fetch('https://openhousingatlas.com/data/county.json').then(r => r.json()).catch(() => fetch('/data/county.json').then(r => r.json()));
+  C = Object.entries(d).map(([id, c]) => ({ id, n: c.n, s: c.s, v: c.v, label: `${c.n}, ${c.s}` }));
+  for (const c of C) { byName[c.label] = c; CBYID[c.id] = c; }
+  deriveAll(); buildRef();
+  // metro areas and states: their own numbers (the site builds them from their own mortgage, Census and HUD data)
+  const lvl = async (name, mk) => { const x = await fetch(`${LIVE}/data/${name}.json`).then(r => r.json()).catch(() => ({}));
+    return Object.entries(x).map(([id, m]) => { setTax(m.v, m.s); deriveOne(m.v); const o = { id, lvl: name, n: m.n, s: m.s, v: m.v, label: mk(m) }; byName[o.label] = o; return o; }); };
+  MET = await lvl('metro', m => `${m.n} metro area`), STA = await lvl('state', m => m.n);
+  US = (await lvl('us', () => 'United States'))[0] || null;
+  REFM = refFrom(MET); REFS = refFrom(STA);
+  META =await fetch(LIVE + '/data/meta.json').then(r => r.json()).then(m => m.years || {}).catch(() => ({}));
+  HUDY = META.hud ? 'FY' + META.hud : 'HUD'; ACSY = META.acs ? (META.acs - 4) + '–' + META.acs : 'ACS';
+  computeScores(C, C.filter(c => c.v.pop >= 20000)); computeScores(MET, MET); computeScores(STA, STA); scoreUS();
+  document.getElementById('countyList').innerHTML = [{ label: 'United States' }, ...STA, ...MET, ...C.filter(c => c.v.pop >= 20000)].map(c => `<option value="${esc(c.label)}">`).join('');
+  document.getElementById('loading').remove();
+  document.getElementById('tmWhere').innerHTML += [...STA].sort((x, y) => x.n.localeCompare(y.n)).map(x => `<option value="${x.s}">${esc(x.n)}</option>`).join('');
+  renderTop(); renderTopLists();
+  const travis = C.find(c => c.id === '48453');
+  renderScore(travis); renderReport(travis);
+  wBadge();
+  showTab(['top', 'score', 'report', 'watch'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'top');
+})();
+</script>
+</body>
+</html>
