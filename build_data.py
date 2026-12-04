@@ -871,8 +871,29 @@ class Loans:
         return {k: round(v, 3) for k, v in m.items()}
 
 
-def hmda_year(y, county_to_cbsa):
-    """Stream one year of purchase-mortgage applications (about 2 GB) and add them up by county, metro and state."""
+def tract_zips():
+    """Census tract -> the ZIP code (ZCTA) that holds most of its land (Census 2020 relationship file)."""
+    rel = fetch("https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_tract20_natl.txt", "zcta_tract20.txt")
+    lines = rel.decode("utf-8-sig", "replace").splitlines()
+    head = lines[0].split("|")
+    zi, ti, ai = head.index("GEOID_ZCTA5_20"), head.index("GEOID_TRACT_20"), head.index("AREALAND_PART")
+    best = {}
+    for line in lines[1:]:
+        t = line.split("|")
+        if len(t) <= ai or not t[zi] or not t[ti]:
+            continue
+        land = num(t[ai]) or 0
+        if land > best.get(t[ti], ("", -1))[1]:
+            best[t[ti]] = (t[zi], land)
+    return {tr: z for tr, (z, _) in best.items()}
+
+
+HMDA_ZIP_MIN = 20  # ZIP codes with fewer home-purchase mortgages in a year get no figures (too few for a typical price)
+
+
+def hmda_year(y, county_to_cbsa, t2z=None):
+    """Stream one year of purchase-mortgage applications (about 2 GB) and add them up by county, metro and state, and
+    (through each loan's census tract) by ZIP code."""
     url = f"https://ffiec.cfpb.gov/v2/data-browser-api/view/nationwide/csv?years={y}&actions_taken=1,2,3,4,5&loan_purposes=1"
     print(f"  streaming HMDA {y} (takes a few minutes)", flush=True)
     # The CFPB serves these files compressed only: a request that doesn't accept gzip is refused (403).
@@ -886,7 +907,9 @@ def hmda_year(y, county_to_cbsa):
     # (the data browser calls it loan_to_value_ratio; the bulk files call it combined_loan_to_value_ratio)
     vi = c["combined_loan_to_value_ratio"] if "combined_loan_to_value_ratio" in c else c["loan_to_value_ratio"]
     ri, di, ii, mi_, pi = c["interest_rate"], c["debt_to_income_ratio"], c["income"], c["loan_amount"], c["property_value"]
-    buckets = {"county": {}, "metro": {}, "state": {}}
+    ti = c.get("census_tract")
+    t2z = t2z if ti is not None else None
+    buckets = {"county": {}, "metro": {}, "state": {}, "zip": {}}
     n = 0
     for row in r:
         if len(row) < len(head) or row[lni] != "1":
@@ -901,6 +924,10 @@ def hmda_year(y, county_to_cbsa):
             targets.append(buckets["county"].setdefault(county, Loans()))
             if county in county_to_cbsa:
                 targets.append(buckets["metro"].setdefault(county_to_cbsa[county], Loans()))
+        if t2z:
+            z = t2z.get(row[ti])
+            if z:
+                targets.append(buckets["zip"].setdefault(z, Loans()))
         if not targets:
             continue
         act = int(row[ai]) if row[ai].isdigit() else 0
@@ -934,7 +961,7 @@ def hmda_year(y, county_to_cbsa):
             if val:
                 b.val[round(val / 5000) * 5000] += 1
     print(f"  HMDA {y}: {n:,} first-lien purchase applications", flush=True)
-    return {lvl: {pid: b.result() for pid, b in bs.items()} for lvl, bs in buckets.items()}
+    return {lvl: {pid: b.result() for pid, b in bs.items() if lvl != "zip" or b.act[1] >= HMDA_ZIP_MIN} for lvl, bs in buckets.items()}
 
 
 def hmda_available(y):
@@ -952,18 +979,27 @@ def hmda_available(y):
 def hmda_years(county_to_cbsa):
     """Every year of mortgage data since 2018 (when the current format began). New years are worked out at most
     HMDA_YEARS_PER_RUN at a time (newest first) and saved in data_cache/hmda/."""
-    out, todo = {}, []
+    out, todo, no_zip = {}, [], []
     for y in range(THIS_YEAR, 2017, -1):
         cached = load_dcache(f"hmda/{y}.json")
         if cached:
             out[y] = cached
+            if "zip" not in cached:
+                no_zip.append(y)  # saved before ZIP codes were added: redone one year a run, newest first
         elif y >= THIS_YEAR - 2 and not hmda_available(y):
             continue
         else:
             todo.append(y)
-    for y in todo[:HMDA_YEARS_PER_RUN]:
+    todo = todo[:HMDA_YEARS_PER_RUN] or no_zip[:1]
+    t2z = None
+    if todo:
         try:
-            res = hmda_year(y, county_to_cbsa)
+            t2z = tract_zips()
+        except Exception as e:
+            print(f"  (ZIP codes left out of the mortgage data: {e})")
+    for y in todo:
+        try:
+            res = hmda_year(y, county_to_cbsa, t2z)
         except Exception as e:
             print(f"  (HMDA {y} failed: {e})")
             continue
@@ -2604,6 +2640,57 @@ def growth_scores(A):
                 A[pid].setdefault("growth_score", {})[y] = round(sum(got) / 3 * 100)
 
 
+def yoy_series(s):
+    """{year: value} -> {year: % change from the year before} (only for back-to-back years)."""
+    return {y: tidy((v / s[str(int(y) - 1)] - 1) * 100) for y, v in (s or {}).items() if v and s.get(str(int(y) - 1))}
+
+
+def outlook_series(a):
+    """Extra yearly figures the Premium outlook scores use, from a place's own yearly series (nothing borrowed):
+    3-year changes in FHFA prices, jobs, income, HUD 2-bedroom rent and Census median rent; last year's Census rent
+    change; HUD rent vs. the rent tenants actually pay; HUD rent growth minus income growth; and Overvaluation %
+    (FHFA index / household income vs. this place's own long-run average)."""
+    def ser(k):
+        return {int(y): v for y, v in (a.get(k) or {}).items() if isinstance(v, (int, float))}
+
+    def change(s, n):
+        return {str(y): tidy((v / s[y - n] - 1) * 100) for y, v in s.items() if v and s.get(y - n)}
+
+    hc = ser("hpi_change")
+    hpi3 = {}
+    for y in hc:
+        if all(hc.get(t) is not None for t in (y - 1, y - 2)):
+            hpi3[str(y)] = tidy(((1 + hc[y] / 100) * (1 + hc[y - 1] / 100) * (1 + hc[y - 2] / 100) - 1) * 100)
+    fmr, rc, inc = ser("fmr_2br"), ser("rent_census"), ser("income")
+    out = {"hpi_3y": hpi3, "jobs_3y": change(ser("jobs"), 3), "income_3y": change(inc, 3), "fmr_3y": change(fmr, 3),
+           "rent_census_yoy": change(rc, 1), "rent_census_3y": change(rc, 3)}
+    if fmr and rc:  # latest HUD year vs the latest Census survey
+        out["fmr_vs_market"] = {str(max(fmr)): tidy((fmr[max(fmr)] / rc[max(rc)] - 1) * 100)}
+    if out["fmr_3y"] and out["income_3y"]:
+        fy, iy = max(out["fmr_3y"], key=int), max(out["income_3y"], key=int)
+        out["rent_vs_income_3y"] = {fy: tidy(out["fmr_3y"][fy] - out["income_3y"][iy])}
+    # Overvaluation %: the FHFA index rebuilt from its yearly changes, divided by income (carried one year forward
+    # at its recent growth when the price year is newer), vs. the average of that ratio over earlier years
+    idx, v_ = {}, 100.0
+    for y in sorted(hc):
+        if idx and y - 1 not in idx:
+            break
+        v_ *= 1 + hc[y] / 100
+        idx[y] = v_
+    if idx and inc:
+        y = max(idx)
+        ratios = [idx[t] / inc[t] for t in range(1990, y) if t in idx and inc.get(t)]
+        last = max(t for t in inc if t <= y) if any(t <= y for t in inc) else None
+        if len(ratios) >= 8 and last is not None:
+            g = [x for x in (ser("income_growth").get(t) for t in range(last - 2, last + 1)) if x is not None]
+            est = inc[last] * (1 + (sum(g) / len(g) if g else 0) / 100) ** (y - last)
+            out["overval"] = {str(y): tidy((idx[y] / est / (sum(ratios) / len(ratios)) - 1) * 100)}
+    for k, s in out.items():
+        s = {y: x for y, x in s.items() if x is not None}
+        if s:
+            a[k] = s
+
+
 def latest_annual(a):
     return {k: s[max(s)] for k, s in a.items() if s}
 
@@ -2859,6 +2946,13 @@ def main():
                     a = A[lvl].setdefault(pid, {})
                     for i, k in enumerate(FMR_KEYS):
                         a.setdefault(k, {})[y] = round(sum(v[i] * w for v, w in acc) / tw)
+    # Year-over-year changes for the outlook scores: home-purchase mortgage applications (HMDA) and HUD's 2-bedroom rent
+    for lvl in ("state", "metro", "county"):
+        for a in A[lvl].values():
+            for src, key in (("apps", "apps_yoy"), ("fmr_2br", "fmr_yoy")):
+                ch = yoy_series(a.get(src))
+                if ch:
+                    a[key] = ch
     # flood insurance: shares of homes in high-risk zones and insured (counts add up to metros and states), and claims
     flood_year = (flood.get("built") or str(THIS_YEAR))[:4]
     pen = flood.get("pen") or {}
@@ -2928,6 +3022,14 @@ def main():
     for lvl in A:
         growth_scores(A[lvl])
     A["us"] = {"US": us_yearly(A, R, hpi)}
+    # Premium outlook scores: each place's own extra figures (the whole US from its national series)
+    for src, key in (("apps", "apps_yoy"), ("fmr_2br", "fmr_yoy")):
+        ch = yoy_series(A["us"]["US"].get(src))
+        if ch:
+            A["us"]["US"][key] = ch
+    for lvl in ("us", "state", "metro", "county"):
+        for a in A[lvl].values():
+            outlook_series(a)
 
     def yearly_tax(a, z):
         """Property tax on the typical home: that year's tax rate x the home value that December."""
@@ -3123,11 +3225,21 @@ def main():
                    "aqi_bad_days", "aqi_median", "rpp_all", "rpp_housing") + FMR_KEYS
     county_shared = {pid: {k: a[k] for k in shared_keys if a.get(k)} for pid, a in A["county"].items()}
     acs_zip = {y: res.get("zip", {}) for y, res in acs.items() if res.get("zip")}
+    zip_hmda = {}  # {ZIP: {data point: {year: value}}}, the ZIP's own home-purchase mortgages
+    for y, res in hmda.items():
+        for z, d in (res.get("zip") or {}).items():
+            rec = zip_hmda.setdefault(z, {})
+            for k, v in d.items():
+                rec.setdefault(k, {})[str(y)] = tidy(v)
+    for rec in zip_hmda.values():
+        ch = yoy_series(rec.get("apps"))
+        if ch:
+            rec["apps_yoy"] = ch
     del zv, zs, zc, zr, zrs, rt, hist, A, R
     zip_count, zip_breaks = build_zips(county_to_cbsa, county_income, rate, fc_hist, zillow_month, acs_zip, area, county_shared,
                                        srat["zip"], zip_schools, haz.get("zip", {}), haz_year, walk.get("zip", {}),
                                        flood.get("zip") or {}, noise.get("zip") or {}, rent_ratio, county_inc_hist,
-                                       hpi.get("zip") or {}, hud.get("zip") or {}, hud.get("zip_year"), LONG)
+                                       hpi.get("zip") or {}, hud.get("zip") or {}, hud.get("zip_year"), LONG, zip_hmda)
     meta["counts"]["zip"] = zip_count
     meta["zipBreaks"] = zip_breaks
     write_json(os.path.join(OUT, "meta.json"), meta)
@@ -3930,7 +4042,8 @@ ZIP_RANKINGS = {
 
 
 def build_zips(county_to_cbsa, county_income, rate, fc_hist, zillow_month, acs_zip, area, county_shared, zip_school_scores, zip_schools,
-               zip_haz, haz_year, zip_walk, zip_claims, zip_noise, rent_ratio, county_inc_hist, zip_hpi, safmr, safmr_year, long_view_=None):
+               zip_haz, haz_year, zip_walk, zip_claims, zip_noise, rent_ratio, county_inc_hist, zip_hpi, safmr, safmr_year, long_view_=None,
+               zip_hmda=None):
     print("ZIP codes: Zillow, Realtor.com, Census shapes")
     # Zillow's own ZIP forecasts, saved each run to build up a history (the chart uses the metro's until there are two).
     zfc_raw, _ = zillow_zip("zhvf_growth/Zip_zhvf_growth_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv")
@@ -4000,6 +4113,8 @@ def build_zips(county_to_cbsa, county_income, rate, fc_hist, zillow_month, acs_z
                 a["hv_long"] = hl
         if zip_school_scores.get(z):
             a["school_score"] = zip_school_scores[z]
+        for k, ser in ((zip_hmda or {}).get(z) or {}).items():  # the ZIP's own mortgages (CFPB HMDA, by census tract)
+            a[k] = ser
         for k, v in (zip_haz.get(z) or {}).items():
             a[k] = {haz_year: v}
         if z in zip_walk:
