@@ -577,6 +577,26 @@
   html.embed .emb-foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; font-size: 12.5px; }
   html.embed .emb-foot b { font-family: var(--display); color: #172b6b; }
   html.embed .emb-msg { padding: 24px 16px; font-size: 15px; }
+  /* Premium: 🔒 on locked data points, the "Unlock with Premium" box, and the locked list in a place report */
+  .lock { font-size: 11px; margin-left: 5px; opacity: .8; }
+  .prem-box { border: 0; border-radius: 16px; padding: 0; width: min(420px, calc(100vw - 32px)); box-shadow: 0 20px 60px -12px rgba(16, 24, 40, .35); color: var(--text); }
+  .prem-box::backdrop { background: rgba(17, 24, 39, .45); }
+  .prem-box .pb-in { padding: 22px 22px 18px; position: relative; }
+  .prem-box .pb-star { display: inline-block; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 12px; border-radius: 999px; padding: 3px 10px; }
+  .prem-box h3 { font: 700 20px/1.25 var(--display); margin: 10px 0 6px; color: #172b6b; }
+  .prem-box .pb-what { margin: 0 0 10px; }
+  .prem-box ul { margin: 0 0 14px; padding-left: 18px; color: var(--muted); }
+  .prem-box ul li { margin: 3px 0; }
+  .prem-box .pb-price { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
+  .prem-box .pb-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .prem-box .pb-go { background: var(--accent); color: #fff; border-radius: 999px; padding: 9px 18px; font-weight: 600; text-decoration: none; }
+  .prem-box .pb-in-link { color: var(--accent); font-weight: 600; text-decoration: none; }
+  .prem-box .pb-x { position: absolute; top: 10px; right: 10px; border: 0; background: none; font-size: 18px; cursor: pointer; color: var(--muted); padding: 4px 8px; }
+  .prem-lock { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--panel-2); margin-top: 6px; }
+  .prem-lock ul { list-style: none; margin: 0 0 10px; padding: 0; columns: 2; column-gap: 14px; font-size: 12.5px; color: var(--muted); }
+  .prem-lock li { break-inside: avoid; margin: 2px 0; }
+  .prem-lock button { border: 0; background: var(--accent); color: #fff; border-radius: 999px; padding: 7px 14px; font-weight: 600; font-size: 12.5px; cursor: pointer; }
+  html.embed .prem-lock, html.embed .prem-h { display: none !important; }
 </style>
 <script>if (/[?&]embed\b/.test(location.search)) document.documentElement.classList.add('embed');</script>
 </head>
@@ -659,6 +679,21 @@
 </div>
 <div class="scrim" id="scrim"></div>
 <div class="info-pop" id="infoPop"></div>
+<dialog class="prem-box" id="premBox" aria-labelledby="pbTitle">
+  <div class="pb-in">
+    <button type="button" class="pb-x" aria-label="Close" onclick="this.closest('dialog').close()">✕</button>
+    <span class="pb-star">★ Premium</span>
+    <h3 id="pbTitle">Unlock this with Premium</h3>
+    <p class="pb-what"></p>
+    <ul>
+      <li>All government data on the map: incomes, jobs, population, schools, permits, flood and disaster risk, and more</li>
+      <li>Price, rent and growth outlook scores for every place</li>
+      <li>Full history charts for every Premium data point</li>
+    </ul>
+    <p class="pb-price">$12 a month or $99 a year. Cancel anytime.</p>
+    <div class="pb-row"><a class="pb-go" href="/premium/">Get Premium</a><a class="pb-in-link" href="/premium/">Already a member? Sign in</a></div>
+  </div>
+</dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
@@ -771,6 +806,8 @@ const M = {
   origs:         { l: 'Purchase loans made', f: 'num', src: 'hmda', i: 'Home-purchase mortgages actually made during the year.' },
   denial:        { l: 'Loan denial rate', f: 'pct', src: 'hmda', i: 'Share of decided purchase applications that lenders turned down.' },
   avg_rate:      { l: 'Average mortgage rate', f: 'pct2', src: 'hmda', i: 'Average interest rate on home-purchase mortgages made during the year.' },
+  hmda_real_rate: { l: 'Real mortgage rate here (after inflation)', f: 'pct2', d: 1, src: 'hmda', i: "The average rate on home-purchase mortgages made here during the year, minus that year's US inflation (BLS CPI, yearly average). What local buyers really paid to borrow once rising prices are taken out; below zero means inflation was doing part of the paying. The nationwide weekly version is 'Real mortgage rate (after inflation)'." },
+  hmda_spread:   { l: 'Mortgage rate spread here (vs 10-year Treasury)', f: 'pct2', src: 'hmda', i: "How many percentage points the average rate on home-purchase mortgages made here sat above that year's average 10-year Treasury yield. A wider spread than elsewhere usually means riskier loans (smaller down payments, lower credit scores, more FHA loans) or less competition between lenders. The nationwide weekly version is 'Spread: mortgage rate minus 10-year Treasury'." },
   conv_pct:      { l: 'Conventional loans', f: 'pct', src: 'hmda', i: 'Share of purchase mortgages that are conventional (not government-backed).' },
   govt_pct:      { l: 'Government-backed loans', f: 'pct', src: 'hmda', i: 'Share backed by FHA, VA or USDA.' },
   fha_pct:       { l: 'FHA loans', f: 'pct', src: 'hmda', i: 'Share insured by the FHA (popular with first-time buyers; low down payments).' },
@@ -877,7 +914,7 @@ const GROUPS = [
   ['Value and outlook', ['fair_value', 'overvalued', 'rent_overvalued', 'fc_1y', 'growth_score', 'market_heat'], 'target'],
   ['Market activity', ['inv', 'inv_yoy', 'inv_mom', 'inv_vs_2019', 'sfr_inv', 'sfr_inv_yoy', 'newl', 'newl_yoy', 'sales', 'sales_yoy', 'sales_vs_2019', 'days_to_pending', 'dom', 'dom_yoy', 'pending_ratio', 'months_supply', 'sale_to_list', 'pct_above_list', 'cut', 'price_up', 'lp', 'lp_yoy', 'ppsf', 'med_sqft', 'inv_pct_houses'], 'activity'],
   ['Markets, mortgages and home equity', ['mtg_rate', 'real_rate', 'rate_spread', 'rate_mix', 'cash_share', 'equity_share', 't10', 'curve_spread', 'fed_funds', 'rstar_gap'], 'percent'],
-  ['Mortgage lending', ['apps', 'origs', 'denial', 'avg_rate', 'loan_amt', 'price_med', 'buyer_income', 'ltv', 'dti', 'dti43', 'conv_pct', 'govt_pct', 'fha_pct', 'va_pct', 'usda_pct', 'second_pct', 'investor_pct', 'si_pct'], 'bank'],
+  ['Mortgage lending', ['apps', 'origs', 'denial', 'avg_rate', 'hmda_real_rate', 'hmda_spread', 'loan_amt', 'price_med', 'buyer_income', 'ltv', 'dti', 'dti43', 'conv_pct', 'govt_pct', 'fha_pct', 'va_pct', 'usda_pct', 'second_pct', 'investor_pct', 'si_pct'], 'bank'],
   ['Jobs and income', ['income', 'income_growth', 'income_today', 'income_real', 'rpp_all', 'rpp_housing', 'unemployment', 'jobs', 'job_growth', 'avg_pay', 'pay_growth', 'poverty', 'college', 'remote', 'commute'], 'briefcase'],
   ['Population and migration', ['pop', 'pop_growth', 'pop_growth_5y', 'density', 'mig_net', 'mig_net_pct', 'mig_in', 'mig_out', 'mig_in_income', 'mig_out_income', 'dom_mig', 'dom_mig_pct', 'intl_mig', 'intl_mig_pct', 'births', 'births_pct', 'deaths', 'deaths_pct', 'birth_death', 'natural', 'natural_pct'], 'people'],
   ['Neighborhood: schools, climate and risk', ['school_score', 'walk', 'noise_db', 'noise_loud', 'aqi_median', 'aqi_bad_days', 'temp', 'risk', 'flood_risk', 'flood_zone_pct', 'flood_ins_pct', 'flood_claims', 'flood_claims_rate', 'flood_paid', 'fire_risk', 'hurricane_risk', 'tornado_risk', 'heat_risk', 'quake_risk'], 'leaf'],
@@ -961,6 +998,7 @@ const hasData = k => !HAS.size || HAS.has(k);
 // panel's data point menus only show these, so every choice colours the map you are looking at.
 const LEVEL_HAS = {};
 function levelHas(k, level = ui.level) {
+  if (isLocked(k)) return (PREM.levels[level] || []).includes(k); // locked: listed (with a 🔒) where Premium has it
   if (!HAS.size) return true;
   if (!HAS.has(k)) return false;
   if (k === 'afford') return true; // your budget: every level
@@ -978,8 +1016,9 @@ function levelHas(k, level = ui.level) {
 }
 // Moving to a level that lacks the chosen data point: switch to one it has (home value growth if possible).
 function fitMetricToLevel() {
-  if (levelHas(ui.metric)) return;
-  ui.metric = ['hv_yoy', 'hv', 'rent', 'income'].find(k => levelHas(k)) || GROUPS.flatMap(g => g[1]).find(k => levelHas(k)) || ui.metric;
+  if (levelHas(ui.metric) && !isLocked(ui.metric)) return;
+  const ok = k => levelHas(k) && !isLocked(k);
+  ui.metric = ['hv_yoy', 'hv', 'rent', 'income'].find(ok) || GROUPS.flatMap(g => g[1]).find(ok) || ui.metric;
 }
 // ---------- Saved data points: starred in the menu, listed at the top of it and of the data point picker (this device only) ----------
 let savedDp = (() => { try { const s = JSON.parse(localStorage.getItem('oha-saved-dp') || '[]'); return Array.isArray(s) ? s.filter(k => typeof k === 'string') : []; } catch (e) { return []; } })();
@@ -995,7 +1034,7 @@ function renderGroups() {
   const sv = savedDp.filter(k => M[k]), svHere = sv.filter(k => levelHas(k)), svAway = sv.length - svHere.length;
   const levelWord = { us: 'the US level', state: 'states', metro: 'metro areas', county: 'counties', zip: 'ZIP codes' }[ui.level] || 'this level';
   const start = q || !sv.length ? '' : `<div class="group open sdp"><div class="sdp-h">★ Your saved data points</div><ul>${svHere.map(k =>
-      `<li><label class="metric ${ui.metric === k ? 'on' : ''}"><input type="radio" name="metric-saved" value="${k}" ${ui.metric === k ? 'checked' : ''}><span>${esc(M[k].l)}</span>${dpStar(k)}<button class="info" type="button" data-info="${k}" aria-label="About ${esc(M[k].l)}">i</button></label></li>`).join('')}</ul>${svAway ? `<p class="sdp-n">${svAway} more saved ${svAway > 1 ? 'aren’t' : 'isn’t'} available for ${levelWord}.</p>` : ''}</div>`;
+      `<li><label class="metric ${ui.metric === k ? 'on' : ''}"><input type="radio" name="metric-saved" value="${k}" ${ui.metric === k ? 'checked' : ''}><span>${esc(M[k].l)}${lockMark(k)}</span>${dpStar(k)}<button class="info" type="button" data-info="${k}" aria-label="About ${esc(M[k].l)}">i</button></label></li>`).join('')}</ul>${svAway ? `<p class="sdp-n">${svAway} more saved ${svAway > 1 ? 'aren’t' : 'isn’t'} available for ${levelWord}.</p>` : ''}</div>`;
   // Each section has its own radio group, so a data point listed in two sections (e.g. Typical rent under
   // For investors and in Start here) shows as selected everywhere.
   document.getElementById('groups').innerHTML = start + (GROUPS.map(([name, keys, ic], gi) => {
@@ -1006,14 +1045,14 @@ function renderGroups() {
     const open = q || ui.open.has(name);
     const here = list.includes(ui.metric) ? ' <i class="dot" aria-label="selected here"></i>' : '';
     return `<div class="group ${open ? 'open' : ''}"><button type="button" data-group="${esc(name)}"><span>${icon(ic)}${esc(name)}${here}</span></button><ul>${list.map(k =>
-      `<li><label class="metric ${ui.metric === k ? 'on' : ''}"><input type="radio" name="metric-${gi}" value="${k}" ${ui.metric === k ? 'checked' : ''}><span>${esc(M[k].l)}</span>${dpStar(k)}<button class="info" type="button" data-info="${k}" aria-label="About ${esc(M[k].l)}">i</button></label></li>`).join('')}</ul></div>`;
+      `<li><label class="metric ${ui.metric === k ? 'on' : ''}"><input type="radio" name="metric-${gi}" value="${k}" ${ui.metric === k ? 'checked' : ''}><span>${esc(M[k].l)}${lockMark(k)}</span>${dpStar(k)}<button class="info" type="button" data-info="${k}" aria-label="About ${esc(M[k].l)}">i</button></label></li>`).join('')}</ul></div>`;
   }).join('') || '<p class="note" style="padding:8px">No data points match.</p>');
   if (window.svReady) renderSaved(); // the saved places show the selected data point's value
 }
 document.getElementById('groups').addEventListener('click', e => {
   const pick = e.target.closest('[data-pick]');
   if (pick && pick.dataset.pick === 'afford') { openAfford(); return; }
-  if (pick) { ui.metric = pick.dataset.pick; renderGroups(); restyle(); saveUi(); closeSide(); if (openPlace) renderDrawer(); return; }
+  if (pick) { if (!guardMetric(pick.dataset.pick)) return; ui.metric = pick.dataset.pick; renderGroups(); restyle(); saveUi(); closeSide(); if (openPlace) renderDrawer(); return; }
   const star = e.target.closest('[data-star]');
   if (star) { e.preventDefault(); toggleSavedDp(star.dataset.star); renderGroups(); return; }
   const info = e.target.closest('[data-info]');
@@ -1022,7 +1061,7 @@ document.getElementById('groups').addEventListener('click', e => {
   if (g) { const n = g.dataset.group; ui.open.has(n) ? ui.open.delete(n) : ui.open.add(n); renderGroups(); saveUi(); }
 });
 document.getElementById('groups').addEventListener('change', e => {
-  if (e.target.name && e.target.name.startsWith('metric')) { ui.metric = e.target.value; renderGroups(); restyle(); saveUi(); closeSide(); if (openPlace) renderDrawer(); }
+  if (e.target.name && e.target.name.startsWith('metric')) { if (!guardMetric(e.target.value)) return; ui.metric = e.target.value; renderGroups(); restyle(); saveUi(); closeSide(); if (openPlace) renderDrawer(); }
 });
 document.getElementById('dpSearch').addEventListener('input', renderGroups);
 function showInfo(btn) {
@@ -1334,6 +1373,7 @@ async function loadZipState(st) {
   zipLoading[st] = (async () => {
     try {
       const [recs, shapes] = await Promise.all([fetch(`/data/zip/${st}.json`).then(r => r.json()), fetch(`/data/zip/shapes/${st}.json`).then(r => r.json())]);
+      await premiumZipState(st, recs);
       for (const [z, rec] of Object.entries(recs)) { rec.s = st; rec.z = z; rec._id = z; D.zip[z] = rec; if (incomeToday && rec.v.income) rec.v.income_today = Math.round(rec.v.income * incomeToday); Object.assign(rec.v, nationalNow || {}); setRateMix('zip', z, rec); }
       if (HAS.has('afford')) computeAfford(Object.values(recs));
       zipFeats[st] = Object.entries(shapes).map(([z, polys]) => ({ type: 'Feature', id: z, properties: {}, geometry: decodeShape(polys) }));
@@ -1457,8 +1497,80 @@ function prepData() {
   for (const level of ['state', 'metro', 'county']) for (const [id, p] of Object.entries(D[level])) p._id = id;
   if (money(aff.income)) { for (const level of ['state', 'metro', 'county']) computeAfford(Object.values(D[level])); HAS.add('afford'); }
   syncCmp();
-  if (!hasData(ui.metric)) ui.metric = 'hv_yoy';
+  if (!hasData(ui.metric) || isLocked(ui.metric)) ui.metric = 'hv_yoy';
 }
+// ---------- Premium ----------
+// Government data points are Premium. The build lists them in /data/premium_keys.json (with the levels each one has)
+// and moves their numbers to private storage, which only signed-in Premium members can read. Without that list
+// (before Premium is switched on) nothing is locked. Visitors see these data points with a 🔒; members get them loaded
+// into the map like any other. Signing in happens on the Premium page; the session is shared with this page.
+const PREM = { keys: new Set(), levels: {}, on: false, sb: null };
+const SB_CFG_URL = '/premium/config.js', SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const isLocked = k => PREM.keys.has(k) && !PREM.on;
+const lockMark = k => isLocked(k) ? '<span class="lock" title="Premium" aria-label="Premium">🔒</span>' : '';
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+async function premiumCheck() {
+  try {
+    const list = await fetch('/data/premium_keys.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null);
+    if (!list || !Array.isArray(list.keys)) return; // Premium isn't switched on: everything stays as it was
+    PREM.keys = new Set(list.keys); PREM.levels = list.levels || {};
+    // Only visitors who have signed in before load the sign-in library.
+    if (!Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) return;
+    if (!window.OHA_SUPABASE) await loadScript(SB_CFG_URL);
+    const cfg = window.OHA_SUPABASE; if (!cfg || !cfg.url) return;
+    const { createClient } = await import(SB_LIB);
+    PREM.sb = createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+    const { data: { session } } = await PREM.sb.auth.getSession();
+    if (!session) return;
+    const { data, error } = await PREM.sb.rpc('has_premium');
+    PREM.on = !error && data === true;
+  } catch (e) { PREM.on = false; }
+}
+async function premiumGet(path) {
+  const { data, error } = await PREM.sb.storage.from('premium').download('data/' + path);
+  if (error || !data) throw new Error('premium ' + path);
+  return JSON.parse(path.endsWith('.gz') ? await gunzipText(await data.arrayBuffer()) : await data.text());
+}
+// Members: the Premium numbers for every place, added to the free ones before the map is drawn.
+async function premiumLoadPlaces() {
+  if (!PREM.on) return;
+  try {
+    const [us, st, me, co, meta] = await Promise.all(['us', 'state', 'metro', 'county', 'meta'].map(n => premiumGet(n + '.json').catch(() => ({}))));
+    for (const [level, part] of [['us', us], ['state', st], ['metro', me], ['county', co]])
+      for (const [id, v] of Object.entries(part)) if (D[level] && D[level][id]) Object.assign(D[level][id].v, v);
+    Object.assign(D.meta, meta);
+  } catch (e) { /* the free data still works */ }
+}
+const premZip = {}, premHist = {};
+async function premiumZipState(st, recs) {
+  if (!PREM.on) return;
+  premZip[st] ||= premiumGet(`zip/${st}.json`).catch(() => ({}));
+  const part = await premZip[st];
+  for (const [z, v] of Object.entries(part)) if (recs[z]) Object.assign(recs[z].v, v);
+}
+async function premiumHist(level, id, h) {
+  if (!PREM.on) return h;
+  const g = level === 'us' || level === 'state' ? 'all' : id.slice(0, 2);
+  premHist[level + g] ||= premiumGet(`hist/${level}/${g}.json.gz`).catch(() => ({}));
+  const p = (await premHist[level + g])[id];
+  if (!p) return h;
+  for (const [k, s] of Object.entries(p)) {
+    if (k === 'a') h.a = Object.assign(h.a || {}, s);
+    else h[k] = level === 'zip' && k !== 'sch' && k !== 'mig' ? expand(s) : s;
+  }
+  return h;
+}
+// "Unlock with Premium": shown when a visitor picks a locked data point or opens a place's Premium section.
+function showUpsell(k) {
+  const box = document.getElementById('premBox');
+  const what = k && M[k] ? `<b>${esc(M[k].l)}</b> is a Premium data point.` : 'This is Premium data.';
+  box.querySelector('.pb-what').innerHTML = what;
+  box.showModal();
+  if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'premium-upsell' + (k ? '-' + k : ''), title: 'Premium upsell shown', event: true });
+}
+// Picking a data point: locked ones open the upsell instead.
+function guardMetric(k) { if (!isLocked(k)) return true; showUpsell(k); renderGroups(); return false; }
+
 async function init() {
   if (EMBED) return embedInit();
   map = L.map('map', { zoomControl: true, preferCanvas: true, minZoom: 3, maxZoom: 14, zoomSnap: 0.25, worldCopyJump: false }).setView([38.5, -96], 4.4);
@@ -1470,6 +1582,7 @@ async function init() {
   if (innerWidth < 820) map.fitBounds([[24.5, -124.8], [49.4, -66.9]], { paddingTopLeft: [4, 110], paddingBottomRight: [4, 120] });
 
   const get = u => fetch(u, u.startsWith('/data/') ? { cache: 'no-cache' } : {}).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
+  const premReady = premiumCheck(); // (at the same time as the data)
   try {
     [topo, D.meta, D.state, D.metro, D.county] = await Promise.all([
       get('https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/counties-10m.json'), get('/data/meta.json'), get('/data/state.json'), get('/data/metro.json'), get('/data/county.json')]);
@@ -1478,6 +1591,8 @@ async function init() {
     return;
   }
   try { D.us = await get('/data/us.json'); } catch (e) { D.us = {}; } // the whole country (one place)
+  await premReady;
+  await premiumLoadPlaces();
   prepData();
 
   const counties = topojson.feature(topo, topo.objects.counties).features;
@@ -1528,7 +1643,7 @@ async function openFromHash() {
   const [, level, id, metric] = m;
   // chart settings from a shared link (…/metric?range=all&view=monthly&with=hv&axis=right&ref=0)
   readChartOpts();
-  if (metric && M[metric] && hasData(metric) && metric !== ui.metric) setMetric(metric);
+  if (metric && M[metric] && (hasData(metric) || isLocked(metric)) && metric !== ui.metric) setMetric(metric); // (a locked one opens the Premium box)
   if (level === 'us') { if (D.us && D.us.US) { if (ui.level !== 'us') setLevel('us'); openDetail('us', 'US'); } return; }
   if (level === 'zip') {
     await loadZipIndex();
@@ -1543,13 +1658,13 @@ function readChartOpts() {
   const q = new URLSearchParams(decodeURIComponent(location.hash).split('?')[1] || '');
   if (['5', '10', '20', 'all'].includes(q.get('range'))) chartRange = q.get('range');
   if (['yearly', 'monthly'].includes(q.get('view'))) chartMode = q.get('view');
-  if (q.has('with') || q.has('range')) overlayKey = M[q.get('with')] ? q.get('with') : '';
+  if (q.has('with') || q.has('range')) overlayKey = M[q.get('with')] && !isLocked(q.get('with')) ? q.get('with') : '';
   if (['left', 'right'].includes(q.get('axis'))) overlayAxis = q.get('axis');
   if (q.has('range')) showRef = q.get('ref') !== '0';
 }
 // Embeds: only charts built on public (government) data. Zillow and Realtor.com data are for non-commercial use,
 // so charts that use them can be shared as links but not embedded on other websites.
-const embedOk = k => M[k] && !['zillow', 'forecast', 'fair', 'realtor'].includes(M[k].src) && (k === 'hpi_change' || !/zillow|realtor\.com/i.test(sourceParts(k).name));
+const embedOk = k => M[k] && !PREM.keys.has(k) && !['zillow', 'forecast', 'fair', 'realtor'].includes(M[k].src) && (k === 'hpi_change' || !/zillow|realtor\.com/i.test(sourceParts(k).name));
 // The chart-only page other websites put in an iframe: /us/?embed=1#county/48453/hpi_change?range=all
 async function embedInit() {
   const msg = t => { const l = document.getElementById('loading'); l.className = 'emb-msg'; l.innerHTML = t; };
@@ -1558,6 +1673,9 @@ async function embedInit() {
   const open = `<a href="${link}" target="_blank" rel="noopener">Open it on Open Housing Atlas ↗</a>`;
   if (!m || !M[m[3]]) return msg(`This chart link is incomplete. ${open}`);
   const [, level, id, k] = m;
+  // Premium data points can't be shown on other websites (embeds are public).
+  try { const list = await fetch('/data/premium_keys.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null); if (list && Array.isArray(list.keys)) PREM.keys = new Set(list.keys); } catch (e) { }
+  if (PREM.keys.has(k)) return msg(`This chart is now part of Open Housing Atlas Premium. ${open}`);
   if (!embedOk(k)) return msg(`This chart can’t be shown on other websites (its data source allows personal use only). ${open}`);
   const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
   try {
@@ -1770,7 +1888,8 @@ async function loadHist(level, id) {
       histBundles[key] ||= fetchJsonGz(`/data/hist/${level}/b${key.slice(level.length)}.json`).catch(() => ({}));
       h = (await histBundles[key])[id] || {};
     } else h = await fetchJsonGz(`/data/hist/${level}/${id}.json`);
-  } catch (e) { return {}; }
+  } catch (e) { if (!PREM.on) return {}; h = {}; }
+  h = await premiumHist(level, id, h || {});
   return (histCache[key] = h);
 }
 function expand([start, vals]) {
@@ -1974,7 +2093,7 @@ function seriesFor(key, h, p) {
 let chartMode = 'yearly';
 chartRange = '10';
 const fmtV = (k, v) => M[k].d ? signed(v, M[k].f) : fmt(v, M[k].f);
-function setMetric(k) { ui.metric = k; renderGroups(); restyle(); saveUi(); if (openPlace) renderDrawer(); }
+function setMetric(k) { if (!guardMetric(k)) return; ui.metric = k; renderGroups(); restyle(); saveUi(); if (openPlace) renderDrawer(); }
 
 function renderDrawer() {
   const { level, id } = openPlace, p = D[level][id], v = p.v, k = ui.metric, def = M[k];
@@ -1988,7 +2107,12 @@ function renderDrawer() {
   const annual = skeys.length && skeys[0].length === 4;
   const here = x => levelHas(x, level);
   const options = GROUPS.filter(([g, keys]) => keys.some(here)).map(([g, keys]) => `<optgroup label="${esc(g)}">${[...new Set(keys)].filter(here).map(x => `<option value="${x}" ${x === k ? 'selected' : ''}>${esc(M[x].l)}</option>`).join('')}</optgroup>`).join('');
-  const tile = x => `<button type="button" class="kpi ${x === k ? 'on' : ''}" data-metric="${x}"><span>${esc(M[x].l)}</span><b>${fmtV(x, v[x])}</b></button>`;
+  const tile = x => `<button type="button" class="kpi ${x === k ? 'on' : ''}" data-metric="${x}"><span>${esc(M[x].l)}</span><b>${isLocked(x) ? '🔒' : fmtV(x, v[x])}</b></button>`;
+  // Visitors: the Premium data points this place has, listed by name in menu order (numbers stay locked).
+  const lockedHere = PREM.on ? [] : [...new Set(GROUPS.flatMap(g => g[1]))].filter(x => isLocked(x) && M[x] && (PREM.levels[level] || []).includes(x));
+  const premLock = lockedHere.length ? `<h4 class="snap-h prem-h">More with Premium <small>(${lockedHere.length} data points)</small></h4>
+    <div class="prem-lock"><ul>${lockedHere.slice(0, 12).map(x => `<li>🔒 ${esc(M[x].l)}</li>`).join('')}${lockedHere.length > 12 ? `<li>…and ${lockedHere.length - 12} more</li>` : ''}</ul>
+    <button type="button" data-prem>Unlock with Premium</button></div>` : '';
   // Yearly data points (Census, mortgages…) have one value a year, so the Yearly/Monthly switch only shows for monthly data.
   const toggles = `<div class="chart-ctrl">${def.custom === 'rstar' ? '<span class="note" style="margin:0">Quarterly, then monthly</span>' : annual ? '<span class="note" style="margin:0">One value per year</span>' : `<div class="seg-sm">${[['yearly', 'By year'], ['monthly', 'By month']].map(([m, l]) => `<button type="button" class="${chartMode === m ? 'on' : ''}" data-cmode="${m}">${l}</button>`).join('')}</div>`}
     <div class="ctrl-right"><div class="seg-sm">${[['5', '5Y'], ['10', '10Y'], ['20', '20Y'], ['all', 'All']].map(([r, l]) => `<button type="button" class="${chartRange === r ? 'on' : ''}" data-range="${r}">${l}</button>`).join('')}</div>
@@ -2018,7 +2142,8 @@ function renderDrawer() {
     ${plainSummary(level, p)}
     <h4 class="snap-h">At a glance</h4>
     <div class="kpis">${['hv', 'rent', 'school_score', 'dom', 'income', 'growth_score'].map(tile).join('')}</div>
-    ${level === 'zip' ? schoolList() : ''}${level === 'county' ? migList() : ''}`;
+    ${level === 'zip' ? schoolList() : ''}${level === 'county' ? migList() : ''}
+    ${premLock}`;
 }
 // Counties: the places people moved here from, and moved to, in the latest IRS year.
 function migList() {
@@ -2034,7 +2159,7 @@ function migList() {
 }
 // ZIP codes: their public schools, best rated first (rating 1–10 from state tests, ranked within the state).
 function schoolList() {
-  if (hist == null) return '';
+  if (hist == null || isLocked('school_score')) return ''; // (visitors: the schools list is Premium, shown in "More with Premium")
   const list = hist.sch || [];
   if (!list.length) return '<h4 class="snap-h">Schools</h4><p class="note">No public schools are listed with this ZIP code.</p>';
   const yr = (D.meta.years || {}).schools;
@@ -2045,7 +2170,9 @@ function schoolList() {
     list.map(([name, grades, enr, score, charter]) => `<tr><td>${badge(score)}</td><td>${esc(name)}${charter ? ' <small class="tag">charter</small>' : ''}</td><td>${esc(grades)}</td><td>${enr ? nf0.format(enr) : '—'}</td></tr>`).join('')}</tbody></table>
     <p class="note">Public schools only. Rating 1–10 = how the school's share of students proficient in math and reading${yr ? ` (${yr - 1}–${String(yr).slice(2)} state tests)` : ''} ranks against the other schools in the state. U.S. Department of Education data; this map's own rating, not GreatSchools'.</p>`;
 }
+document.getElementById('premBox').addEventListener('click', e => { if (e.target.id === 'premBox') e.target.close(); }); // click outside the box closes it
 document.getElementById('dBody').addEventListener('click', e => {
+  if (e.target.closest('[data-prem]')) { showUpsell(); return; }
   const m = e.target.closest('[data-metric]'); if (m) { setMetric(m.dataset.metric); return; }
   const g = e.target.closest('[data-goto]'); if (g) { openDetail('county', g.dataset.goto); return; }
   const c = e.target.closest('[data-cmode]'); if (c) { chartMode = c.dataset.cmode; renderDrawer(); return; }
@@ -2161,7 +2288,7 @@ function openPicker(btn, mode) {
     const o = e.target.closest('[data-pick-k]'); if (!o) return;
     const key = o.dataset.pickK, m = dpMode;
     closePicker();
-    if (m === 'main') setMetric(key); else if (m === 'cmp') { cmpMetric = key; renderCompare(); } else { overlayKey = key; renderDrawer(); }
+    if (m === 'main') setMetric(key); else if (isLocked(key)) showUpsell(key); else if (m === 'cmp') { cmpMetric = key; renderCompare(); } else { overlayKey = key; renderDrawer(); }
   });
   if (innerWidth > 820) q.focus();
 }
@@ -2181,7 +2308,7 @@ const INTENT = {
   cut: 'cuts price reductions discount dropping', market_heat: 'hot cold competitive demand market', newl: 'new listings supply', sales: 'sales demand buyers',
   mtg_rate: 'interest rate rates mortgage borrowing loan', real_rate: 'inflation adjusted real mortgage rate', t10: 'bond bonds treasury yield yields',
   fed_funds: 'fed federal reserve policy interest rate', rstar_gap: 'neutral rate star fed policy tight loose easy', curve_spread: 'yield curve recession inversion',
-  rate_spread: 'spread mortgage treasury', rate_mix: 'locked rates lock in', equity_share: 'equity homeowners wealth debt owe', cash_share: 'cash all-cash buyers financed financing mortgage paid',
+  rate_spread: 'spread mortgage treasury', hmda_real_rate: 'real interest rate inflation local hmda', hmda_spread: 'spread mortgage treasury local hmda',rate_mix: 'locked rates lock in', equity_share: 'equity homeowners wealth debt owe', cash_share: 'cash all-cash buyers financed financing mortgage paid',
   income: 'income salary salaries wages earnings rich money', income_today: 'income inflation adjusted real', unemployment: 'jobs jobless unemployment work',
   jobs: 'employment jobs labor work', job_growth: 'jobs growth economy hiring', avg_pay: 'pay wages salary', rpp_all: 'cost living expensive cheap prices',
   pop: 'population people size big', pop_growth: 'growth growing shrinking population', growth_score: 'growth outlook future booming',
@@ -2251,7 +2378,7 @@ function dpScore(k, q, group) {
   // most of the meaningful words must match somewhere (so "rent burden" finds rent as % of income, not every rent)
   return hit >= Math.ceil(words.length * 0.6) ? score + hit * 5 : 0;
 }
-const dpOpt = (x, cur, note) => `<button type="button" class="dp-o ${x === cur ? 'on' : ''}" data-pick-k="${x}" role="option">${esc(M[x].l)}${note ? `<small class="dp-n">${esc(note)}</small>` : ''}</button>`;
+const dpOpt = (x, cur, note) => `<button type="button" class="dp-o ${x === cur ? 'on' : ''}" data-pick-k="${x}" role="option">${esc(M[x].l)}${lockMark(x)}${note ? `<small class="dp-n">${esc(note)}</small>` : ''}</button>`;
 function fillPicker(q) {
   const cmp = dpMode === 'cmp';
   const cur = cmp ? cmpMetric : ui.metric, lvl = openPlace ? openPlace.level : ui.level, sel = dpMode === 'main' || cmp ? cur : overlayKey;
@@ -2371,6 +2498,7 @@ const EXTRA_SRC = {
   buy_vs_rent: 'Freddie Mac (mortgage rates)', hv_income: 'U.S. Census Bureau (income)', rent_pct_income: 'U.S. Census Bureau (income)',
   prop_tax: 'Zillow Research (home values)',
   mtg_long: 'Freddie Mac (mortgage rates)', mtg_real: 'Freddie Mac (mortgage rates); U.S. Bureau of Labor Statistics (CPI)',
+  hmda_real_rate: 'U.S. Bureau of Labor Statistics (CPI)', hmda_spread: 'Federal Reserve (10-year Treasury)',
   hv_real: 'U.S. Bureau of Labor Statistics (CPI)', real_rate: 'U.S. Bureau of Labor Statistics (CPI)', income_today: 'U.S. Bureau of Labor Statistics (CPI)', inv_pct_houses: 'U.S. Census Bureau (housing units)',
 };
 function sourceParts(k, keys) {
@@ -3079,7 +3207,7 @@ async function cmpPlace([level, id]) {
 }
 async function renderCompare() {
   const body = document.getElementById('cmpBody');
-  if (!M[cmpMetric] || M[cmpMetric].national) cmpMetric = 'hv';
+  if (!M[cmpMetric] || M[cmpMetric].national || isLocked(cmpMetric)) cmpMetric = 'hv';
   document.getElementById('cmpPickL').textContent = M[cmpMetric].l;
   if (!cmpList.length) { body.innerHTML = '<p class="note" style="padding:16px">Type a ZIP code, city, county, metro or state in the box above, or open any place on the map and click “+ Compare” (up to 4 places).</p>'; return; }
   body.innerHTML = '<p class="note" style="padding:16px">Loading…</p>';
@@ -3123,7 +3251,7 @@ async function renderCompare() {
   body.innerHTML = `<div class="cmp-legend">${places.map((x, i) => `<span class="cmp-chip" style="--c:${CMP_COLORS[i]}"><i></i>${esc(placeName(x.level, x.p))}<button type="button" data-cmp-rm="${i}" aria-label="Remove">✕</button></span>`).join('')}</div>
     <div class="cmp-wrap">${chart}<div class="cmp-tip"></div></div>
     <table class="cmp-table"><thead><tr><th></th>${places.map((x, i) => `<th style="color:${CMP_COLORS[i]}">${esc(placeName(x.level, x.p))}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map(r => `<tr><td>${esc(M[r].l)}</td>${places.map(x => `<td>${fmtV(r, x.p.v[r])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    <tbody>${rows.map(r => `<tr><td>${esc(M[r].l)}${lockMark(r)}</td>${places.map(x => `<td>${isLocked(r) ? '🔒' : fmtV(r, x.p.v[r])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   // Hover: a dashed line at the nearest year and a box with every place's value that year.
   const svg = body.querySelector('.cmp-chart');
   if (!svg || !hover) return;
@@ -3199,13 +3327,22 @@ const rankView = document.getElementById('rankView');
 document.getElementById('affordBtn').addEventListener('click', () => openAfford());
 document.getElementById('rankBtn').addEventListener('click', () => { const on = !rankView.classList.contains('show'); rankView.classList.toggle('show', on); document.getElementById('rankBtn').classList.toggle('on', on); if (on) renderRanks(); });
 document.getElementById('rankClose').addEventListener('click', () => { rankView.classList.remove('show'); document.getElementById('rankBtn').classList.remove('on'); });
-document.getElementById('rankPick').addEventListener('change', e => { rankKey = e.target.value; renderRanks(); });
+document.getElementById('rankPick').addEventListener('change', e => {
+  if (e.target.value.startsWith('lock:')) { showUpsell(e.target.value.slice(5)); e.target.value = rankKey; return; }
+  rankKey = e.target.value; renderRanks();
+});
 async function renderRanks() {
   const level = ui.level === 'us' ? 'state' : ui.level, isZip = level === 'zip'; // (on US, rank the states)
-  if (isZip && !zipRanks) zipRanks = await fetch('/data/zip/rankings.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
-  const lists = RANKS.filter(([key, , m]) => hasData(m) && (!isZip || (zipRanks || {})[key]));
+  if (isZip && !zipRanks) {
+    zipRanks = await fetch('/data/zip/rankings.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    if (PREM.on) Object.assign(zipRanks, await premiumGet('zip/rankings.json').catch(() => ({})));
+  }
+  const lists = RANKS.filter(([key, , m]) => hasData(m) && !isLocked(m) && (!isZip || (zipRanks || {})[key]));
+  // Visitors: Premium lists are shown with a 🔒 and open the "Unlock with Premium" box.
+  const locked = RANKS.filter(([, , m]) => isLocked(m) && (PREM.levels[level] || []).includes(m));
   if (!lists.some(r => r[0] === rankKey)) rankKey = lists[0][0];
-  document.getElementById('rankPick').innerHTML = lists.map(([key, label]) => `<option value="${key}" ${key === rankKey ? 'selected' : ''}>${esc(label)}</option>`).join('');
+  document.getElementById('rankPick').innerHTML = lists.map(([key, label]) => `<option value="${key}" ${key === rankKey ? 'selected' : ''}>${esc(label)}</option>`).join('')
+    + locked.map(([key, label, m]) => `<option value="lock:${m}">🔒 ${esc(label)} (Premium)</option>`).join('');
   const [key, label, m, dir, ok] = lists.find(r => r[0] === rankKey);
   let rows;
   if (isZip) rows = (zipRanks[key] || []).slice(0, 25).map(([z, city, st, val]) => ({ id: z, st, name: `${z} · ${city ? city + ', ' : ''}${st}`, val, hv: null }));

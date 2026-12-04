@@ -3030,6 +3030,24 @@ def main():
     for lvl in ("us", "state", "metro", "county"):
         for a in A[lvl].values():
             outlook_series(a)
+    # Local real mortgage rate and rate spread (Premium): each place's average rate on the home-purchase loans made that
+    # year (HMDA) minus that year's inflation (BLS CPI, yearly average vs the year before), and minus that year's
+    # average 10-year Treasury yield (Federal Reserve). Only finished years are used, with at least 10 months of data
+    # (BLS published no CPI for October 2025, during the government shutdown).
+    def full_years(monthly):
+        g = _group_years(monthly or {})
+        return {y: sum(vs) / len(vs) for y, vs in g.items() if len(vs) >= 10 and int(y) < THIS_YEAR}
+    cpi_avg, t10_avg = full_years(cpi_index), full_years(t10.get("monthly"))
+    infl = {y: (v / cpi_avg[str(int(y) - 1)] - 1) * 100 for y, v in cpi_avg.items() if cpi_avg.get(str(int(y) - 1))}
+    for lvl in ("us", "state", "metro", "county"):
+        for a in A[lvl].values():
+            ar = a.get("avg_rate") or {}
+            rr = {y: round(r - infl[y], 2) for y, r in ar.items() if r is not None and y in infl}
+            sp = {y: round(r - t10_avg[y], 2) for y, r in ar.items() if r is not None and y in t10_avg}
+            if rr:
+                a["hmda_real_rate"] = rr
+            if sp:
+                a["hmda_spread"] = sp
 
     def yearly_tax(a, z):
         """Property tax on the typical home: that year's tax rate x the home value that December."""
@@ -3417,6 +3435,7 @@ h1{font:600 32px/1.2 "Roboto Slab",Georgia,serif;margin:6px 0 4px;color:#172b6b}
 .legend{font-size:12.5px;color:#6b6457}table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e7e2d8;border-radius:12px;overflow:hidden}
 td{padding:8px 14px;border-bottom:1px solid #efeae0;font-size:15px}td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 .links{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px}.faq dt{font-weight:600;margin-top:12px}.faq dd{margin:4px 0 0}
+tr.lk td:last-child a{font-weight:600;font-size:14px;text-decoration:none;color:#1e40af;white-space:nowrap}
 footer{max-width:960px;margin:30px auto 0;padding:18px 20px 40px;font-size:13px;color:#6b6457;border-top:1px solid #e7e2d8}
 @media(max-width:600px){h1{font-size:26px}}
 .acts{display:flex;gap:8px;align-items:center}.btn.ghost{background:#fff;color:#1e40af;border:1px solid #9db4ef;cursor:pointer;font:600 14px Inter,'Segoe UI',system-ui,sans-serif}
@@ -3434,6 +3453,12 @@ def write_pages(places, hist, meta, metro_names, metro_counties, county_to_cbsa)
     from html import escape as esc
     import shutil
     root = os.path.dirname(OUT)
+    # Premium (switched on in the workflow once the Supabase secret exists): government numbers are Premium, so these
+    # pages show their rows as "🔒 Premium" and leave them out of the summary. Same list as premium_split.py.
+    locked = set()
+    if os.environ.get("PREMIUM_ON") == "1":
+        import premium_split
+        locked = premium_split.premium_keys()
     for d in ("state", "metro", "county", "markets"):
         shutil.rmtree(os.path.join(root, d), ignore_errors=True)
     zm = meta["months"].get("zillow") or ""
@@ -3482,7 +3507,8 @@ def write_pages(places, hist, meta, metro_names, metro_counties, county_to_cbsa)
         for pid, p in places[lvl].items():
             if "_url" not in p:
                 continue
-            v, name = p["v"], title(lvl, pid)
+            full, name = p["v"], title(lvl, pid)
+            v = {k: x for k, x in full.items() if k not in locked}  # what this page may print
             b = hist[lvl].get(pid, {})
             a = b.get("a") or {}
             # chart: FHFA history since 1975 (scaled to Zillow), else Zillow yearly averages; fair value from income
@@ -3576,7 +3602,9 @@ def write_pages(places, hist, meta, metro_names, metro_counties, county_to_cbsa)
             kpis = "".join(tiles)
             tables = ""
             for title_s, rows in PAGE_SECTIONS:
-                trs = [f"<tr><td>{lab}</td><td>{_fmt(v[k], kind)}</td></tr>" for k, lab, kind in rows if v.get(k) is not None]
+                trs = [f"<tr><td>{lab}</td><td>{_fmt(v[k], kind)}</td></tr>" if k not in locked else
+                       f'<tr class="lk"><td>{lab}</td><td><a href="/premium/" title="Part of Open Housing Atlas Premium">🔒 Premium</a></td></tr>'
+                       for k, lab, kind in rows if full.get(k) is not None]
                 if trs:
                     more = (f'<details class="more"><summary>Show {len(trs) - 3} more</summary><table>{"".join(trs[3:])}</table></details>'
                             if len(trs) > 3 else "")
