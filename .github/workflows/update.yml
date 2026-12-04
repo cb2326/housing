@@ -43,7 +43,23 @@ jobs:
           # Optional: a free HUD User API token (https://www.huduser.gov/hudapi/public/register), saved the same way,
           # name HUD_API_TOKEN. Adds HUD Fair Market Rents.
           HUD_API_TOKEN: ${{ secrets.HUD_API_TOKEN }}
+          # "1" once Premium is switched on (the SUPABASE_SERVICE_KEY secret exists): the market pages then show
+          # government numbers as "Premium" lines. The key itself is not passed to this step.
+          PREMIUM_ON: ${{ secrets.SUPABASE_SERVICE_KEY != '' && '1' || '' }}
         run: python build_data.py
+
+      # Premium: government data points move out of the public files into the private Supabase storage, which only
+      # Premium members can read. Switched on by adding the repository secret SUPABASE_SERVICE_KEY (and SUPABASE_URL).
+      # Until then this step does nothing and the site stays as it is. If the upload fails, the job stops here, so
+      # the site is never published without its Premium data.
+      - name: Premium data
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_SERVICE_KEY" ]; then echo "Premium not switched on yet (no SUPABASE_SERVICE_KEY secret)."; exit 0; fi
+          python premium_split.py
+          python premium_upload.py
 
       # The Armenia map (openhousingatlas.com/armenia/). Kept apart on purpose: if this step fails, the US map
       # still publishes, and the Armenia page shows its last good data (saved in armenia/cache/).
