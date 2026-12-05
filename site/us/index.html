@@ -192,6 +192,9 @@
   .ios-steps svg { width: 17px; height: 17px; vertical-align: -3px; color: #1e40af; }
   .pill-btn.afford-pill { background: #e76f51; color: #fff; border-color: #e76f51; }
   .pill-btn.afford-pill:hover { background: #d35d40; }
+  .pill-btn.prem-pill { background: #f3e8ff; color: #6d28d9; border-color: #c4b5fd; text-decoration: none; font-size: inherit; }
+  .pill-btn.prem-pill:hover { background: #ede9fe; }
+  html.embed .prem-pill { display: none !important; }
   .ref-chk { display: inline-flex; align-items: center; gap: 7px; margin: 0 0 6px; font-size: 12.5px; color: var(--text); cursor: pointer; user-select: none; }
   .ref-chk input { accent-color: #1e40af; width: 15px; height: 15px; margin: 0; }
   .ref-sw { display: inline-block; width: 16px; border-top: 2.4px dashed #8a94a3; }
@@ -647,6 +650,7 @@
       <button class="pill-btn" id="rankBtn" type="button" title="Ready-made top 25 lists"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21V11M16 21V7M12 21V3M4 21h16"/></svg><span class="btxt">Rankings</span></button>
       <button class="pill-btn" id="timeBtn" type="button" title="Replay home values on the map since 2000"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="btxt">Over time</span></button>
       <button class="pill-btn cmp-pill" id="cmpBtn" type="button" title="Compare up to 4 places side by side"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18V9M10 18V5M16 18v-7M3 21h18"/></svg><span class="btxt" id="cmpBtnTxt">Compare</span></button>
+      <a class="pill-btn prem-pill" id="premPill" href="/premium/" title="Top markets, outlook scores, printable reports and a watchlist" data-goal="premium-pill">★ Premium</a>
     </div>
     <div class="legend" id="legend"></div>
     <div class="zip-hint" id="zipHint"><b>Pick a county to see its ZIP codes</b><span>Click any county on the map, or search a county or ZIP code above.</span></div>

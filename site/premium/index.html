@@ -23,6 +23,8 @@ if (!/^https?:$/.test(location.protocol)) {
   header.top .in { max-width: 1180px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .logo { display: flex; align-items: center; gap: 10px; font: 700 19px var(--slab); color: #172b6b; text-decoration: none; }
   .logo svg { width: 32px; height: 32px; }
+  .maplink { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #c7d2fe; background: #fff; color: var(--accent); border-radius: 999px; padding: 6px 14px; font: 600 13px var(--sans); text-decoration: none; }
+  .maplink:hover { background: #eef2ff; }
   .prem-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; background: var(--gold-soft); color: var(--gold); border: 1px solid #c4b5fd; border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 12.5px; }
   .acct { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
   .acct button { border: 1px solid #c7d2fe; background: #fff; color: var(--accent); border-radius: 999px; padding: 6px 14px; font: 600 13px var(--sans); cursor: pointer; }
@@ -302,6 +304,7 @@ if (!/^https?:$/.test(location.protocol)) {
 <body>
 <header class="top"><div class="in">
   <a class="logo" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#1e40af"/><path d="M14 20l11-5 14 5 11-5v29l-11 5-14-5-11 5z" fill="none" stroke="#e8eefc" stroke-width="3.5" stroke-linejoin="round"/><path d="M25 15v29M39 20v29" stroke="#9db4ef" stroke-width="3.5"/></svg>Open Housing Atlas</a>
+  <a class="maplink" href="/us/">🗺️ Open the map</a>
   <span class="prem-badge">★ Premium</span>
   <div class="acct" id="acct" aria-live="polite"></div>
 </div>
