@@ -176,7 +176,7 @@ function askZip(note) {
   for (const [title, rows] of SECTIONS) {
     // Premium rows show for the data points ZIP codes have (their numbers are no longer in the public files)
     const trs = rows.filter(([k]) => full[k] != null || (locked.has(k) && zipPrem.has(k) && !FROM_COUNTY.has(k))).map(([k, lab, kind]) => locked.has(k)
-      ? `<tr class="lk"><td>${lab}</td><td><a href="/premium/" title="Part of Open Housing Atlas Premium">🔒 Premium</a></td></tr>`
+      ? `<tr class="lk" data-k="${k}" data-f="${kind}"><td>${lab}</td><td><a href="/premium/" title="Part of Open Housing Atlas Premium">🔒 Premium</a></td></tr>`
       : `<tr><td>${lab}</td><td>${fmt(v[k], kind)}</td></tr>`);
     if (trs.length) tables += `<section class="sec"><h2>${title}</h2><table>${trs.join('')}</table></section>`;
   }
@@ -193,11 +193,13 @@ function askZip(note) {
 <div class="kpis">${tiles.join('')}</div>
 ${lines.length ? `<div class="lede"><p style="margin:0">${esc(lines.join(' '))}</p></div>` : ''}
 ${chart ? `<h2>Home value over time</h2><div class="chart">${chart}<div class="legend">Typical home value${pts.length ? ' since ' + pts[0][0] : ''}. Sources: ${a.hv_long ? 'FHFA (scaled to Zillow), Zillow' : 'Zillow'}.</div></div>` : ''}
-<div class="secs">${tables}</div>
+<div class="secs" data-prem-lvl="zip" data-prem-id="${z}" data-prem-st="${esc(st)}">${tables}</div>
 ${faq.length ? `<h2 class="faq-h">Questions people ask</h2><dl class="faq">${faq.map(([q, x]) => `<dt>${esc(q)}</dt><dd>${esc(x)}</dd>`).join('')}</dl>` : ''}
 ${(pages.county || {})[cty] ? `<h2>More about this area</h2><div class="links"><a href="${pages.county[cty]}">${esc(ctyName || 'County')} report</a></div>` : ''}
 ${links}
 <p style="margin-top:26px"><a class="btn" href="/us/#zip/${z}">See every chart for ${esc(name)} on the map</a></p>`;
+  // Premium members: fill in the 🔒 rows (see /premium/unlock.js)
+  if (locked.size) { const s = document.createElement('script'); s.src = '/premium/unlock.js'; document.head.appendChild(s); }
   const dl = document.getElementById('dlPdf');
   dl.hidden = false;
   dl.onclick = () => { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'report-pdf-zip', title: 'ZIP report downloaded', event: true }); setTimeout(() => window.print(), 50); };

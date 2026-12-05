@@ -29,6 +29,8 @@ if (!/^https?:$/.test(location.protocol)) {
   .acct { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
   .acct button { border: 1px solid #c7d2fe; background: #fff; color: var(--accent); border-radius: 999px; padding: 6px 14px; font: 600 13px var(--sans); cursor: pointer; }
   .acct button.solid { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .acct .nm-edit { font-size: 12.5px; font-weight: 600; color: var(--accent); text-decoration: none; white-space: nowrap; }
+  .acct .nm-edit:hover { text-decoration: underline; }
   .acct .who { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .acct .st { border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 12px; background: var(--panel-2); color: var(--muted); }
   .acct .st.on { background: #dcfce7; color: #166534; }
@@ -788,7 +790,7 @@ async function renderReport(c) {
       ${k('Unemployment', v.unemployment, 'pct', 'unemployment')}${(() => { const r = [0, 1, 2, 3, 4].map(b => v[`fmr_${b}br`]).filter(x => x); return r.length ? `<div><span>HUD rents, studio to 4 beds <span class="yr">${HUDY}</span></span><b style="font-size:17px">$${nf.format(Math.min(...r))}–$${nf.format(Math.max(...r))}</b>${v.fmr_2br ? `<span class="cmp">2 beds: $${nf.format(v.fmr_2br)}</span>` : ''}</div>` : k('HUD rents', null, 'usd'); })()}${k('School rating (1–10)', v.school_score, 'n1', 'school_score', 'better', 'worse')}${v.tax_buy ? `<div><span>Property tax rate</span><b>${fmt(taxRate(v), 'pct2')}</b><span class="cmp">new buyers' rate (Prop 13)</span></div>` : v.tax_cap ? `<div><span>Property tax rate</span><b>${fmt(v.prop_tax_rate, 'pct2')}</b><span class="cmp hi">new buyers often pay more</span></div>` : k('Property tax rate', v.prop_tax_rate, 'pct2', 'prop_tax_rate')}</div>`;
 
   const hdr = `<div class="ph"><span class="logo"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#1e40af"/><path d="M14 20l11-5 14 5 11-5v29l-11 5-14-5-11 5z" fill="none" stroke="#e8eefc" stroke-width="3.5" stroke-linejoin="round"/><path d="M25 15v29M39 20v29" stroke="#9db4ef" stroke-width="3.5"/></svg>Open Housing Atlas</span>
-      <div class="who">Prepared by <span contenteditable="true" spellcheck="false">Your name</span><br><span contenteditable="true" spellcheck="false">Your company · phone</span></div></div>`;
+      <div class="who">Prepared by <span contenteditable="true" spellcheck="false">${esc((window.OHA && window.OHA.name) || 'Your name')}</span><br><span contenteditable="true" spellcheck="false">Your company · phone</span></div></div>`;
   const foot = n => `<div class="foot"><span>Sources: CFPB mortgage data (HMDA, 2025), U.S. Census Bureau (population, American Community Survey), U.S. Bureau of Labor Statistics, HUD Fair Market Rents, FHFA, IRS migration, U.S. Department of Education. For information only: not financial, investment or real-estate advice. Estimates and scores are based on past data and can be wrong. Terms: openhousingatlas.com/terms</span><span>openhousingatlas.com · page ${n} of 2</span></div>`;
   const top = `${hdr}
     <h2>${esc(c.label)}</h2><p class="sub">${isBuy ? 'Home buyer’s report' : 'Investor’s report'} · ${today}${c.zip ? ` · in ${esc(c.county.label)}` : ''}</p>
@@ -1118,10 +1120,24 @@ if (!cfg.url || !cfg.key || /PASTE/i.test(cfg.key)) {
       const m = rows && rows[0];
       window.OHA.member = m || null;
       window.OHA.paid = !!(m && ['active', 'trialing', 'past_due'].includes(m.status) && m.current_period_end && new Date(m.current_period_end) > new Date());
-      acct.innerHTML = `<span class="who" title="${escA(user.email)}">${escA(user.email)}</span>`
+      // their name (optional, saved on their account) is shown instead of the email; the email stays in the tooltip
+      const nm = ((user.user_metadata || {}).name || '').trim();
+      window.OHA.name = nm;
+      acct.innerHTML = `<span class="who" title="${escA(user.email)}">${escA(nm || user.email)}</span>`
+        + `<a href="#" class="nm-edit" id="acctName" title="${nm ? 'Change the name shown here' : 'Show your name instead of your email'}">${nm ? '✎' : 'Add your name'}</a>`
         + `<span class="st${premium ? ' on' : ''}">${premium ? '★ Premium active' : 'Free account'}</span>`
         + '<button type="button" id="acctOut">Sign out</button>';
       document.getElementById('acctOut').onclick = async () => { await sb.auth.signOut(); };
+      document.getElementById('acctName').onclick = async e => {
+        e.preventDefault();
+        const v = prompt('Your name (shown at the top of the page and on your printable reports):', nm);
+        if (v === null) return;
+        const name = v.replace(/[<>]/g, '').trim().slice(0, 60);
+        const { error } = await sb.auth.updateUser({ data: { name } });
+        if (error) { alert('Sorry, your name could not be saved. Please try again.'); return; }
+        const { data: { session } } = await sb.auth.getSession();
+        await render(session);
+      };
     }
     renderPlan();
     document.dispatchEvent(new CustomEvent('oha-account', { detail: window.OHA }));
@@ -1158,18 +1174,21 @@ if (!cfg.url || !cfg.key || /PASTE/i.test(cfg.key)) {
   };
   const fmtDate = d => new Date(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 
+  // a code from a campaign link; without one, Stripe's payment page has its own "Add promotion code" box
+  const promoRow = code => code ? `<div class="pb-promo">🎉 Code ${escA(code)} will be applied at checkout if it's valid.</div>` : '';
+
   function renderPlan(err) {
     const O = window.OHA, m = O.member, code = promo();
     let cls = '', html = '';
     const buy = (note) => `<div class="pb-t"><b>★ Get Premium</b><br>Outlook scores, top markets, printable reports and a watchlist for every US place.${note ? ' ' + note : ''}</div>`
       + `<div class="pb-b"><button type="button" data-buy="monthly">$12 / month</button><button type="button" data-buy="yearly" class="alt">$99 / year · save 31%</button></div>`
-      + (code ? `<div class="pb-promo">🎉 Code ${escA(code)} will be applied at checkout if it's valid.</div>` : '');
+      + promoRow(code);
     if (checkoutNote === 'success' && !O.paid) {
       cls = 'ok'; html = '<div class="pb-t"><b>Thank you! Your payment went through.</b><br>Switching on Premium… this takes a few seconds.</div>';
     } else if (!O.user) {
       html = `<div class="pb-t"><b>★ Get Premium: $12 / month or $99 / year</b><br>Create your account with just your email (no password), then choose a plan. Cancel any time, online.</div>`
         + `<div class="pb-b"><button type="button" data-signin>Sign up for Premium</button><span class="pb-have">Already a member? <a href="#" data-signin>Sign in</a></span></div>`
-        + (code ? `<div class="pb-promo">🎉 Code ${escA(code)} will be applied at checkout if it's valid.</div>` : '');
+        + promoRow(code);
     } else if (O.paid) {
       cls = 'ok';
       const plan = m.plan === 'yearly' ? 'Yearly plan' : 'Monthly plan';

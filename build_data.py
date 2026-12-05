@@ -3275,7 +3275,9 @@ PAGE_SECTIONS = [
                                   ("mtg_pmt", "Monthly mortgage payment (20% down)", "usd"), ("salary_needed", "Income needed to afford it", "usd"),
                                   ("prop_tax_rate", "Property tax rate", "pct2")]),
     ("Rent and investing", [("rent", "Typical rent", "usd"), ("rent_sfr", "Typical rent for houses", "usd"), ("price_rent", "Price-to-rent ratio", "x"),
-                            ("fmr_2br", "HUD Fair Market Rent, 2 bedrooms", "usd"), ("gross_yield", "Gross rental yield", "pct2"), ("cap_rate", "Cap rate (estimate)", "pct2")]),
+                            ("fmr_0br", "HUD Fair Market Rent, studio", "usd"), ("fmr_1br", "HUD Fair Market Rent, 1 bedroom", "usd"),
+                            ("fmr_2br", "HUD Fair Market Rent, 2 bedrooms", "usd"), ("fmr_3br", "HUD Fair Market Rent, 3 bedrooms", "usd"),
+                            ("fmr_4br", "HUD Fair Market Rent, 4 bedrooms", "usd"), ("gross_yield", "Gross rental yield", "pct2"), ("cap_rate", "Cap rate (estimate)", "pct2")]),
     ("Market activity", [("inv_yoy", "Listings vs a year ago", "spct"), ("dom", "Days on market", "num"), ("cut", "Listings with a price cut", "pct"),
                          ("inv", "Homes for sale / inventory", "num"), ("pending_ratio", "Pending sales per 100 listings", "num"), ("ppsf", "Asking price per sq ft", "usd")]),
     ("People and jobs", [("income", "Median household income", "usd"), ("pop_growth", "Population change (1 year)", "spct"), ("unemployment", "Unemployment rate", "pct"),
@@ -3607,7 +3609,7 @@ def write_pages(places, hist, meta, metro_names, metro_counties, county_to_cbsa)
             tables = ""
             for title_s, rows in PAGE_SECTIONS:
                 trs = [f"<tr><td>{lab}</td><td>{_fmt(v[k], kind)}</td></tr>" if k not in locked else
-                       f'<tr class="lk"><td>{lab}</td><td><a href="/premium/" title="Part of Open Housing Atlas Premium">🔒 Premium</a></td></tr>'
+                       f'<tr class="lk" data-k="{k}" data-f="{kind}"><td>{lab}</td><td><a href="/premium/" title="Part of Open Housing Atlas Premium">🔒 Premium</a></td></tr>'
                        for k, lab, kind in rows if full.get(k) is not None]
                 if trs:
                     tables += f"<section class=\"sec\"><h2>{title_s}</h2><table>{''.join(trs)}</table></section>"
@@ -3640,7 +3642,7 @@ def write_pages(places, hist, meta, metro_names, metro_counties, county_to_cbsa)
 <div class="kpis">{kpis}</div>
 {f'<div class="lede"><p style="margin:0">{esc(" ".join(lines))}</p></div>' if lines else ""}
 {f'<h2>Home value over time</h2><div class="chart">{chart}<div class="legend">Typical home value{" since " + str(pts[0][0]) if pts else ""}. Sources: {"FHFA (scaled to Zillow), Zillow" if a.get("hv_long") else "Zillow"}.</div></div>' if chart else ""}
-<div class="secs">{tables}</div>
+<div class="secs" data-prem-lvl="{lvl}" data-prem-id="{pid}">{tables}</div>
 {f'<h2 class="faq-h">Questions people ask</h2><dl class="faq">{faq_html}</dl>' if faq_html else ""}
 {links}
 <p style="margin-top:26px"><a class="btn" href="{hash_link}">See every chart for {esc(name)} on the map</a></p></main>
@@ -3655,7 +3657,7 @@ document.getElementById('dlPdf').addEventListener('click', () => {{
   if (window.goatcounter && goatcounter.count) goatcounter.count({{ path: 'report-pdf', title: 'Report downloaded', event: true }});
   setTimeout(() => window.print(), 50);
 }});
-</script></body></html>"""
+</script>{'<script src="/premium/unlock.js" defer></script>' if locked else ''}</body></html>"""
             path = os.path.join(root, *p["_url"].strip("/").split("/"), "index.html")
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "w", encoding="utf-8") as f:
