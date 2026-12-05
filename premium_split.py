@@ -31,7 +31,8 @@ FREE_ANYWAY = {"t10", "fed_funds",
                # FHFA's index scaled to Zillow's home value (and, for payments, Freddie Mac's rate): private inputs
                "hv_long", "hv_real", "mtg_long", "mtg_real"}
 # Government data points that aren't map layers themselves, kept with their layers.
-PREMIUM_EXTRA = {"mig_out_income", "flood_zone_pct", "flood_claims_rate", "hurricane_risk"}
+PREMIUM_EXTRA = {"mig_out_income", "flood_zone_pct", "flood_claims_rate", "hurricane_risk",
+                 "apps_yoy", "fmr_yoy"}  # (yearly change in HMDA applications and HUD rent: inputs to the outlook scores)
 # Pieces of a place's history bundle that are government-only (besides its yearly "a" figures).
 PREMIUM_HIST_PARTS = {"mig", "sch"}
 # Nationwide Premium series in meta.json.

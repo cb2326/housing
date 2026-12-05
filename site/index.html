@@ -34,16 +34,16 @@
    Bands alternate white / soft gray; each band's inner wrapper carries the side gutter. */
 :root {
   --bg: #ffffff; --band: #f5f6f8; --panel: #ffffff; --line: #e5e7eb; --text: #111827; --muted: #4b5563;
-  --accent: #1e40af; --accent-2: #172b6b; --accent-soft: #e8eefc; --coral: #e76f51; --gold: #b45309; --gold-soft: #fdf3e3;
+  --accent: #1e40af; --accent-2: #172b6b; --accent-soft: #e8eefc; --coral: #e76f51; --gold: #b45309; --gold-soft: #fdf3e3; --prem: #6d28d9; --prem-soft: #ede9fe;
   --hero: #0f1f4d; --hero-2: #1e40af; --on-hero: #ffffff; --on-hero-muted: #c7d4f5;
   --sans: "Inter", "Segoe UI", system-ui, sans-serif; --slab: "Roboto Slab", Georgia, serif;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #0f1420; --band: #141a27; --panel: #1a2131; --line: #2a3346; --text: #e8ebf2; --muted: #a3acbd;
-  --accent: #8fb0ff; --accent-2: #c7d4f5; --accent-soft: #22304d; --gold: #f2a654; --gold-soft: #3a2b17; --hero: #0b1636; --hero-2: #1a2f72; color-scheme: dark } }
+  --accent: #8fb0ff; --accent-2: #c7d4f5; --accent-soft: #22304d; --gold: #f2a654; --gold-soft: #3a2b17; --prem: #c4b5fd; --prem-soft: #2e1f52; --hero: #0b1636; --hero-2: #1a2f72; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #0f1420; --band: #141a27; --panel: #1a2131; --line: #2a3346; --text: #e8ebf2; --muted: #a3acbd;
-  --accent: #8fb0ff; --accent-2: #c7d4f5; --accent-soft: #22304d; --gold: #f2a654; --gold-soft: #3a2b17; --hero: #0b1636; --hero-2: #1a2f72; color-scheme: dark }
+  --accent: #8fb0ff; --accent-2: #c7d4f5; --accent-soft: #22304d; --gold: #f2a654; --gold-soft: #3a2b17; --prem: #c4b5fd; --prem-soft: #2e1f52; --hero: #0b1636; --hero-2: #1a2f72; color-scheme: dark }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--sans); overflow-x: clip; }
 a { color: var(--accent); }
@@ -156,13 +156,15 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /* pricing */
 .price { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 820px; }
 .plan { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 22px; display: flex; flex-direction: column; }
-.plan.pro { border: 2px solid var(--gold); position: relative; }
+.plan.pro { border: 2px solid var(--prem); position: relative; }
 .plan h3 { margin: 0; font: 700 20px var(--slab); display: flex; align-items: center; gap: 8px; }
 .plan .amt { font: 800 34px var(--sans); margin: 6px 0 2px; }
 .plan .amt small { font: 500 14px var(--sans); color: var(--muted); }
 .plan ul { padding-left: 20px; margin: 12px 0 18px; flex: 1; }
 .plan li { margin: 5px 0; font-size: 15px; }
-.soon { font: 700 11.5px var(--sans); background: var(--gold-soft); color: var(--gold); padding: 3px 9px; border-radius: 999px; }
+.amt-note { font-size: 13px; color: var(--muted); margin: 0 0 4px; }
+.nav .links a.prem-link { color: var(--prem); font-weight: 700; }
+.soon { font: 700 11.5px var(--sans); background: var(--prem-soft); color: var(--prem); padding: 3px 9px; border-radius: 999px; }
 @media (max-width: 700px) { .price { grid-template-columns: 1fr; } }
 /* newsletter */
 .news { background: linear-gradient(135deg, var(--hero), var(--hero-2)); color: #fff; border-radius: 22px; padding: 32px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px; align-items: center; }
@@ -283,7 +285,7 @@ footer a:hover { color: var(--text); }
 
 <header class="nav"><div class="in">
   <a class="brand" href="#top"><span class="logo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><b>Open Housing Atlas</b></a>
-  <nav class="links" aria-label="Main"><a href="#maps">Maps</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#news">Newsletter</a></nav>
+  <nav class="links" aria-label="Main"><a href="#maps">Maps</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#news">Newsletter</a><a href="/premium/" class="prem-link">★ Premium</a></nav>
   <a class="btn blue cta" href="/us/">Open the map</a>
 </div></header>
 
@@ -376,16 +378,16 @@ footer a:hover { color: var(--text); }
 
 <section class="band gray" id="pricing"><div class="in">
   <div class="kick">Pricing</div>
-  <h2>Free today. Premium is coming.</h2>
-  <p class="sub">The map and reports stay free. Premium will add deeper insights for people who want more.</p>
+  <h2>Free forever. Premium when you want more.</h2>
+  <p class="sub">The map, the market reports and the home value, rent and listing numbers stay free. Premium adds government data and our own outlook scores for people who want to go deeper.</p>
   <div class="price">
-    <div class="plan"><h3>Free</h3><div class="amt">$0<small> forever</small></div><ul><li>Full map: state to ZIP code</li><li>3,600 market reports</li><li>History charts and comparisons</li><li>Economy: rates, Fed, yield curve</li></ul><a class="btn line" href="/us/" style="justify-content:center">Open the map</a></div>
-    <div class="plan pro"><h3>Premium <span class="soon">Coming soon</span></h3><div class="amt">$?<small> /month</small></div><ul><li>Overvaluation % for every place</li><li>12-month price outlook</li><li>Growth and investor scores</li><li>Rankings, CSV downloads and PDF reports</li></ul><a class="btn blue" href="#news" style="justify-content:center">Get notified</a></div>
+    <div class="plan"><h3>Free</h3><div class="amt">$0<small> forever</small></div><ul><li>Full map: state to ZIP code</li><li>3,600 market reports</li><li>Home values, rents, listings and forecasts</li><li>Mortgage rates, 10-year Treasury and the Fed</li></ul><a class="btn line" href="/us/" style="justify-content:center">Open the map</a></div>
+    <div class="plan pro"><h3>Premium <span class="soon">Founding price</span></h3><div class="amt">$12<small> /month</small></div><div class="amt-note">or $99 a year · cancel anytime online</div><ul><li>Price, rent and growth outlook scores for every place</li><li>100+ government data points: income, jobs, population, schools, flood and disaster risk</li><li>Top markets rankings and CSV downloads</li><li>Printable reports and a watchlist</li></ul><a class="btn blue" href="/premium/" style="justify-content:center">Get Premium</a></div>
   </div>
 </div></section>
 
 <section class="band" id="news"><div class="in"><div class="news">
-  <div><div class="kick" style="color:#c7d4f5">Free newsletter</div><h2>The housing market, once a month</h2><p>Prices, rents, rates and what changed in your area. Subscribers hear about Premium first. Unsubscribe anytime.</p></div>
+  <div><div class="kick" style="color:#c7d4f5">Free newsletter</div><h2>The housing market, once a month</h2><p>Prices, rents, rates and what changed in your area. Subscribers hear about new data and features first. Unsubscribe anytime.</p></div>
   <!-- Sign-ups go straight to Kit (form 10275171). The form posts into a hidden frame, so visitors stay on this page. -->
   <form class="form" id="nl" action="https://app.kit.com/forms/10275171/subscriptions" method="post" target="kit-frame">
     <label>First name<input id="fn" name="fields[first_name]" autocomplete="given-name"></label>

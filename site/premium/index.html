@@ -11,12 +11,11 @@ if (!/^https?:$/.test(location.protocol)) {
 }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Premium · Open Housing Atlas</title>
-<meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Slab:wght@500;600;700&display=swap">
 <style>
   :root { --bg: #f5f6f8; --panel: #fff; --panel-2: #f3f4f6; --line: #e5e7eb; --text: #111827; --muted: #4b5563; --accent: #1e40af; --accent-soft: #e8eefc;
-    --gold: #b45309; --gold-soft: #fef3c7; --good: #047857; --bad: #b91c1c; --sans: "Inter", "Segoe UI", system-ui, sans-serif; --slab: "Roboto Slab", Georgia, serif; }
+    --gold: #6d28d9; --gold-soft: #ede9fe; --good: #047857; --bad: #b91c1c; --sans: "Inter", "Segoe UI", system-ui, sans-serif; --slab: "Roboto Slab", Georgia, serif; }
   * { box-sizing: border-box; }
   body { margin: 0; font: 15px/1.5 var(--sans); color: var(--text); background: var(--bg); overflow-x: clip; }
   a { color: var(--accent); }
@@ -24,7 +23,24 @@ if (!/^https?:$/.test(location.protocol)) {
   header.top .in { max-width: 1180px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .logo { display: flex; align-items: center; gap: 10px; font: 700 19px var(--slab); color: #172b6b; text-decoration: none; }
   .logo svg { width: 32px; height: 32px; }
-  .prem-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; background: var(--gold-soft); color: var(--gold); border: 1px solid #fcd34d; border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 12.5px; }
+  .prem-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; background: var(--gold-soft); color: var(--gold); border: 1px solid #c4b5fd; border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 12.5px; }
+  .acct { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .acct button { border: 1px solid #c7d2fe; background: #fff; color: var(--accent); border-radius: 999px; padding: 6px 14px; font: 600 13px var(--sans); cursor: pointer; }
+  .acct button.solid { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .acct .who { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acct .st { border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 12px; background: var(--panel-2); color: var(--muted); }
+  .acct .st.on { background: #dcfce7; color: #166534; }
+  dialog.signin { border: 0; border-radius: 16px; padding: 0; width: min(420px, 92vw); box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); }
+  dialog.signin::backdrop { background: rgba(17,24,39,.45); }
+  dialog.signin form { padding: 22px 22px 18px; }
+  dialog.signin h2 { font: 700 21px var(--slab); margin: 0 0 6px; color: #172b6b; }
+  dialog.signin p { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  dialog.signin input[type=email] { width: 100%; font: 16px var(--sans); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; }
+  dialog.signin input[type=email]:focus { outline: 3px solid #c7d2fe; border-color: var(--accent); }
+  dialog.signin .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+  dialog.signin .msg { margin-top: 12px; font-size: 14px; line-height: 1.5; }
+  dialog.signin .msg.ok { color: #166534; } dialog.signin .msg.err { color: #b91c1c; }
+  dialog.signin small { display: block; margin-top: 12px; color: var(--muted); font-size: 12px; }
   .tabs { max-width: 1180px; margin: 0 auto; padding: 0 20px; display: flex; gap: 4px; overflow-x: auto; }
   .tabs button { border: 0; background: none; padding: 12px 14px; font: 600 14.5px var(--sans); color: var(--muted); border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; }
   .tabs button.on { color: var(--accent); border-color: var(--accent); }
@@ -239,9 +255,25 @@ if (!/^https?:$/.test(location.protocol)) {
   .paper td { padding: 4px 0; border-bottom: 1px solid var(--line); }
   .paper td:last-child { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
   .paper .foot { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 8px; font-size: 10.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; }
+  .planbox { margin: 18px 0 26px; border: 0; background: radial-gradient(900px 300px at 85% -20%, #1e40af, transparent 60%), #0f1f4d; box-shadow: 0 12px 34px -14px rgba(15, 31, 77, .6); border-radius: 16px; padding: 18px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+  .planbox .pb-t { flex: 1 1 260px; font-size: 14px; line-height: 1.5; color: #c7d4f5; }
+  .planbox .pb-t b { color: #fff; font: 700 18px var(--slab); }
+  .planbox .pb-have { align-self: center; font-size: 13px; color: #c7d4f5; } .planbox .pb-have a { color: #fff; font-weight: 700; }
+  .planbox .pb-b { display: flex; flex-wrap: wrap; gap: 8px; }
+  .planbox .pb-b button { border: 1px solid #e76f51; background: #e76f51; color: #fff; border-radius: 999px; padding: 10px 20px; font: 700 14px var(--sans); cursor: pointer; }
+  .planbox .pb-b button.alt { background: transparent; color: #fff; border: 1.5px solid rgba(255, 255, 255, .5); }
+  .planbox .pb-b button[disabled] { opacity: .6; cursor: wait; }
+  .planbox .pb-promo { flex-basis: 100%; font-size: 13px; color: #86efac; font-weight: 600; }
+  .planbox .pb-err { flex-basis: 100%; font-size: 13px; color: #fca5a5; }
+  .planbox.ok { border-color: #86efac; background: #f0fdf4; box-shadow: none; } .planbox.ok .pb-t { color: #3f3f46; } .planbox.ok .pb-t b { color: #166534; }
+  .planbox.ok .pb-b button { background: var(--accent); border-color: var(--accent); color: #fff; } .planbox.ok .pb-b button.alt { background: #fff; color: var(--accent); }
   .lockrow { margin-top: 26px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-  .lockrow div { border: 1px dashed #fcd34d; background: #fffbeb; border-radius: 12px; padding: 12px 14px; font-size: 13px; }
-  .lockrow b { display: block; color: var(--gold); margin-bottom: 2px; }
+  .lockrow div { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 12px 14px; font-size: 13px; }
+  .lockrow b { display: block; color: var(--accent); margin-bottom: 2px; }
+  .locked-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 18px; }
+  .locked-grid div { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--gold); box-shadow: 0 4px 16px rgba(15, 23, 42, .05); border-radius: 14px; padding: 18px 20px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+  .locked-grid b { display: block; font: 700 17px var(--slab); color: var(--text); margin-bottom: 4px; }
+  @media (max-width: 700px) { .locked-grid { grid-template-columns: 1fr; } }
   @media (max-width: 900px) {
     .fgrid, .sgrid { grid-template-columns: minmax(0, 1fr); }
     .paper { transform-origin: top left; }
@@ -270,7 +302,8 @@ if (!/^https?:$/.test(location.protocol)) {
 <body>
 <header class="top"><div class="in">
   <a class="logo" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#1e40af"/><path d="M14 20l11-5 14 5 11-5v29l-11 5-14-5-11 5z" fill="none" stroke="#e8eefc" stroke-width="3.5" stroke-linejoin="round"/><path d="M25 15v29M39 20v29" stroke="#9db4ef" stroke-width="3.5"/></svg>Open Housing Atlas</a>
-  <span class="prem-badge">★ Premium · preview</span>
+  <span class="prem-badge">★ Premium</span>
+  <div class="acct" id="acct" aria-live="polite"></div>
 </div>
 <nav class="tabs" role="tablist">
   <button type="button" class="on" data-tab="top">🏆 Top markets</button>
@@ -279,7 +312,19 @@ if (!/^https?:$/.test(location.protocol)) {
   <button type="button" data-tab="watch">⭐ Watchlist <span class="wcount" id="wCount"></span></button>
 </nav></header>
 <main>
-  <p id="loading" class="note">Loading 3,100+ counties…</p>
+  <div class="planbox no-print" id="planBox" hidden></div>
+  <p id="loading" class="note">Checking your Premium access…</p>
+
+  <section id="tab-locked" hidden>
+    <h1>★ Premium</h1>
+    <p class="lead">Our own outlook scores for every US ZIP code, county, metro area and state, built only from government data. Sign up and choose a plan above to unlock them.</p>
+    <div class="locked-grid">
+      <div><b>🏆 Top markets</b>Rank every metro area, county or ZIP code by growth, price or rent outlook, in the whole US or one state. Download the full list.</div>
+      <div><b>📈 Outlook scores</b>Three scores from 1 to 10 for any place, with every measure behind them and how reliable each score proved in back-tests.</div>
+      <div><b>🖨️ Printable reports</b>A clean two-page report for home buyers or investors, with your name on it, ready to print or save as PDF.</div>
+      <div><b>⭐ Watchlist</b>Save the places you're watching and see how their scores change after each data update.</div>
+    </div>
+  </section>
 
   <section id="tab-top" hidden>
     <h1>Top markets</h1>
@@ -309,18 +354,18 @@ if (!/^https?:$/.test(location.protocol)) {
 
   <section id="tab-watch" hidden>
     <h1>Watchlist</h1>
-    <p class="lead">The places you’re keeping an eye on. See how their scores have moved since you saved them, and get an email when something changes.</p>
+    <p class="lead">The places you’re keeping an eye on. See how their scores have moved since you saved them. Email alerts are coming soon.</p>
     <div class="w-alerts">
-      <div><b>🔔 Email alerts</b><span>Sent to the email on your Premium account, at most once a week, after our twice-monthly data update.</span></div>
-      <label class="w-email">Your email<input type="email" placeholder="you@example.com" disabled title="Comes with Premium accounts"></label>
-      <p class="w-note">Preview: your watchlist and alert choices are saved on this device. Emails start when Premium accounts launch.</p>
+      <div><b>🔔 Email alerts · coming soon</b><span>Pick what you want to hear about now. When alerts start, they go to the email on your Premium account, at most once a week, after our twice-monthly data update.</span></div>
+      <label class="w-email">Your email<input type="email" placeholder="you@example.com" disabled title="Email alerts are coming soon"></label>
+      <p class="w-note">For now, your watchlist and alert choices are saved on this device.</p>
     </div>
     <div class="w-tools"><span id="wSum"></span><button type="button" class="btn" id="wCsv">⬇ Download as spreadsheet (CSV)</button></div>
     <div id="wList"></div>
     <details class="w-sample"><summary>What an alert email looks like (made-up example)</summary>
       <div class="w-mail"><b>Open Housing Atlas · Watchlist update</b><p>2 of your places changed since the last update:</p>
         <p>📈 <b>Austin-Round Rock-San Marcos, TX metro area</b>: Growth outlook rose from <b>7.9</b> to <b>8.5</b> (more people moving in, faster job growth).</p>
-        <p>🚩 <b>ZIP 91326 · Porter Ranch, CA</b>: new red flag: home-purchase mortgage applications down 12% from a year before.</p>
+        <p>🚩 <b>ZIP 78704 · Austin, TX</b>: new red flag: home-purchase mortgage applications down 12% from a year before.</p>
         <p style="color:var(--muted)">Change what you get or stop these emails on your Watchlist page.</p></div>
     </details>
   </section>
@@ -333,7 +378,7 @@ if (!/^https?:$/.test(location.protocol)) {
   </section>
 
   <div class="lockrow">
-    <div><b>★ Premium is coming soon</b>This is an early preview. Sign-up opens shortly.</div>
+    <div><b>★ Premium is open</b>Sign up with your email, then pick a plan.</div>
     <div><b>$12 / month or $99 / year</b>Cancel any time, online.</div>
     <div><b>Government data only</b>Census, BLS, IRS, HUD, FHFA and CFPB mortgage data.</div>
   </div>
@@ -342,6 +387,11 @@ if (!/^https?:$/.test(location.protocol)) {
 </main>
 
 <script>
+// ---------- Premium check ----------
+// The accounts script (below) says whether this visitor has Premium; only then does it load the score engine.
+let ENGINE_DONE;
+const ENGINE = new Promise(r => { ENGINE_DONE = r; });
+window.OHA_ENGINE_DONE = ok => ENGINE_DONE(!!ok);
 // ---------- data ----------
 let C = [], byName = {}, hist = {}, MET = [], STA = [];
 const F = {
@@ -433,14 +483,34 @@ document.getElementById('tmList').addEventListener('click', e => {
   scrollTo({ top: 0 });
 });
 
+// ---------- Premium numbers ----------
+// Government numbers are kept in private storage that only Premium members can open (data/… in the "premium"
+// bucket, same layout as the public /data/ files). Each file is added to its public twin. Before Premium is switched
+// on the private files don't exist yet, and the public files still have everything, so nothing is missing either way.
+const gunz = async buf => { const b = new Uint8Array(buf); return b[0] === 0x1f ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(b); };
+const PRIV = {};
+function priv(path) {
+  return PRIV[path] ||= (async () => {
+    try {
+      const sb = window.OHA && window.OHA.sb; if (!sb) return {};
+      const { data, error } = await sb.storage.from('premium').download('data/' + path);
+      if (error || !data) return {};
+      return JSON.parse(await gunz(await data.arrayBuffer()));
+    } catch (e) { return {}; }
+  })();
+}
+// {id: {n, s, v}} + private {id: {premium v}}
+const withPriv = async (pub, path) => { const p = await priv(path); for (const [id, v] of Object.entries(p)) if (pub[id]) pub[id].v = Object.assign(pub[id].v || {}, v); return pub; };
+
 async function loadHist(id) {
   if (hist[id]) return hist[id];
   try {
-    const r = await fetch(`/data/hist/county/b${id.slice(0, 4)}.json.gz`); const b = new Uint8Array(await r.arrayBuffer());
-    const txt = b[0] === 0x1f ? await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(b);
-    const all = JSON.parse(txt); for (const [k, h] of Object.entries(all)) hist[k] = h.a || {};
-  } catch (e) { hist[id] = {}; }
-  return hist[id] || {};
+    const r = await fetch(`/data/hist/county/b${id.slice(0, 4)}.json.gz`);
+    const all = JSON.parse(await gunz(await r.arrayBuffer())); for (const [k, h] of Object.entries(all)) hist[k] = h.a || {};
+  } catch (e) { }
+  const p = await priv(`hist/county/${id.slice(0, 2)}.json.gz`); // a state's counties, yearly government figures
+  for (const [k, h] of Object.entries(p)) if (h.a) hist[k] = Object.assign(hist[k] || {}, h.a);
+  return (hist[id] ||= {});
 }
 // People added each year vs new homes permitted each year (Census)
 function peopleVsHomes(a, w = 520, h = 190) {
@@ -461,128 +531,23 @@ function peopleVsHomes(a, w = 520, h = 190) {
     <div class="legend"><span><i style="background:#f97316"></i>People added</span><span><i style="background:#2563eb"></i>Room for people in new homes permitted (homes × 2.5)</span></div>`;
 }
 // ---------- outlook scores ----------
-// Three of our own 1–10 scores from government data. Each measure is ranked against places of the same kind (counties
-// of 20,000+ people, metro areas, states, or the state's ZIP codes of 2,000+ people); a score is the weighted average
-// rank stretched to 1–10. ZIP codes use only their own figures: measures published only for bigger areas are left out.
-// [key, label, group, weight, higher is better?, format, source]
-const F_ = {
-  dom: ['dom_mig_pct', 'People moving in from other US places', 'People', 0, true, 'spct', 'net moves from elsewhere in the US, % of population (Census)'],
-  intl: ['intl_mig_pct', 'People moving in from abroad', 'People', 0, true, 'spct', '% of population, last year (Census)'],
-  pop5: ['pop_growth_5y', 'Population change, 5 years', 'People', 0, true, 'spct', 'Census population estimates'],
-  pop: ['pop_growth', 'Population change, last year', 'People', 0, true, 'spct', 'Census population estimates'],
-  popz: ['pop_growth', 'Population change, last year', 'People', 0, true, 'spct', 'American Community Survey, this ZIP'],
-  natural: ['natural_pct', 'Births minus deaths', 'People', 0, true, 'spct', '% of population, last year (Census)'],
-  young: ['a2544_pct', 'Share of people aged 25–44', 'People', 0, true, 'pct', 'prime first-time-buyer and renter ages (Census)'],
-  futbuy: ['r_rent2544_own65', 'Renters aged 25–44 per owner aged 65+', 'People', 0, true, 'n1', 'future buyers vs. future sellers (Census)'],
-  job: ['job_growth', 'Job growth, last year', 'Jobs and pay', 0, true, 'spct', 'Bureau of Labor Statistics'],
-  pay: ['pay_growth', 'Pay growth, last year', 'Jobs and pay', 0, true, 'spct', 'Bureau of Labor Statistics'],
-  inc: ['income_growth', 'Household income change, last year', 'Jobs and pay', 0, true, 'spct', 'American Community Survey'],
-  unemp: ['unemployment', 'Unemployment', 'Jobs and pay', 0, false, 'pct', 'Bureau of Labor Statistics / Census'],
-  mover: ['mover_income', 'Income of people arriving vs. leaving', 'Jobs and pay', 0, true, 'ratio', 'IRS tax returns of households that moved'],
-  college: ['college', 'Adults with a college degree', 'Jobs and pay', 0, true, 'pct', 'American Community Survey'],
-  poverty: ['poverty', 'Poverty rate', 'Jobs and pay', 0, false, 'pct', 'Census'],
-  tight: ['tight', 'People added vs. homes added', 'Housing supply', 0, true, 'gap', 'last year’s population growth minus growth in homes (Census)'],
-  permits: ['permits_pct', 'New homes permitted, % of all homes', 'Housing supply', 0, false, 'pct2', 'Census building permits'],
-  vac: ['vacancy', 'Rental vacancy', 'Housing supply', 0, false, 'pct', 'American Community Survey'],
-  shadow: ['shadow', 'Homes sitting empty off the market', 'Housing supply', 0, false, 'pct', 'possible extra supply (American Community Survey)'],
-  hpi: ['hpi_change', 'Home prices, last year (same homes resold)', 'Prices and buyers', 0, true, 'spct', 'FHFA House Price Index'],
-  apps: ['apps_yoy', 'Home-purchase mortgage applications, change', 'Prices and buyers', 0, true, 'spct', 'CFPB mortgage data (HMDA), latest year vs the year before'],
-  pti: ['pti', 'Typical price ÷ household income', 'Prices and buyers', 0, false, 'x', 'room to rise: CFPB mortgage data (HMDA) and Census'],
-  buyer: ['buyer_mult', 'Buyers’ income vs. local households', 'Prices and buyers', 0, true, 'x', 'higher earners buying in (HMDA, Census)'],
-  denial: ['denial', 'Mortgage applications turned down', 'Prices and buyers', 0, false, 'pct', 'easier credit, more buyers (HMDA)'],
-  overval: ['overval', 'Prices vs. incomes, compared with this place’s own history', 'Prices and buyers', 0, false, 'ov', 'FHFA price index ÷ Census income, vs. its long-term average'],
-  investor: ['investor_pct', 'Purchases by investors', 'Prices and buyers', 0, true, 'pct', 'investors expect gains here (HMDA)'],
-  fmr: ['fmr_yoy', 'HUD Fair Market Rent, 2 bedrooms, change', 'Rents', 0, true, 'spct', 'HUD, latest year vs the year before'],
-  burden: ['rent_burden', 'Renters spending 30%+ of income on rent', 'Rents', 0, false, 'pct', 'room for rents to rise (American Community Survey)'],
-  ownrent: ['own_rent', 'Cost to own ÷ rent for a 3-bedroom', 'Rents', 0, true, 'x', 'the costlier owning is, the more people rent (HMDA, Census, HUD)'],
-  school: ['school_score', 'School rating (1–10)', 'Quality', 0, true, 'n1', 'state test results (Dept. of Education)'],
-  mignet: ['mig_net_pct', 'Households moving in minus moving out', 'People', 0, true, 'spct', '% of population (IRS tax returns)'],
-  jobs3: ['jobs_3y', 'Job growth, 3 years', 'Jobs and pay', 0, true, 'spct', 'Bureau of Labor Statistics'],
-  inc3: ['income_3y', 'Household income change, 3 years', 'Jobs and pay', 0, true, 'spct', 'American Community Survey'],
-  remote: ['remote', 'People working from home', 'Jobs and pay', 0, true, 'pct', 'American Community Survey'],
-  units: ['units_growth', 'Homes added, last year', 'Housing supply', 0, true, 'spct', 'Census housing unit estimates'],
-  hpi3: ['hpi_3y', 'Home prices, 3 years (same homes resold)', 'Prices and buyers', 0, true, 'spct', 'FHFA House Price Index'],
-  rc1: ['rent_census_yoy', 'Rents tenants actually pay, change last year', 'Rents', 0, true, 'spct', 'Census median rent (American Community Survey)'],
-  rc3: ['rent_census_3y', 'Rents tenants actually pay, change over 3 years', 'Rents', 0, true, 'spct', 'Census median rent (American Community Survey)'],
-  fmrmkt: ['fmr_vs_market', 'HUD 2-bedroom rent vs. rents tenants pay', 'Rents', 0, false, 'spct', 'when HUD’s figure runs ahead of real rents, it slows down (HUD, Census)'],
-  homeown: ['homeown', 'Homes lived in by their owners', 'Housing supply', 0, false, 'pct', 'fewer owners, more renters competing (American Community Survey)'],
-  rvi: ['rent_vs_income_3y', 'HUD rent growth minus income growth, 3 years', 'Rents', 0, false, 'spct', 'rents that outran incomes tend to cool (HUD, Census)'],
-};
-// W(measure, weight[, higher is better]) — the same measure can count the other way in another score
-const W = (f, w, up) => { const x = [...F_[f]]; x[3] = w; if (up !== undefined) x[4] = up; return x; };
-const OWN_DEAR = 'the costlier owning is vs. renting, the less room for prices (HMDA, Census, HUD)';
-// Growth: weights fitted on 2019–2021, checked on 2022–2023. Rent: fitted on 2017–2019, checked on 2020–2024 (drafts/tune.py [long]).
-// Price: the hand-set recipe; fitting it on the 2020–21 boom failed afterwards, while this one held up every year.
-const BUILDERS = [...W('permits', 56, true).slice(0, 6), 'builders follow demand (Census building permits)'];
+// The score recipes and calculations are Premium-only: they come from engine.js in private storage,
+// which the page downloads only for signed-in members (see the accounts script below).
 const SCORES = {
   growth: { name: 'Growth outlook', icon: '📈', what: 'How strongly the place is growing: people moving in, jobs and pay rising, housing being built.',
-    test: { grade: 'High', col: '#047857', text: 'Tested on 2022 and 2023, years the score never saw: the top-rated fifth of counties grew <b>+3.9%</b> and <b>+3.4%</b> in population over the next two years, while the bottom fifth shrank (<b>−0.4%</b>, <b>−0.3%</b>).' },
-    f: [W('pop5', 58), W('mignet', 57), W('pop', 43), W('jobs3', 44), W('poverty', 34), W('job', 31), W('remote', 31), W('mover', 29), W('college', 27), W('unemp', 21), W('inc3', 11), W('pay', 8),
-      W('units', 57), BUILDERS, W('shadow', 32), W('vac', 9), W('hpi', 29), W('school', 22)],
-    z: [W('popz', 20), W('mover', 10), W('college', 10), W('unemp', 8), W('inc', 8), W('shadow', 10), W('vac', 4), W('hpi', 10), W('school', 8)] },
+    test: { grade: 'High', col: '#047857', text: 'Tested on 2022 and 2023, years the score never saw: the top-rated fifth of counties grew <b>+3.9%</b> and <b>+3.4%</b> in population over the next two years, while the bottom fifth shrank (<b>−0.4%</b>, <b>−0.3%</b>).' }, },
   price: { name: 'Price appreciation outlook', icon: '🏠', what: 'Signs that home prices will rise faster than elsewhere: buyer demand, price momentum, incomes, affordability and new supply.',
     test: { metro: { grade: 'High', col: '#047857', text: 'Tested on <b>9 years</b>, 2015–2023, with a recipe that was never fitted to them: home prices in the top-rated fifth of metro areas rose more than in the bottom fifth <b>every year</b> (2019: <b>+20.4%</b> vs <b>+12.5%</b> over the next two years; 2021: <b>+27.6%</b> vs <b>+19.6%</b>; even in the cooler 2023 market: <b>+9.3%</b> vs <b>+6.2%</b>).', base: 'Back-tested on 382 US metro areas, using only the figures available at the time.' },
-      county: { grade: 'Fair', col: '#0f766e', text: 'Tested on <b>9 years</b>, 2015–2023: home prices in the top-rated fifth of counties rose more than in the bottom fifth <b>every year</b>, by about 6–10 points over two years through 2021 (e.g. 2019: <b>+18.2%</b> vs <b>+12.5%</b>) and about 2 points in the cooler 2022–2023 market (2023: <b>+9.6%</b> vs <b>+7.5%</b>). Single counties are noisier than whole metro areas; interest rates and the national market move prices more than any local sign.' } },
-    f: [W('hpi', 14), W('apps', 9), W('dom', 9), W('pop5', 5), W('job', 7), W('inc', 5), W('mover', 4), W('buyer', 3), W('futbuy', 5), W('pti', 7), [...W('ownrent', 5, false).slice(0, 6), OWN_DEAR], W('denial', 3), W('investor', 2),
-      W('permits', 7), W('vac', 3), W('shadow', 3), W('school', 4), W('overval', 8)],
-    z: [W('hpi', 22), W('popz', 10), W('inc', 10), W('futbuy', 6), W('young', 4), W('pti', 8), [...W('ownrent', 6, false).slice(0, 6), OWN_DEAR], W('buyer', 4), W('denial', 3), W('vac', 6), W('shadow', 5), W('school', 8)] },
+      county: { grade: 'Fair', col: '#0f766e', text: 'Tested on <b>9 years</b>, 2015–2023: home prices in the top-rated fifth of counties rose more than in the bottom fifth <b>every year</b>, by about 6–10 points over two years through 2021 (e.g. 2019: <b>+18.2%</b> vs <b>+12.5%</b>) and about 2 points in the cooler 2022–2023 market (2023: <b>+9.6%</b> vs <b>+7.5%</b>). Single counties are noisier than whole metro areas; interest rates and the national market move prices more than any local sign.' } }, },
   rent: { name: 'Rent appreciation outlook', icon: '🔑', what: 'Signs that HUD rents will rise faster than elsewhere: home prices pulling ahead, people and jobs arriving, and what tenants really pay vs. HUD’s figure.',
-    test: { grade: 'Fair', col: '#0f766e', text: 'Tested on <b>5 years</b> the score never saw, 2020–2024: HUD rents in the top-rated fifth of counties rose more than in the bottom fifth <b>every year</b> (e.g. 2020: <b>+17.4%</b> vs <b>+11.2%</b> over the next two years; 2023: <b>+10.6%</b> vs <b>+5.9%</b>). The edge was smallest in the latest year (+6.8% vs +5.7%).' },
-    f: [W('pop5', 23), W('pop', 21), W('dom', 16), W('intl', 10), [...W('futbuy', 8).slice(0, 6), 'young renters who aren’t buying yet (Census)'],
-      W('jobs3', 23), W('job', 17), W('inc3', 13), W('pay', 6), W('inc', 6),
-      W('shadow', 18), W('tight', 12), W('vac', 9), W('homeown', 6),
-      W('hpi3', 33), W('hpi', 26), [...W('overval', 22, true).slice(0, 6), 'when buying is stretched, more people rent (FHFA, Census)'],
-      W('rc1', 18), W('fmrmkt', 16), [...W('fmr', 12, false).slice(0, 6), 'after a big jump, HUD rents tend to rise less next (HUD)']],
-    z: [W('popz', 21), [...W('futbuy', 8).slice(0, 6), 'young renters who aren’t buying yet (Census)'], W('inc', 6), W('shadow', 18), W('vac', 9), W('hpi', 26), W('fmrmkt', 16)] },
+    test: { grade: 'Fair', col: '#0f766e', text: 'Tested on <b>5 years</b> the score never saw, 2020–2024: HUD rents in the top-rated fifth of counties rose more than in the bottom fifth <b>every year</b> (e.g. 2020: <b>+17.4%</b> vs <b>+11.2%</b> over the next two years; 2023: <b>+10.6%</b> vs <b>+5.9%</b>). The edge was smallest in the latest year (+6.8% vs +5.7%).' }, },
 };
 let scoreKind = 'growth';
-function scoreInputs(v) {
-  return {
-    ...v,
-    mover_income: v.mig_in_income && v.mig_out_income ? v.mig_in_income / v.mig_out_income : null,
-    tight: v.pop_growth != null && v.units_growth != null ? v.pop_growth - v.units_growth : null,
-    pti: v.price_med && v.income ? v.price_med / v.income : null,
-    own_rent: v.own_cost && (v.rent_3br ?? v.fmr_3br) ? v.own_cost / (v.rent_3br ?? v.fmr_3br) : null,
-    fmr_vs_market: v.fmr_vs_market ?? (v.fmr_2br && v.rent_census ? (v.fmr_2br / v.rent_census - 1) * 100 : null),
-  };
-}
 const VERDICT = s => s >= 8 ? ['Strong', '#047857', 'Ahead of most places on almost every measure.']
   : s >= 6.5 ? ['Above average', '#0f766e', 'More positive signs than most places.']
   : s >= 4.5 ? ['Average', '#374151', 'A mix of strengths and weaknesses; about like a typical place.']
   : s >= 3 ? ['Below average', '#b45309', 'Fewer positive signs than most places.']
   : ['Weak', '#b91c1c', 'Behind most places on most measures.'];
-function sortedRefs(inputs, factors) {
-  return Object.fromEntries(factors.map(([k]) => [k, inputs.map(v => v[k]).filter(x => x != null && !isNaN(x)).sort((a, b) => a - b)]));
-}
-function rankIn(r, x) { let lo = 0, hi = r.length; while (lo < hi) { const m = (lo + hi) >> 1; if (r[m] < x) lo = m + 1; else hi = m; } let up = lo; while (up < r.length && r[up] === x) up++; return (lo + up) / 2 / r.length * 100; }
-function scorePlace(c, v, factors, refs, kind) {
-  let sum = 0, w = 0; const g = {}, need = factors.reduce((a, f) => a + f[3], 0) / 2;
-  for (const [k, , , wt, up] of factors) {
-    if (v[k] == null || isNaN(v[k]) || !refs[k] || refs[k].length < 5) continue;
-    const p = up ? rankIn(refs[k], v[k]) : 100 - rankIn(refs[k], v[k]);
-    g[k] = p; sum += p * wt; w += wt;
-  }
-  (c.sc ||= {})[kind] = { g, in: v, f: factors, s: w >= need ? Math.round((1 + 9 * sum / w / 100) * 10) / 10 : null };
-  c.v[kind === 'growth' ? 'growth' : kind + '_outlook'] = c.sc[kind].s;
-}
-function computeScores(list, peers) {
-  const P = peers.map(c => scoreInputs(c.v));
-  for (const [kind, S] of Object.entries(SCORES)) {
-    const refs = sortedRefs(P, S.f);
-    for (const c of list) scorePlace(c, scoreInputs(c.v), S.f, refs, kind);
-  }
-}
-// ZIP codes: only the ZIP's own numbers (anything copied from its county is removed first)
-const ZSREF = {};
-const zipOnly = z => { const v = { ...z.v }; for (const k of z.fromC || []) delete v[k]; return scoreInputs(v); };
-function scoreZip(z) {
-  if (!ZSREF[z.s]) { const P = ZIPST[z.s].list.filter(x => (x.v.pop || 0) >= 2000).map(zipOnly); ZSREF[z.s] = Object.fromEntries(Object.entries(SCORES).map(([kind, S]) => [kind, sortedRefs(P, S.z)])); }
-  const v = zipOnly(z);
-  for (const [kind, S] of Object.entries(SCORES)) scorePlace(z, v, S.z, ZSREF[z.s][kind], kind);
-}
-// The United States: its own national figures, each ranked among the 50 states and DC
-let US = null;
-function scoreUS() { if (US) { computeScores([US], STA); byName[US.label] = US; } return US; }
 function growthDial(s) {
   const col = VERDICT(s)[1], r = 64, C = 2 * Math.PI * r, f = Math.max(0.02, (s - 1) / 9);
   return `<svg viewBox="0 0 160 160" role="img" aria-label="${s} out of 10"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".55"/><stop offset="1" stop-color="${col}"/></linearGradient></defs>
@@ -721,7 +686,7 @@ async function loadZipPlace(z) {
   const e = ZIPIDX[z]; if (!e) return null;
   const st = e[1];
   if (!ZIPST[st]) {
-    const d = await fetch(LIVE + `/data/zip/${st}.json`).then(r => r.json()).catch(() => fetch(`/data/zip/${st}.json`).then(r => r.json()));
+    const d = await withPriv(await fetch(LIVE + `/data/zip/${st}.json`).then(r => r.json()).catch(() => fetch(`/data/zip/${st}.json`).then(r => r.json())), `zip/${st}.json`);
     const list = [];
     for (const [id, p] of Object.entries(d)) {
       const cty = CBYID[p.k]; if (!cty) continue;
@@ -1061,18 +1026,28 @@ function showTab(t) {
   document.querySelectorAll('main > section').forEach(s => { s.hidden = s.id !== 'tab-' + t; });
   if (t === 'report') fitPaper();
   if (t === 'watch') renderWatch();
-  history.replaceState(null, '', '#' + t);
+  // leave a sign-in link's details in the address bar until the sign-in code has read them
+  if (!/access_token|error_description/.test(location.hash)) history.replaceState(null, '', '#' + t);
 }
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
 
 (async () => {
+  // Without Premium: show what Premium includes, and load nothing else.
+  const ok = await ENGINE;
+  if (!ok || typeof computeScores !== 'function') {
+    document.getElementById('loading').remove();
+    document.querySelector('nav.tabs').style.display = 'none';
+    document.getElementById('tab-locked').hidden = false;
+    return;
+  }
+  document.getElementById('loading').textContent = 'Loading 3,100+ counties…';
   // the live site's data (it has HUD rents and Census survey numbers that a local build may lack)
-  const d = await fetch('https://openhousingatlas.com/data/county.json').then(r => r.json()).catch(() => fetch('/data/county.json').then(r => r.json()));
+  const d = await withPriv(await fetch('https://openhousingatlas.com/data/county.json').then(r => r.json()).catch(() => fetch('/data/county.json').then(r => r.json())), 'county.json');
   C = Object.entries(d).map(([id, c]) => ({ id, n: c.n, s: c.s, v: c.v, label: `${c.n}, ${c.s}` }));
   for (const c of C) { byName[c.label] = c; CBYID[c.id] = c; }
   deriveAll(); buildRef();
   // metro areas and states: their own numbers (the site builds them from their own mortgage, Census and HUD data)
-  const lvl = async (name, mk) => { const x = await fetch(`${LIVE}/data/${name}.json`).then(r => r.json()).catch(() => ({}));
+  const lvl = async (name, mk) => { const x = await withPriv(await fetch(`${LIVE}/data/${name}.json`).then(r => r.json()).catch(() => ({})), `${name}.json`);
     return Object.entries(x).map(([id, m]) => { setTax(m.v, m.s); deriveOne(m.v); const o = { id, lvl: name, n: m.n, s: m.s, v: m.v, label: mk(m) }; byName[o.label] = o; return o; }); };
   MET = await lvl('metro', m => `${m.n} metro area`), STA = await lvl('state', m => m.n);
   US = (await lvl('us', () => 'United States'))[0] || null;
@@ -1089,6 +1064,190 @@ document.querySelector('.tabs').addEventListener('click', e => { const b = e.tar
   wBadge();
   showTab(['top', 'score', 'report', 'watch'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'top');
 })();
+</script>
+
+<dialog class="signin" id="signin" aria-labelledby="signinTitle">
+  <form id="signinForm" novalidate>
+    <h2 id="signinTitle">Sign up or sign in</h2>
+    <p>New here? Enter your email and we'll create your free account. Already a member? Use the same email. Either way we send you a link, no password needed.</p>
+    <label for="signinEmail" class="sr" style="position:absolute;left:-999px">Email address</label>
+    <input type="email" id="signinEmail" autocomplete="email" placeholder="you@example.com" required>
+    <div class="row">
+      <button type="button" class="btn ghost" id="signinCancel">Cancel</button>
+      <button type="submit" class="btn" id="signinSend">Email me my link</button>
+    </div>
+    <div class="msg" id="signinMsg" role="status"></div>
+    <small>By continuing you agree to our <a href="/terms/" target="_blank">Terms of use</a> and <a href="/privacy/" target="_blank">Privacy policy</a>.</small>
+  </form>
+</dialog>
+
+<script src="/premium/config.js"></script>
+<script type="module">
+// ---------- accounts (Supabase email-link sign-in) ----------
+const cfg = window.OHA_SUPABASE || {};
+const acct = document.getElementById('acct');
+const dlg = document.getElementById('signin'), form = document.getElementById('signinForm');
+const emailIn = document.getElementById('signinEmail'), msg = document.getElementById('signinMsg'), sendBtn = document.getElementById('signinSend');
+const escA = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+window.OHA = { sb: null, user: null, premium: false };
+
+if (!cfg.url || !cfg.key || /PASTE/i.test(cfg.key)) {
+  acct.innerHTML = '<span class="st">Sign-in not set up yet</span>';
+  window.OHA_ENGINE_DONE(false);
+} else {
+  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+  const sb = createClient(cfg.url, cfg.key, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true, autoRefreshToken: true } });
+  window.OHA.sb = sb;
+
+  async function render(session) {
+    const user = session?.user || null;
+    window.OHA.user = user;
+    if (!user) {
+      window.OHA.premium = false;
+      acct.innerHTML = '<button type="button" class="solid" id="acctIn">Sign up / Sign in</button>';
+      document.getElementById('acctIn').onclick = openSignin;
+    } else {
+      let premium = false;
+      const { data, error } = await sb.rpc('has_premium');
+      if (!error) premium = data === true;
+      window.OHA.premium = premium;
+      const { data: rows } = await sb.from('members').select('plan,status,current_period_end,cancel_at_period_end,stripe_customer_id').eq('user_id', user.id).limit(1);
+      const m = rows && rows[0];
+      window.OHA.member = m || null;
+      window.OHA.paid = !!(m && ['active', 'trialing', 'past_due'].includes(m.status) && m.current_period_end && new Date(m.current_period_end) > new Date());
+      acct.innerHTML = `<span class="who" title="${escA(user.email)}">${escA(user.email)}</span>`
+        + `<span class="st${premium ? ' on' : ''}">${premium ? '★ Premium active' : 'Free account'}</span>`
+        + '<button type="button" id="acctOut">Sign out</button>';
+      document.getElementById('acctOut').onclick = async () => { await sb.auth.signOut(); };
+    }
+    renderPlan();
+    document.dispatchEvent(new CustomEvent('oha-account', { detail: window.OHA }));
+    // The scores come only with Premium: the engine file sits in private storage that only members can open.
+    if (engineFor === null) { engineFor = window.OHA.premium; loadEngine(engineFor); }
+    else if (engineFor !== window.OHA.premium) location.reload(); // signed in, signed out or Premium changed: start fresh
+  }
+  let engineFor = null;
+  async function loadEngine(premium) {
+    if (!premium) { window.OHA_ENGINE_DONE(false); return; }
+    const { data, error } = await sb.storage.from('premium').download('engine.js');
+    if (error || !data) { renderPlan('Sorry, Premium could not load. Please refresh the page in a moment.'); window.OHA_ENGINE_DONE(false); return; }
+    const s = document.createElement('script');
+    s.textContent = await data.text();
+    document.head.appendChild(s); // runs right away
+    window.OHA_ENGINE_DONE(typeof window.OHA_ENGINE_VERSION === 'number');
+  }
+
+  // ---------- plans: Get Premium / Manage subscription ----------
+  const planBox = document.getElementById('planBox');
+  const qs = new URLSearchParams(location.search);
+  // a campaign code (?code=WELCOME30) is remembered for 7 days in this browser, so it survives the sign-in link
+  // opening in a new tab
+  if (qs.get('code')) { try { localStorage.setItem('oha-promo', JSON.stringify({ c: qs.get('code').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 40), t: Date.now() })); } catch (e) {} }
+  let checkoutNote = qs.get('checkout') === 'success' ? 'success' : qs.get('checkout') === 'cancel' ? 'cancel' : '';
+  if (qs.has('code') || qs.has('checkout')) history.replaceState(null, '', location.pathname + location.hash);
+  const promo = () => {
+    try {
+      const p = JSON.parse(localStorage.getItem('oha-promo') || 'null');
+      if (p && p.c && Date.now() - p.t < 7 * 864e5) return p.c;
+      localStorage.removeItem('oha-promo');
+    } catch (e) {}
+    return '';
+  };
+  const fmtDate = d => new Date(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
+  function renderPlan(err) {
+    const O = window.OHA, m = O.member, code = promo();
+    let cls = '', html = '';
+    const buy = (note) => `<div class="pb-t"><b>★ Get Premium</b><br>Outlook scores, top markets, printable reports and a watchlist for every US place.${note ? ' ' + note : ''}</div>`
+      + `<div class="pb-b"><button type="button" data-buy="monthly">$12 / month</button><button type="button" data-buy="yearly" class="alt">$99 / year · save 31%</button></div>`
+      + (code ? `<div class="pb-promo">🎉 Code ${escA(code)} will be applied at checkout if it's valid.</div>` : '');
+    if (checkoutNote === 'success' && !O.paid) {
+      cls = 'ok'; html = '<div class="pb-t"><b>Thank you! Your payment went through.</b><br>Switching on Premium… this takes a few seconds.</div>';
+    } else if (!O.user) {
+      html = `<div class="pb-t"><b>★ Get Premium: $12 / month or $99 / year</b><br>Create your account with just your email (no password), then choose a plan. Cancel any time, online.</div>`
+        + `<div class="pb-b"><button type="button" data-signin>Sign up for Premium</button><span class="pb-have">Already a member? <a href="#" data-signin>Sign in</a></span></div>`
+        + (code ? `<div class="pb-promo">🎉 Code ${escA(code)} will be applied at checkout if it's valid.</div>` : '');
+    } else if (O.paid) {
+      cls = 'ok';
+      const plan = m.plan === 'yearly' ? 'Yearly plan' : 'Monthly plan';
+      const when = m.cancel_at_period_end ? `Cancelled: Premium stays on until ${fmtDate(m.current_period_end)}.` : `Renews on ${fmtDate(m.current_period_end)}.`;
+      html = `<div class="pb-t"><b>★ Premium is active</b> · ${plan}<br>${when}${m.status === 'past_due' ? ' Your last payment failed; please update your card.' : ''}</div>`
+        + `<div class="pb-b"><button type="button" data-portal>Manage subscription</button></div>`;
+    } else if (O.premium) {
+      cls = 'ok';
+      html = `<div class="pb-t"><b>★ Free Premium access</b><br>Your account has Premium without paying. (The buttons are only for testing the checkout.)</div>`
+        + `<div class="pb-b"><button type="button" data-buy="monthly" class="alt">Test: $12 / month</button><button type="button" data-buy="yearly" class="alt">Test: $99 / year</button></div>`;
+    } else {
+      html = buy(m && m.status === 'canceled' ? 'Your previous subscription has ended.' : '');
+    }
+    if (checkoutNote === 'cancel' && !O.paid) html += '<div class="pb-err">Checkout was cancelled. Nothing was charged.</div>';
+    if (err) html += `<div class="pb-err">${escA(err)}</div>`;
+    planBox.className = 'planbox no-print' + (cls ? ' ' + cls : '');
+    planBox.innerHTML = html; planBox.hidden = false;
+  }
+
+  async function callFn(name, body, btn) {
+    planBox.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    if (btn) btn.textContent = 'Opening secure page…';
+    const { data, error } = await sb.functions.invoke(name, { body });
+    if (error || !data || !data.url) { renderPlan('Sorry, that did not work. Please try again in a moment.'); return; }
+    location.href = data.url;
+  }
+  planBox.addEventListener('click', e => {
+    const b = e.target.closest('button, a[data-signin]'); if (!b) return;
+    if (b.hasAttribute('data-signin')) { e.preventDefault(); openSignin(); }
+    else if (b.dataset.buy) callFn('Create-Checkout', { plan: b.dataset.buy, promo: promo() }, b);
+    else if (b.hasAttribute('data-portal')) callFn('Customer-Portal', {}, b);
+  });
+  // after paying: wait for Stripe's confirmation to arrive, then show Premium
+  if (checkoutNote === 'success') {
+    try { localStorage.removeItem('oha-promo'); } catch (e) {}
+    let tries = 0;
+    const t = setInterval(async () => {
+      tries++;
+      const { data: { session } } = await sb.auth.getSession();
+      await render(session);
+      if (window.OHA.paid || tries >= 15) { clearInterval(t); checkoutNote = ''; renderPlan(window.OHA.paid ? '' : 'Your payment is still being confirmed. Refresh the page in a minute.'); }
+    }, 2000);
+  }
+
+  function openSignin() {
+    msg.textContent = ''; msg.className = 'msg';
+    if (sendBtn.textContent !== 'Link sent ✓') { sendBtn.disabled = false; sendBtn.textContent = 'Email me my link'; }
+    dlg.showModal(); emailIn.focus();
+  }
+  document.getElementById('signinCancel').onclick = () => dlg.close();
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = emailIn.value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.className = 'msg err'; msg.textContent = 'Please enter a valid email address.'; return; }
+    sendBtn.disabled = true; msg.className = 'msg'; msg.textContent = 'Sending…';
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + '/premium/', shouldCreateUser: true } });
+    if (error) {
+      sendBtn.disabled = false; msg.className = 'msg err';
+      msg.textContent = /rate|security purposes|too many/i.test(error.message)
+        ? 'Too many sign-in emails were requested. Please wait a few minutes and try again.'
+        : 'Sorry, the sign-in email could not be sent. Please try again in a moment.';
+      return;
+    }
+    sendBtn.textContent = 'Link sent ✓';
+    setTimeout(() => { sendBtn.disabled = false; sendBtn.textContent = 'Send again'; }, 60000);
+    msg.className = 'msg ok';
+    msg.textContent = `Check your inbox: we sent a link to ${email}. Open it on the device where you want to use Premium. It can take a minute, and sometimes lands in spam.`;
+  });
+
+  sb.auth.onAuthStateChange((_event, session) => { setTimeout(() => render(session), 0); });
+  const { data: { session } } = await sb.auth.getSession();
+  if (/access_token|error_description/.test(location.hash)) {
+    if (/error_description/.test(location.hash)) {
+      const why = decodeURIComponent((location.hash.match(/error_description=([^&]*)/) || [])[1] || '').replace(/\+/g, ' ');
+      openSignin(); msg.className = 'msg err';
+      msg.textContent = (/expired|invalid/i.test(why) ? 'That sign-in link has expired or was already used. ' : 'That sign-in link did not work. ') + 'Please request a new one.';
+    }
+    history.replaceState(null, '', location.pathname + '#top');
+  }
+  render(session);
+}
 </script>
 </body>
 </html>

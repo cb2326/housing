@@ -596,7 +596,13 @@
   .prem-lock ul { list-style: none; margin: 0 0 10px; padding: 0; columns: 2; column-gap: 14px; font-size: 12.5px; color: var(--muted); }
   .prem-lock li { break-inside: avoid; margin: 2px 0; }
   .prem-lock button { border: 0; background: var(--accent); color: #fff; border-radius: 999px; padding: 7px 14px; font-weight: 600; font-size: 12.5px; cursor: pointer; }
-  html.embed .prem-lock, html.embed .prem-h { display: none !important; }
+  .prem-teaser { display: block; margin: 12px 0 4px; border-radius: 14px; padding: 12px 14px; text-decoration: none; color: #c7d4f5; background: radial-gradient(500px 160px at 90% -30%, #1e40af, transparent 60%), #0f1f4d; }
+  .prem-teaser .pt-h { display: block; color: #fff; font: 700 14.5px var(--slab); margin-bottom: 6px; }
+  .prem-teaser .pt-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .prem-teaser .pt-row span { background: rgba(255,255,255,.1); border-radius: 999px; padding: 3px 10px; font-size: 12.5px; color: #fff; }
+  .prem-teaser .pt-cta { display: inline-block; font-size: 12.5px; font-weight: 700; color: #fff; border-bottom: 1px solid #e76f51; }
+  .prem-teaser:hover .pt-cta { color: #ffd2c4; }
+  html.embed .prem-lock, html.embed .prem-h, html.embed .prem-teaser { display: none !important; }
 </style>
 <script>if (/[?&]embed\b/.test(location.search)) document.documentElement.classList.add('embed');</script>
 </head>
@@ -1635,7 +1641,7 @@ async function init() {
   const q0 = new URLSearchParams(location.search).get('q');
   if (q0 && !location.hash) { const s = document.getElementById('placeSearch'); s.value = q0; s.focus(); s.dispatchEvent(new Event('input')); }
 }
-// Links to a place: openhousingatlas.com/#county/06037 (optionally /data-point, e.g. #zip/91326/rent) opens it.
+// Links to a place: openhousingatlas.com/#county/06037 (optionally /data-point, e.g. #zip/78704/rent) opens it.
 // Opening a place updates the address bar the same way, so it can be copied and shared.
 async function openFromHash() {
   const m = decodeURIComponent(location.hash).match(/^#(us|state|metro|county|zip)\/(\w+)(?:\/(\w+))?/);
@@ -1828,13 +1834,12 @@ async function syncReportLink(level, id) {
   const a = document.getElementById('dReport');
   a.hidden = true;
   try { pagesIndex ||= await fetch('/data/pages.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}); } catch (e) { pagesIndex = {}; }
-  // ZIP codes have no page of their own: they link to their county's report.
-  const zipCounty = level === 'zip' && D.zip && D.zip[id] && D.zip[id].k;
-  const u = zipCounty ? pagesIndex.county && pagesIndex.county[zipCounty] : pagesIndex[level] && pagesIndex[level][id];
+  // ZIP codes share one report page (/zip/?12345) that builds itself from the ZIP files.
+  const u = level === 'zip' ? `/zip/?${id}` : pagesIndex[level] && pagesIndex[level][id];
   if (u && openPlace && openPlace.level === level && openPlace.id === id) {
     a.href = u; a.hidden = false;
-    a.textContent = zipCounty ? 'County report ↗' : 'Full report ↗';
-    a.title = zipCounty ? `The report page for ${D.county[zipCounty] ? D.county[zipCounty].n : 'this county'}` : "A shareable page with this place's key numbers, summary and charts";
+    a.textContent = 'Full report ↗';
+    a.title = "A shareable page with this place's key numbers, summary and charts";
   }
 }
 async function openDetail(level, id) {
@@ -1968,8 +1973,8 @@ function fairGapSeries(s, h, minMonths) {
   return f && mapSeries(s, (v, k) => f[k] ? (v / f[k] - 1) * 100 : null);
 }
 // Reference lines a chart can show next to its data point (the checkbox above the chart).
-const REF_TREND = { hv: 60, sfr: 60, condo: 60, rent: 48 };
 const REF_CPI = new Set(['hv_yoy', 'sfr_yoy', 'condo_yoy', 'rent_yoy', 'sale_price_yoy', 'lp_yoy', 'pay_growth', 'income_growth']);
+const REF_TREND = { hv: 60, sfr: 60, condo: 60, rent: 48 };
 let showRef = true;
 function refFor(k, h, p) {
   if (k === 'rate_spread' || k === 'real_rate' || k === 'fed_funds' || k === 'curve_spread') { // a flat line at the average over the whole history
@@ -1978,11 +1983,13 @@ function refFor(k, h, p) {
     return { s: Object.fromEntries(ks.map(x => [x, avg])), l: `Average since ${ks.sort()[0].slice(0, 4)}: ${avg.toFixed(2)}%`, short: k === 'real_rate' ? 'Show average real rate' : k === 'fed_funds' ? 'Show average Fed funds rate' : k === 'curve_spread' ? 'Show average spread' : 'Show average spread', avg: 1 };
   }
   if (REF_TREND[k]) { const s = seriesFor(k, h, p); const t = s && fairLine(s, incomeHist(h), REF_TREND[k]); return t && { s: t, l: k === 'rent' ? 'Fair rent (income-based)' : 'Fair value (income-based)', short: k === 'rent' ? 'Show fair rent' : 'Show fair value' }; }
-  if (REF_CPI.has(k) && D.meta.cpi && Object.keys(D.meta.cpi).length) {
+  if (REF_CPI.has(k) && !(PREM.keys.size && !PREM.on) && D.meta.cpi && Object.keys(D.meta.cpi).length) {
     let s = D.meta.cpi;
     // Yearly data points compare with each year's December inflation.
     const main = seriesFor(k, h, p), ks = main ? Object.keys(main) : [];
     if (ks.length && ks[0].length === 4) { s = {}; for (const y of ks) { const v = D.meta.cpi[`${y}-12`] ?? D.meta.cpi[Object.keys(D.meta.cpi).filter(x => x.startsWith(y)).sort().pop()]; if (v != null) s[y] = v; } }
+    // A month with no CPI (October 2025 was never published; the newest month comes out mid-month after) uses the closest earlier month, up to 2 months back.
+    else if (ks.length) { const c = D.meta.cpi; s = {}; for (const m of ks) { const v = c[m] ?? c[backKey(m, 1)] ?? c[backKey(m, 2)]; if (v != null) s[m] = v; } }
     return { s, l: 'Inflation (CPI, 1 year)', short: 'Show inflation (CPI)', cpi: true };
   }
   return null;
@@ -2140,6 +2147,7 @@ function renderDrawer() {
     ${chart}
     <div class="emb-foot"><span><b>Open Housing Atlas</b> · free US housing data</span><a href="/us/#${level}/${id}/${k}" target="_blank" rel="noopener">See ${esc(placeName(level, p))} on the full map ↗</a></div>
     ${plainSummary(level, p)}
+    ${premTeaser(level, p)}
     <h4 class="snap-h">At a glance</h4>
     <div class="kpis">${['hv', 'rent', 'school_score', 'dom', 'income', 'growth_score'].map(tile).join('')}</div>
     ${level === 'zip' ? schoolList() : ''}${level === 'county' ? migList() : ''}
@@ -2201,6 +2209,13 @@ function embedCode(level, id, k) {
   const title = `${M[k].l} · ${placeName(level, D[level][id])} (Open Housing Atlas)`;
   return `<iframe src="${embedUrl(level, id, k)}" title="${title.replace(/"/g, '&quot;')}" width="100%" height="560" style="border:1px solid #e7e2d8;border-radius:12px;max-width:760px" loading="lazy"></iframe>`;
 }
+// Visitors (once Premium is on): the place's three outlook scores, locked, with a link to sign up.
+function premTeaser(level, p) {
+  if (!PREM.keys.size || PREM.on || level === 'us' || EMBED) return '';
+  return `<a class="prem-teaser" href="/premium/" data-goal="premium-teaser"><span class="pt-h">★ Premium outlook for ${esc(placeName(level, p))}</span>
+    <span class="pt-row"><span>📈 Market growth <b>🔒</b></span><span>🏠 Price appreciation <b>🔒</b></span><span>🔑 Rent growth <b>🔒</b></span></span>
+    <span class="pt-cta">Sign up for Premium to see the scores, back-tested on past years →</span></a>`;
+}
 // A few plain-English sentences about the place, written from its numbers (a fixed template, the same one the
 // report pages use; no AI). Leaves out anything the place has no data for.
 function plainSummary(level, p) {
@@ -2226,8 +2241,9 @@ function plainSummary(level, p) {
   if (v.rent) s.push(`Typical rent is ${usd(v.rent)} a month${v.rent_sfr ? `, or ${usd(v.rent_sfr)} for a house` : ''}.`);
   if (v.mig_net != null && level !== 'zip') s.push(`In the latest IRS figures, ${nf0.format(Math.abs(v.mig_net))} more people moved ${v.mig_net > 0 ? 'in than out' : 'out than in'}.`);
   if (!s.length) return '';
+  const used = ['Zillow', v.cut != null || v.inv_yoy != null ? 'Realtor.com' : '', v.income || (v.overvalued != null && v.fair_value) ? 'Census' : '', v.mtg_rate != null ? 'Freddie Mac' : '', v.mig_net != null && level !== 'zip' ? 'IRS' : ''].filter(Boolean);
   const half = Math.ceil(s.length / 2);
-  return `<h4 class="snap-h">In plain English</h4><div class="plain"><p>${esc(s.slice(0, half).join(' '))}</p>${s.length > 1 ? `<p>${esc(s.slice(half).join(' '))}</p>` : ''}<small>Written from the numbers on this page: Zillow, Realtor.com, Census, Freddie Mac and IRS data.</small></div>`;
+  return `<h4 class="snap-h">In plain English</h4><div class="plain"><p>${esc(s.slice(0, half).join(' '))}</p>${s.length > 1 ? `<p>${esc(s.slice(half).join(' '))}</p>` : ''}<small>Written from the numbers on this page: ${used.length > 1 ? used.slice(0, -1).join(', ') + ' and ' + used[used.length - 1] : used[0]} data.</small></div>`;
 }
 // Share: a link that opens this place with this chart. Phones get their own share menu; computers copy the link.
 async function shareChart(btn) {

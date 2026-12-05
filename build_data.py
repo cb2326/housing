@@ -3438,13 +3438,21 @@ td{padding:8px 14px;border-bottom:1px solid #efeae0;font-size:15px}td:last-child
 tr.lk td:last-child a{font-weight:600;font-size:14px;text-decoration:none;color:#1e40af;white-space:nowrap}
 footer{max-width:960px;margin:30px auto 0;padding:18px 20px 40px;font-size:13px;color:#6b6457;border-top:1px solid #e7e2d8}
 @media(max-width:600px){h1{font-size:26px}}
+@media(min-width:760px){.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}.secs{columns:2;column-gap:16px}.sec{break-inside:avoid;display:inline-block;width:100%}.sec h2{margin-top:18px}td{padding:6px 12px;font-size:14px}}
 .acts{display:flex;gap:8px;align-items:center}.btn.ghost{background:#fff;color:#1e40af;border:1px solid #9db4ef;cursor:pointer;font:600 14px Inter,'Segoe UI',system-ui,sans-serif}
 .btn.ghost:hover{background:#e8eefc}.print-only{display:none}
-@media(max-width:520px){.acts .btn{padding:7px 10px;font-size:13px}}
-@media print{@page{margin:12mm}body{background:#fff;font-size:12pt}header.top,.btn,.links,footer a,.more summary{display:none!important}
-main{padding:0;max-width:none}.print-only{display:block;font-size:10pt;color:#6b6457;margin:0 0 10px}
-.kpis{grid-template-columns:repeat(5,1fr)}.kpi,.lede,.chart,table,dl{break-inside:avoid}h2{break-after:avoid}
-h2:has(+ .links){display:none}.kpi,.lede,.chart,table{border-color:#ccc}a{color:#1d1b17;text-decoration:none}}"""
+@media(max-width:520px){header.top div{flex-wrap:wrap;gap:8px}.logo{white-space:nowrap}.acts{width:100%;gap:6px}.acts .btn{padding:7px 10px;font-size:13px;flex:1;text-align:center}}a.btn.ghost{display:inline-block;font:600 14px Inter,'Segoe UI',system-ui,sans-serif}
+@media print{@page{size:letter;margin:9mm 10mm}body{background:#fff;font-size:9pt;line-height:1.35}
+header.top,.btn,.links,footer a,.more summary,.sub{display:none!important}.faq{margin:0;break-inside:avoid}.faq dt{margin-top:6px;font-size:9pt}.faq dd{font-size:9pt}
+main{padding:0;max-width:none}.print-only{display:block;font-size:7.5pt;color:#6b6457;margin:0 0 6px}
+h1{font-size:18pt;margin:0 0 2px}h2{font-size:11pt;margin:8px 0 4px;break-after:avoid}h2:has(+ .links){display:none}
+.kpis{grid-template-columns:repeat(5,1fr);gap:6px}.kpi{padding:6px 8px;border-radius:8px}.kpi span{font-size:7.5pt}.kpi b{font-size:13pt}
+.kpi .word{font-size:11pt}.kpi small{font-size:7.5pt;line-height:1.3}.lede{padding:8px 10px;margin-top:8px}.lede p{font-size:9pt}
+.chart{padding:6px 8px}.chart svg{height:48mm}.legend{font-size:7.5pt}
+.secs{columns:2;column-gap:12px}.sec{break-inside:avoid}.sec h2{margin-top:4px}
+td{padding:2.5px 8px;font-size:8.5pt}tr.lk td:last-child a{font-size:8pt}.more{margin-top:0}.more table{margin-top:0;border-top:0}table{border-radius:0}
+.kpi,.lede,.chart,table{border-color:#ccc;break-inside:avoid}a{color:#1d1b17;text-decoration:none}
+footer{margin:8px 0 0;padding:6px 0 0;font-size:7pt}}"""
 
 
 def write_pages(places, hist, meta, metro_names, metro_counties, county_to_cbsa):
@@ -3511,7 +3519,7 @@ def write_pages(places, hist, meta, metro_names, metro_counties, county_to_cbsa)
             v = {k: x for k, x in full.items() if k not in locked}  # what this page may print
             b = hist[lvl].get(pid, {})
             a = b.get("a") or {}
-            # chart: FHFA history since 1975 (scaled to Zillow), else Zillow yearly averages; fair value from income
+            # chart: FHFA history since 1975 (scaled to Zillow), else Zillow yearly averages (home value only: free data)
             if a.get("hv_long"):
                 pts = sorted((int(y), val) for y, val in a["hv_long"].items())
             else:
@@ -3519,11 +3527,7 @@ def write_pages(places, hist, meta, metro_names, metro_counties, county_to_cbsa)
                 for k, val in (b.get("hv") or {}).items():
                     yrs.setdefault(int(k[:4]), []).append(val)
                 pts = sorted((y, sum(vs) / len(vs)) for y, vs in yrs.items())
-            fair = []
-            r = fair_ratio(b.get("hv") or {}, a.get("income"))
-            if r:
-                fair = [(y, income_month(a["income"], f"{y}-07") * r) for y, _ in pts if income_month(a["income"], f"{y}-07")]
-            chart = _chart_svg(pts, fair)
+            chart = _chart_svg(pts, [])
             lines, faq = _summary("the United States" if lvl == "us" else name, v, rate)
             if lvl == "us":  # sentences that start with the name
                 lines = [s[0].upper() + s[1:] for s in lines]
@@ -3566,7 +3570,7 @@ def write_pages(places, hist, meta, metro_names, metro_counties, county_to_cbsa)
                 link_groups.append(("Nearby and similar counties", [(title("county", c), places["county"][c]["_url"]) for c in near[:10]]))
                 zl = sorted(zips_of.get(pid, []))
                 if zl:
-                    link_groups.append((f"ZIP codes in {p['n']} (open on the map)", [(z, f"/us/#zip/{z}") for z in zl]))
+                    link_groups.append((f"ZIP code reports in {p['n']}", [(z, f"/zip/?{z}") for z in zl]))
             # five headline tiles, each with a plain-English line, for readers new to housing data
             tile = lambda label, big, note="", tone="": f'<div class="kpi"><span>{label}</span><b class="{tone}">{big}</b><small>{note}</small></div>'
             tiles = []
@@ -3606,9 +3610,7 @@ def write_pages(places, hist, meta, metro_names, metro_counties, county_to_cbsa)
                        f'<tr class="lk"><td>{lab}</td><td><a href="/premium/" title="Part of Open Housing Atlas Premium">🔒 Premium</a></td></tr>'
                        for k, lab, kind in rows if full.get(k) is not None]
                 if trs:
-                    more = (f'<details class="more"><summary>Show {len(trs) - 3} more</summary><table>{"".join(trs[3:])}</table></details>'
-                            if len(trs) > 3 else "")
-                    tables += f"<h2>{title_s}</h2><table>{''.join(trs[:3])}</table>{more}"
+                    tables += f"<section class=\"sec\"><h2>{title_s}</h2><table>{''.join(trs)}</table></section>"
             links = "".join(f"<h2>{esc(t)}</h2><div class=\"links\">" + "".join(f'<a href="{h}">{esc(n)}</a>' for n, h in items) + "</div>"
                             for t, items in link_groups if items)
             faq_html = "".join(f"<dt>{esc(q)}</dt><dd>{esc(ans)}</dd>" for q, ans in faq)
@@ -3631,19 +3633,19 @@ def write_pages(places, hist, meta, metro_names, metro_counties, county_to_cbsa)
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600;700&display=swap" rel="stylesheet">
 <style>{PAGE_CSS}</style><script type="application/ld+json">{json.dumps(ld, separators=(",", ":"))}</script>
 <script data-goatcounter="https://openhousingatlas.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script></head><body>
-<header class="top"><div><a class="logo" href="/">Open Housing Atlas</a><span class="acts"><button type="button" class="btn ghost" id="dlPdf" title="Save this report as a PDF (choose “Save as PDF” in the print window)">⤓ Download PDF</button><a class="btn" href="{hash_link}">Open on the map</a></span></div></header>
+<header class="top"><div><a class="logo" href="/">Open Housing Atlas</a><span class="acts"><a class="btn ghost back" href="{hash_link}" title="Back to the previous page" onclick="if(document.referrer.indexOf(location.origin)===0&&history.length>1){{history.back();return false}}">← Back</a><button type="button" class="btn ghost" id="dlPdf" title="Save this report as a PDF (choose “Save as PDF” in the print window)">⤓ Download PDF</button><a class="btn" href="{hash_link}">Open on the map</a></span></div></header>
 <main><nav class="crumbs">{" › ".join(f'<a href="{h}">{esc(n)}</a>' for n, h in crumbs)}</nav>
-<h1>{esc(name)} housing market</h1><p class="sub">Data through {data_month} · updated {built} · free, from Zillow, Realtor.com, the Census Bureau and other public sources</p>
+<h1>{esc(name)} housing market</h1><p class="sub">Data through {data_month} · updated {built} · free, from Zillow, Realtor.com{" and other public sources" if locked else ", the Census Bureau and other public sources"}</p>
 <p class="print-only">Open Housing Atlas · {SITE_URL}{p['_url']} · data through {data_month}, printed from the report updated {built}</p>
 <div class="kpis">{kpis}</div>
 {f'<div class="lede"><p style="margin:0">{esc(" ".join(lines))}</p></div>' if lines else ""}
-{f'<h2>Home value over time</h2><div class="chart">{chart}<div class="legend">Solid: typical home value · dashed: fair value (household income × the 20-year average price-to-income ratio). Sources: FHFA, Zillow, U.S. Census Bureau.</div></div>' if chart else ""}
-{tables}
-{f'<h2>Questions people ask</h2><dl class="faq">{faq_html}</dl>' if faq_html else ""}
+{f'<h2>Home value over time</h2><div class="chart">{chart}<div class="legend">Typical home value{" since " + str(pts[0][0]) if pts else ""}. Sources: {"FHFA (scaled to Zillow), Zillow" if a.get("hv_long") else "Zillow"}.</div></div>' if chart else ""}
+<div class="secs">{tables}</div>
+{f'<h2 class="faq-h">Questions people ask</h2><dl class="faq">{faq_html}</dl>' if faq_html else ""}
 {links}
 <p style="margin-top:26px"><a class="btn" href="{hash_link}">See every chart for {esc(name)} on the map</a></p></main>
 <footer>Open Housing Atlas is free, with no ads. Data: Zillow Research, Realtor.com, U.S. Census Bureau, BLS, IRS, FEMA, EPA, FHFA, BEA, HUD, U.S. Department of Education, Freddie Mac.
-Estimates are rough guides, not appraisals or financial advice. <a href="https://ko-fi.com/chrisbogh">Support this site on Ko-fi</a>.</footer>
+Estimates are rough guides, not appraisals or financial advice. <a href="https://ko-fi.com/chrisbogh">Support this site on Ko-fi.</a></footer>
 <script>
 // "Download PDF": the browser's own print window, where "Save as PDF" is one of the printers. Every "Show more" opens first.
 const openAll = () => document.querySelectorAll('details').forEach(d => d.open = true);
@@ -3680,13 +3682,22 @@ document.getElementById('dlPdf').addEventListener('click', () => {{
         f.write(hub)
     with open(os.path.join(root, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
-        for u in ["/", "/us/", "/markets/", "/armenia/", "/accessibility/", "/privacy/", "/terms/"] + urls:
+        for u in ["/", "/us/", "/markets/", "/armenia/", "/premium/", "/zip/", "/accessibility/", "/privacy/", "/terms/"] + urls:
             f.write(f"<url><loc>{SITE_URL}{u}</loc><lastmod>{built}</lastmod></url>\n")
         f.write("</urlset>\n")
     with open(os.path.join(root, "robots.txt"), "w", encoding="utf-8") as f:
         f.write(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n")
     # which place has which page, for the map's "Full report" button
     write_json(os.path.join(OUT, "pages.json"), {lvl: {pid: p["_url"] for pid, p in places[lvl].items() if "_url" in p} for lvl in places})
+    # one report page for every ZIP code (/zip/?78704): the browser builds it from the ZIP files the map uses, with the
+    # same look, sections and print layout as the pages above (template: zip_page.html)
+    tpl = os.path.join(os.path.dirname(os.path.abspath(__file__)), "zip_page.html")
+    if os.path.exists(tpl):
+        zp = (open(tpl, encoding="utf-8").read().replace("%CSS%", PAGE_CSS)
+              .replace("%SECTIONS%", json.dumps([[s, [list(r) for r in rows]] for s, rows in PAGE_SECTIONS], ensure_ascii=False)))
+        os.makedirs(os.path.join(root, "zip"), exist_ok=True)
+        with open(os.path.join(root, "zip", "index.html"), "w", encoding="utf-8") as f:
+            f.write(zp)
     for lvl in places:
         for p in places[lvl].values():
             p.pop("_url", None)
