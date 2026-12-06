@@ -2575,6 +2575,9 @@ function gapText(a, b, f) {
   return `${fmt(Math.abs(d), f)}${a ? ` (${Math.abs(d / a * 100).toFixed(1)}%)` : ''} ${word}`;
 }
 // History chart for the selected data point. Yearly = the same month each year (labelled), Monthly = every month.
+// Year labels on every chart (and downloaded PNG) fall on round years: every 1, 2, 5, 10 or 20 years, whichever keeps
+// about max labels (1980, 1990, 2000… or 2016, 2018, 2020…).
+const yearStep = (n, max) => [1, 2, 5, 10, 20, 50].find(s => n / s <= max) || 50;
 function chartSvg(series, def, s2, def2, ref) {
   const f = def.f, f2 = def2 && def2.f;
   let keys = Object.keys(series).sort();
@@ -2614,11 +2617,12 @@ function chartSvg(series, def, s2, def2, ref) {
   const tickList = (a, b) => { const step = niceStep((b - a) / 5), t = []; for (let v = Math.ceil(a / step) * step; v <= b + 1e-9; v += step) t.push(Math.abs(v) < step / 1e6 ? 0 : v); return t; };
   const ticks = tickList(lo, hi), ticks2 = has2 && !shared ? tickList(lo2, hi2) : [];
   const years = [...new Set(keys.map(k => k.slice(0, 4)))];
-  const every = Math.ceil(years.length / (narrow ? 6 : 10));
+  // year labels on round years (every 1, 2, 5, 10 or 20 years: 1980, 1985, 1990…), plus the latest year
+  const every = yearStep(years.length, narrow ? 6 : 10)
   const yearly = chartMode === 'yearly' || keys[0].length === 4;
-  const xt = keys.map((k, i) => [k, i]).filter(([k, i]) => yearly ? i % every === 0 || i === keys.length - 1 : k.endsWith('-01') && years.indexOf(k.slice(0, 4)) % every === 0);
-  // the last year label always shows; drop the one before it if the two would overlap
-  if (xt.length > 2 && x(xt[xt.length - 1][1]) - x(xt[xt.length - 2][1]) < 34) xt.splice(xt.length - 2, 1);
+  const xt = keys.map((k, i) => [k, i]).filter(([k, i]) => yearly ? +k.slice(0, 4) % every === 0 || i === keys.length - 1 : k.endsWith('-01') && +k.slice(0, 4) % every === 0);
+  // the last year label always shows; drop the round year before it if it's too close (in years or on screen)
+  if (xt.length > 2 && (+xt[xt.length - 1][0].slice(0, 4) - +xt[xt.length - 2][0].slice(0, 4) < every / 2 || x(xt[xt.length - 1][1]) - x(xt[xt.length - 2][1]) < 34)) xt.splice(xt.length - 2, 1);
   const path = vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
   // the second line skips gaps
   const path2 = has2 ? vals2.map((v, i) => v == null ? '' : `${i && vals2[i - 1] != null ? 'L' : 'M'}${x(i).toFixed(1)},${y2(v).toFixed(1)}`).join('') : '';
@@ -2838,8 +2842,8 @@ function customChart(k, level, id, p) {
   const step = niceStep(yMax / 5), ticks = []; for (let v = 0; v <= yMax + 1e-9; v += step) ticks.push(v);
   const step2 = niceStep((lMax - lMin) / 4), ticks2 = []; for (let v = Math.ceil(lMin / step2) * step2; v <= lMax + 1e-9; v += step2) ticks2.push(v);
   const yLab = v => yFmt === 'T' ? '$' + (v >= 10 ? Math.round(v) : v.toFixed(v < 1 ? 1 : 0)) + 'T' : Math.round(v) + '%';
-  const years = [...new Set(keys.map(q => q.slice(0, 4)))], every = Math.ceil(years.length / (narrow ? 6 : 10));
-  const xt = []; keys.forEach((q, i) => { const yi = years.indexOf(q.slice(0, 4)); if ((i === 0 || q.slice(0, 4) !== keys[i - 1].slice(0, 4)) && yi % every === 0) xt.push([q, i]); });
+  const years = [...new Set(keys.map(q => q.slice(0, 4)))], every = yearStep(years.length, narrow ? 6 : 10);
+  const xt = []; keys.forEach((q, i) => { if ((i === 0 || q.slice(0, 4) !== keys[i - 1].slice(0, 4)) && +q.slice(0, 4) % every === 0) xt.push([q, i]); });
   let marks = '', base = keys.map(() => 0);
   for (const l of layers) {
     if (kind === 'bar') {
@@ -3281,11 +3285,11 @@ async function renderCompare() {
     const step = niceStep((hi - lo) / 5), ticks = [];
     for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(t);
     const short = v => fmt(v, def.f === 'pct2' ? 'pct' : def.f, true);
-    const every = Math.ceil((x1 - x0 + 1) / 12);
+    const every = yearStep(x1 - x0 + 1, 12);
     hover = { W, H, L0, R0, T0, B0, x0, x1, X, Y };
     chart = `<svg viewBox="0 0 ${W} ${H}" class="cmp-chart" role="img" aria-label="${esc(def.l)} compared">
       ${ticks.map(t => `<line x1="${L0}" x2="${W - R0}" y1="${Y(t)}" y2="${Y(t)}" stroke="#e5e7eb"/><text x="${L0 - 8}" y="${Y(t) + 4}" text-anchor="end" font-size="11" fill="#6b7280">${short(t)}</text>`).join('')}
-      ${Array.from({ length: x1 - x0 + 1 }, (_, i) => x0 + i).filter((yy, i) => i % every === 0 || yy === x1).map(yy => `<text x="${X(yy)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#6b7280">${yy}</text>`).join('')}
+      ${Array.from({ length: x1 - x0 + 1 }, (_, i) => x0 + i).filter(yy => yy === x1 || (yy % every === 0 && x1 - yy >= every / 2)).map(yy => `<text x="${X(yy)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#6b7280">${yy}</text>`).join('')}
       ${lines.map(l => l.pts.length ? `<path d="${l.pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('')}" fill="none" stroke="${l.color}" stroke-width="2.6" stroke-linejoin="round"/>${l.pts.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.2" fill="${l.color}"/>`).join('')}` : '').join('')}
       <line class="xh" x1="0" x2="0" y1="${T0}" y2="${H - B0}" stroke="#6b7280" stroke-dasharray="4 4" visibility="hidden"/>
       <g class="xd"></g>
