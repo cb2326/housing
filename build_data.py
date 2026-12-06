@@ -2171,14 +2171,90 @@ def cpi_inflation():
     return yoy, index
 
 
-def long_view(rate_hist, cpi_index):
+ASSET_KEYS = ("m2", "gold", "btc")  # yardsticks for home values (meta["assets"], public)
+
+
+def long_view(rate_hist, cpi_index, m2=None, gold=None, btc=None):
     """Yearly averages for the long-run charts: the 30-year mortgage rate (Freddie Mac, since 1971) and the CPI index,
-    plus the latest CPI month, used to restate past prices and payments in today's dollars."""
+    plus the latest CPI month, used to restate past prices and payments in today's dollars. Also three yardsticks for
+    the charts, each as yearly averages + the latest value: the M2 money supply (Federal Reserve, $ billions,
+    monthly since 1959), the gold price (World Bank, $ per troy ounce, monthly since 1960) and the Bitcoin price
+    (daily since August 2010, see btc_prices; years with at least 6 months of prices, 5 for Bitcoin)."""
     by = lambda d: {y: round(sum(v) / len(v), 3) for y, v in _group_years(d).items()}
     cpi_year = {y: v for y, v in by(cpi_index).items() if int(y) >= 1975}
     now_k = max(cpi_index) if cpi_index else None
-    return {"rate": {y: round(v, 2) for y, v in by(rate_hist).items()}, "cpi": cpi_year,
-            "cpi_now": cpi_index.get(now_k) if now_k else None, "cpi_now_month": now_k}
+    out = {"rate": {y: round(v, 2) for y, v in by(rate_hist).items()}, "cpi": cpi_year,
+           "cpi_now": cpi_index.get(now_k) if now_k else None, "cpi_now_month": now_k,
+           "rate_now": rate_hist[max(rate_hist)] if rate_hist else None}  # (latest monthly rate: this year's payment)
+    for name, s, digits in (("m2", m2, 1), ("gold", gold, 2), ("btc", btc, 4)):
+        if not s:
+            continue
+        months = {}
+        for k in s:
+            months.setdefault(k[:4], set()).add(k[:7])
+        # (Bitcoin: 5 months is enough, so 2010, its first year with a market price from August on, shows too)
+        need = 5 if name == "btc" else 6
+        yearly = {y: round(v, digits) for y, v in by(s).items() if int(y) >= 1975 and len(months.get(y, ())) >= need}
+        k = max(s)
+        out.update({name: yearly, f"{name}_now": s[k], f"{name}_now_month": k[:7]})
+    return out
+
+
+def btc_prices():
+    """Daily Bitcoin price in $: Coinbase via FRED (CBBTCUSD) from December 2014, and before that Blockchain.com's
+    market price, which starts in August 2010 (Bitcoin began in January 2009 but had no market price until 2010).
+    Saved, so a failed download keeps the last copy."""
+    fred = fred_series("CBBTCUSD", min_rows=1000)
+    cached = load_dcache("btc_early.json") or {}
+    early = {}
+    try:
+        raw = fetch("https://api.blockchain.info/charts/market-price?timespan=all&format=json&sampled=false",
+                    "btc_blockchain.json", PLAIN, timeout=60, tries=2)
+        for p in json.loads(raw)["values"]:
+            if p.get("y"):
+                early[time.strftime("%Y-%m-%d", time.gmtime(p["x"]))] = float(p["y"])
+        if len(early) < 1000:
+            raise ValueError(f"only {len(early)} days")
+        start = min(fred) if fred else "9999"
+        early = {k: v for k, v in early.items() if k < start}
+        save_dcache("btc_early.json", early)
+        print(f"  Bitcoin before FRED: {len(early)} days from {min(early)}")
+    except Exception as e:
+        print(f"  ! Blockchain.com Bitcoin price failed ({e}); using the saved copy")
+        early = cached
+    return {**early, **(fred or {})}
+
+
+def gold_prices():
+    """Monthly gold price, $ per troy ounce (London fixing), from the World Bank's commodity prices ("Pink Sheet"),
+    since 1960. The file's address changes when the World Bank republishes it, so it's looked up on their page first.
+    Saved, so a failed download keeps the last copy."""
+    cached = load_dcache("gold.json") or {}
+    try:
+        page = fetch("https://www.worldbank.org/en/research/commodity-markets", "wb_commodity_page.html", PLAIN, timeout=60, tries=2)
+        page = page.decode("utf-8", "ignore") if isinstance(page, bytes) else page
+        link = re.search(r'https?://[^"\s]*CMO-Historical-Data-Monthly\.xlsx', page).group(0)
+        data = fetch(link, "wb_cmo_monthly.xlsx", PLAIN, timeout=120, tries=2)
+        out = {}
+        for sh in range(1, 6):
+            col = None
+            for row in xlsx_rows(data, sh):
+                if col is None:
+                    col = next((i for i, x in enumerate(row) if str(x).strip() == "Gold"), None)
+                    continue
+                m = re.fullmatch(r"(\d{4})M(\d\d)", (row[0] if row else "").strip())
+                if m and len(row) > col and num(row[col]) is not None:
+                    out[f"{m.group(1)}-{m.group(2)}"] = num(row[col])
+            if out:
+                break
+        if len(out) < max(500, len(cached) * 0.9):
+            raise ValueError(f"only {len(out)} months")
+        save_dcache("gold.json", out)
+        print(f"  gold price: {len(out)} months through {max(out)}")
+        return out
+    except Exception as e:
+        print(f"  (World Bank gold price not available: {e}); using the saved copy")
+        return cached
 
 
 def _group_years(d):
@@ -2189,7 +2265,7 @@ def _group_years(d):
     return out
 
 
-def long_values(a, lv):
+def long_values(a, lv, hv_now=None):
     """Latest-year values of the long-run data points (the charts show every year since 1975):
     mortgage payment on the typical home (20% down, that year's average rate), the same in today's dollars,
     and the home value in today's dollars."""
@@ -2199,12 +2275,37 @@ def long_values(a, lv):
     y = max(hl)
     rate, c = lv["rate"].get(y), lv["cpi"].get(y)
     out = {}
-    if rate:
+    if hv_now:  # this year so far, from Zillow's latest value (the map's charts end with the same point)
+        out["hv_long"] = out["hv_real"] = rnd(hv_now, 0)  # (in today's dollars, today's value is itself)
+        r_now = lv.get("rate_now") or rate
+        if r_now:
+            out["mtg_long"] = out["mtg_real"] = rnd(payment(hv_now, r_now), 0)
+    if rate and not hv_now:
         out["mtg_long"] = rnd(payment(hl[y], rate), 0)
         if c:
             out["mtg_real"] = rnd(payment(hl[y], rate) * lv["cpi_now"] / c, 0)
-    if c:
+    if c and not hv_now:
         out["hv_real"] = rnd(hl[y] * lv["cpi_now"] / c, 0)
+    # Free (Zillow-based, owner's choice): the home value in today's money supply, in ounces of gold and in bitcoins. Latest value
+    # = Zillow's latest typical home value with the latest M2 / gold / Bitcoin price (the map's charts end with the same
+    # point); without a Zillow value, the latest yearly figure (that year's averages).
+    if hv_now:
+        if lv.get("m2_now"):
+            out["hv_m2"] = rnd(hv_now, 0)  # (today's value in today's money supply is today's value)
+        if lv.get("gold_now"):
+            out["hv_gold"] = rnd(hv_now / lv["gold_now"], 1)
+        if lv.get("btc_now"):
+            out["hv_btc"] = rnd(hv_now / lv["btc_now"], 2)
+        return out
+    m = (lv.get("m2") or {}).get(y)
+    if m and lv.get("m2_now"):
+        out["hv_m2"] = rnd(hl[y] * lv["m2_now"] / m, 0)
+    g = (lv.get("gold") or {}).get(y)
+    if g:
+        out["hv_gold"] = rnd(hl[y] / g, 1)
+    bt = (lv.get("btc") or {}).get(y)
+    if bt:
+        out["hv_btc"] = rnd(hl[y] / bt, 2)
     return out
 
 
@@ -2733,7 +2834,8 @@ def main():
     fed_funds, rstar = policy_rates()
     print("Inflation (CPI)")
     cpi, cpi_index = cpi_inflation()
-    LONG = long_view(rate_hist, cpi_index)
+    # yardsticks for the home-value-in-… charts: M2 money supply (Federal Reserve H.6), gold (World Bank), Bitcoin (Coinbase via FRED)
+    LONG = long_view(rate_hist, cpi_index, fred_series("M2SL", min_rows=500), gold_prices(), btc_prices())
 
     print("Zillow")
     LV = (("county", "County"), ("metro", "Metro"), ("state", "State"))
@@ -3124,7 +3226,7 @@ def main():
         sf = rf[lvl].get(pid)
         if sf:
             m.update(sfr_inv_metrics(sf, rf_month))
-        m.update(long_values(a, LONG))
+        m.update(long_values(a, LONG, m.get("hv")))
         v = {**{k: x for k, x in la.items() if k not in ("prop_tax",)}, **m}
         if not v:
             return
@@ -3197,7 +3299,10 @@ def main():
                   "hud": max(hud.get("years") or {"": 0}) or None},
         "mortgage": {"rate": rate, "date": rate_day, "history": trim_series(rate_hist, "2000-01")},
         "cpi": {k: v for k, v in cpi.items() if k >= "1975-01"},  # (since 1975: the real mortgage rate chart)
-        "long": LONG,
+        "long": {k: x for k, x in LONG.items() if not k.startswith(ASSET_KEYS)},
+        # M2 money supply, gold and Bitcoin by year + latest, for the charts "Home value in today's money supply /
+        # in gold / in Bitcoin" (free data points, so this stays in the public meta.json)
+        "assets": {k: x for k, x in LONG.items() if k.startswith(ASSET_KEYS)},
         # nationwide rates for the rate charts: the 30-year mortgage rate (monthly average since April 1971) and the
         # 10-year Treasury yield (monthly average since January 1962), with the latest week / day
         "rates": {"mortgage": rate_hist, "t10": t10.get("monthly") or {}, "t10_now": t10.get("now"), "t10_date": t10.get("date")},
@@ -4194,7 +4299,7 @@ def build_zips(county_to_cbsa, county_income, rate, fc_hist, zillow_month, acs_z
         sf_d = to_dict(rfz.get(z))
         if sf_d:
             v.update(sfr_inv_metrics(sf_d, rfz_month))
-        v.update(long_values(a, long_view_))
+        v.update(long_values(a, long_view_, v.get("hv")))
         city = (zinfo.get(z) or ("", ""))[0] or (rnames.get(z, "").rsplit(",", 1)[0].title())
         rec = {"c": city, "k": county}
         if county_to_cbsa.get(county):

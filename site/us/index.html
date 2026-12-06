@@ -721,10 +721,13 @@ const M = {
   hv_5y:         { l: 'Price change (5 years)', f: 'pct', d: 1, src: 'zillow', i: 'Change in typical home value over the last 5 years.' },
   fc_1y:         { l: 'Price forecast (next 12 months)', f: 'pct', d: 1, src: 'forecast', i: "Zillow's forecast for home values 12 months ahead. Zillow publishes it for metros and ZIP codes; counties show their metro's, and states an average of their metros weighted by population. The chart shows Zillow's past forecasts (saved copies go back to 2022)." },
   overvalued:    { l: 'Overvalued %', f: 'pct', d: 1, src: 'fair', i: "How far today's home value sits above (+) or below (−) its fair value. Fair value = local household income × the place's average home-value-to-income ratio over the last 20 years. A rough gauge, not a prediction." },
-  hv_long:       { l: 'Home value since 1975 (estimate)', f: 'usd', src: 'fhfa', i: "Estimated typical home value every year back to 1975 (or as far back as FHFA has data): FHFA's House Price Index, which tracks repeat sales of the same homes, scaled so its latest year matches Zillow's typical value. Good for the long view; for recent years, Home value is more exact." },
-  hv_real:       { l: 'Real home value since 1975 (today’s dollars)', f: 'usd', src: 'fhfa', i: "The estimated typical home value each year since 1975, restated in today's dollars using consumer price inflation (BLS CPI). Shows how much homes really cost compared with everything else, without inflation's effect." },
-  mtg_long:      { l: 'Mortgage payment since 1975', f: 'usd', src: 'fhfa', i: "Monthly principal and interest on the typical home each year since 1975: 20% down, a 30-year fixed loan at that year's average rate (Freddie Mac). In the dollars of each year (nominal). Excludes taxes and insurance." },
-  mtg_real:      { l: 'Real mortgage payment since 1975 (today’s dollars)', f: 'usd', src: 'fhfa', i: "The same monthly payment (typical home, 20% down, that year's average 30-year rate) restated in today's dollars using consumer price inflation (BLS CPI), so you can compare what buyers really paid each year." },
+  hv_long:       { l: 'Home value since 1975 (estimate)', f: 'usd', src: 'fhfa', i: "Estimated typical home value every year back to 1975 (or as far back as FHFA has data): FHFA's House Price Index, which tracks repeat sales of the same homes, scaled so its latest year matches Zillow's typical value. Good for the long view; for recent years, Home value is more exact. The last point is this year so far: Zillow's latest typical home value." },
+  hv_real:       { l: 'Real home value since 1975 (today’s dollars)', f: 'usd', src: 'fhfa', i: "The estimated typical home value each year since 1975, restated in today's dollars using consumer price inflation (BLS CPI). Shows how much homes really cost compared with everything else, without inflation's effect. The last point is this year so far: Zillow's latest typical home value." },
+  hv_m2:         { l: 'Home value in today’s money supply', f: 'usd', src: 'fhfa', i: "The estimated typical home value each year since 1975, restated in today's money supply: each year's value × (M2 money supply now ÷ M2 that year), using the Federal Reserve's M2. A past value above today's means homes then cost more relative to all the money in the economy; below means they cost less. Like 'today's dollars', but adjusted for money growth instead of consumer prices. The last point is this year so far: Zillow's latest typical home value." },
+  hv_gold:       { l: 'Home value in gold (ounces)', f: 'num1', src: 'fhfa', i: "How many troy ounces of gold the typical home cost each year since 1975: that year's estimated home value ÷ that year's average gold price (World Bank, London fixing). Fewer ounces = homes got cheaper measured in gold. The last point is this year so far: Zillow's latest typical home value ÷ the latest monthly gold price." },
+  hv_btc:        { l: 'Home value in Bitcoin', f: 'btc', src: 'fhfa', i: "How many bitcoins the typical home cost each year since 2010, Bitcoin's first year with a market price: that year's estimated home value ÷ that year's average Bitcoin price (Blockchain.com until 2014, then Coinbase via the Federal Reserve Bank of St. Louis). Bitcoin's price swings a lot, so this moves mostly with Bitcoin, not with homes. The last point is this year so far: Zillow's latest typical home value ÷ the latest Bitcoin price." },
+  mtg_long:      { l: 'Mortgage payment since 1975', f: 'usd', src: 'fhfa', i: "Monthly principal and interest on the typical home each year since 1975: 20% down, a 30-year fixed loan at that year's average rate (Freddie Mac). In the dollars of each year (nominal). Excludes taxes and insurance. The last point is this year so far: Zillow's latest typical home value at the latest monthly rate." },
+  mtg_real:      { l: 'Real mortgage payment since 1975 (today’s dollars)', f: 'usd', src: 'fhfa', i: "The same monthly payment (typical home, 20% down, that year's average 30-year rate) restated in today's dollars using consumer price inflation (BLS CPI), so you can compare what buyers really paid each year. The last point is this year so far: Zillow's latest typical home value at the latest monthly rate." },
   hpi_change:    { l: 'Price change by year (since 1975)', f: 'pct', d: 1, src: 'fhfa', i: "How much home prices rose or fell each year, back to 1975 (FHFA House Price Index, based on repeat sales of the same homes)." },
   fair_value:    { l: 'Fair home value', f: 'usd', src: 'fair', i: "What the typical home would cost if prices were at their usual multiple of local income: household income × the place's average home-value-to-income ratio over the last 20 years. ZIP codes use their own income since 2020 and their county's (scaled) before that." },
   from_2022_peak:{ l: 'Change since the 2022 peak', f: 'pct', d: 1, src: 'zillow', i: "Today's home value compared with its highest month in 2022." },
@@ -918,7 +921,7 @@ const M = {
 // Sections in the sidebar (a data point may sit in more than one). START_HERE: the quick buttons at the top.
 const START_HERE = [['afford', 'What can I afford?'], ['hv', 'Home value'], ['hv_yoy', 'Price change'], ['school_score', 'Schools'], ['rent', 'Rent'], ['risk', 'Hazard risk'], ['walk', 'Walkability'], ['fc_1y', 'Forecast'], ['growth_score', 'Growth outlook']];
 const GROUPS = [
-  ['Home prices', ['hv', 'hv_yoy', 'hv_mom', 'hv_5y', 'sale_price', 'sale_price_yoy', 'hv_low', 'hv_high', 'sfr', 'sfr_yoy', 'condo', 'condo_yoy', 'from_2022_peak', 'crash_2007', 'hpi_change', 'hv_long', 'hv_real'], 'home'],
+  ['Home prices', ['hv', 'hv_yoy', 'hv_mom', 'hv_5y', 'sale_price', 'sale_price_yoy', 'hv_low', 'hv_high', 'sfr', 'sfr_yoy', 'condo', 'condo_yoy', 'from_2022_peak', 'crash_2007', 'hpi_change', 'hv_long', 'hv_real', 'hv_m2', 'hv_gold', 'hv_btc'], 'home'],
   ['Rents', ['rent', 'rent_yoy', 'rent_sfr', 'rent_3br', 'rent_4br', 'rent_census', 'fmr_0br', 'fmr_1br', 'fmr_2br', 'fmr_3br', 'fmr_4br', 'rent_pct_income'], 'key'],
   ['Affordability', ['salary_needed', 'mtg_pmt', 'mtg_pct_income', 'hv_income', 'buy_vs_rent', 'prop_tax', 'prop_tax_rate', 'mtg_long', 'mtg_real'], 'dollar'],
   ['Value and outlook', ['fair_value', 'overvalued', 'rent_overvalued', 'fc_1y', 'growth_score', 'market_heat'], 'target'],
@@ -969,6 +972,7 @@ function fmt(v, f, short) {
     case 'share': return (v * 100).toFixed(1) + '%';
     case 'ratio': return sign + a.toFixed(1) + '×';
     case 'r2': return sign + a.toFixed(2);
+    case 'btc': return sign + (a >= 1e6 && short ? (a / 1e6).toFixed(2) + 'M' : a >= 1e4 && short ? Math.round(a / 1e3) + 'K' : a >= 100 ? nf0.format(a) : a === 0 ? '0' : a.toFixed(2)); // bitcoins: 2 decimals when small, commas when large
     case 'num1': return sign + a.toFixed(1);
     case 'days': return nf0.format(v) + (short ? 'd' : ' days');
     case 'deg': return sign + a.toFixed(1) + '°F';
@@ -1986,6 +1990,12 @@ function refFor(k, h, p) {
     const ks = Object.keys(s), avg = ks.reduce((a, x) => a + s[x], 0) / ks.length;
     return { s: Object.fromEntries(ks.map(x => [x, avg])), l: `Average since ${ks.sort()[0].slice(0, 4)}: ${avg.toFixed(2)}%`, short: k === 'real_rate' ? 'Show average real rate' : k === 'fed_funds' ? 'Show average Fed funds rate' : k === 'curve_spread' ? 'Show average spread' : 'Show average spread', avg: 1 };
   }
+  if (k === 'hv_m2' || k === 'hv_gold') { // same flat average line, for the home value in money supply / gold (not Bitcoin: owner's choice)
+    const s = seriesFor(k, h, p); if (!s) return null;
+    const ks = Object.keys(s).filter(x => s[x] != null); if (ks.length < 2) return null;
+    const avg = ks.reduce((a, x) => a + s[x], 0) / ks.length;
+    return { s: Object.fromEntries(ks.map(x => [x, avg])), l: `Average since ${ks.sort()[0].slice(0, 4)}: ${fmtV(k, avg)}`, short: 'Show average', avg: 1 };
+  }
   if (REF_TREND[k]) { const s = seriesFor(k, h, p); const t = s && fairLine(s, incomeHist(h), REF_TREND[k]); return t && { s: t, l: k === 'rent' ? 'Fair rent (income-based)' : 'Fair value (income-based)', short: k === 'rent' ? 'Show fair rent' : 'Show fair value' }; }
   if (REF_CPI.has(k) && !(PREM.keys.size && !PREM.on) && D.meta.cpi && Object.keys(D.meta.cpi).length) {
     let s = D.meta.cpi;
@@ -2085,13 +2095,26 @@ function seriesFor(key, h, p) {
       const L = D.meta.long || {};
       return a.income && L.cpi && L.cpi_now ? mapSeries(a.income, (x, y) => L.cpi[y] ? x * L.cpi_now / L.cpi[y] : null) : null;
     }
-    case 'hv_real': case 'mtg_long': case 'mtg_real': {
+    case 'hv_long': case 'hv_real': case 'hv_m2': case 'hv_gold': case 'hv_btc': case 'mtg_long': case 'mtg_real': {
       // since 1975: FHFA value (scaled to Zillow) x that year's average 30-year rate, and CPI to restate in today's dollars
       const L = D.meta.long || {}, hl = a.hv_long;
       if (!hl || !L.rate || !L.cpi) return null;
       const real = y => L.cpi[y] && L.cpi_now ? L.cpi_now / L.cpi[y] : null;
-      if (key === 'hv_real') return mapSeries(hl, (x, y) => real(y) && x * real(y));
-      return mapSeries(hl, (x, y) => { if (!L.rate[y]) return null; const p = pmt(x, L.rate[y]); return key === 'mtg_long' ? p : real(y) && p * real(y); });
+      // Each chart ends with this year so far, from Zillow's latest typical home value (in today's dollars, today's money
+      // supply and today's payment that's the value itself), so it is up to date before FHFA's yearly figure comes out.
+      const hk = hv ? Object.keys(hv).sort() : [], hvNow = hk.length ? hv[hk[hk.length - 1]] : v.hv;
+      const nowY = hk.length ? hk[hk.length - 1].slice(0, 4) : null;
+      const withNow = (s, now) => !s || !nowY || !now || !isFinite(now) || Object.keys(s).some(k => k >= nowY) ? s : { ...s, [nowY]: now };
+      const R = (D.meta.rates || {}).mortgage || {}, rk = Object.keys(R).sort(), rateNow = rk.length ? R[rk[rk.length - 1]] : L.rate[nowY];
+      if (key === 'hv_long') return withNow(hl, hvNow);
+      if (key === 'hv_real') return withNow(mapSeries(hl, (x, y) => real(y) && x * real(y)), hvNow);
+      // M2, gold and Bitcoin prices (public meta)
+      const Q = D.meta.assets || {};
+      if (key === 'hv_m2') return Q.m2 && Q.m2_now ? withNow(mapSeries(hl, (x, y) => Q.m2[y] ? x * Q.m2_now / Q.m2[y] : null), hvNow) : null;
+      if (key === 'hv_gold') return Q.gold ? withNow(mapSeries(hl, (x, y) => Q.gold[y] ? x / Q.gold[y] : null), hvNow / Q.gold_now) : null;
+      if (key === 'hv_btc') return Q.btc ? withNow(mapSeries(hl, (x, y) => Q.btc[y] ? x / Q.btc[y] : null), hvNow / Q.btc_now) : null;
+      // payments: this year so far = today's home value at the latest monthly 30-year rate
+      return withNow(mapSeries(hl, (x, y) => { if (!L.rate[y]) return null; const p = pmt(x, L.rate[y]); return key === 'mtg_long' ? p : real(y) && p * real(y); }), hvNow && rateNow ? pmt(hvNow, rateNow) : null);
     }
     case 'ppsf': return h.ppsf;
     case 'med_sqft': return h.sqft;
@@ -2340,7 +2363,8 @@ const INTENT = {
   vote_r: 'politics political republican conservative red', vote_d: 'politics political democrat democratic liberal blue',
   gross_yield: 'investment investor return cash flow yield landlord rental', cap_rate: 'investment investor return cash flow landlord rental',
   price_rent: 'investment rent ratio', vacancy: 'vacant empty vacancy', permits: 'construction building new homes supply builders',
-  hv_real: 'inflation adjusted real', crash_2007: 'crash 2008 recession housing crisis', from_2022_peak: 'peak drop decline',
+  hv_real: 'inflation adjusted real', hv_m2: 'money supply m2 printing adjusted', hv_gold: 'gold ounces precious metal', hv_btc: 'bitcoin btc crypto cryptocurrency',
+  crash_2007: 'crash 2008 recession housing crisis', from_2022_peak: 'peak drop decline',
   temp: 'weather climate temperature warm cold', homeown: 'homeownership owners owning', denial: 'loan denied approval rejected',
   investor_pct: 'investors investor buyers', apps: 'loans applications mortgage demand',
 };
@@ -2519,6 +2543,7 @@ const EXTRA_SRC = {
   prop_tax: 'Zillow Research (home values)',
   mtg_long: 'Freddie Mac (mortgage rates)', mtg_real: 'Freddie Mac (mortgage rates); U.S. Bureau of Labor Statistics (CPI)',
   hmda_real_rate: 'U.S. Bureau of Labor Statistics (CPI)', hmda_spread: 'Federal Reserve (10-year Treasury)',
+  hv_m2: 'Federal Reserve (M2 money supply)', hv_gold: 'World Bank (gold price)', hv_btc: 'Blockchain.com and Coinbase via FRED (Bitcoin price)',
   hv_real: 'U.S. Bureau of Labor Statistics (CPI)', real_rate: 'U.S. Bureau of Labor Statistics (CPI)', income_today: 'U.S. Bureau of Labor Statistics (CPI)', inv_pct_houses: 'U.S. Census Bureau (housing units)',
 };
 function sourceParts(k, keys) {

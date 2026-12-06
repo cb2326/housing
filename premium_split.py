@@ -29,14 +29,16 @@ PREMIUM_SRC = {"acs", "age", "bea", "bls", "epa", "epa_air", "fema", "fhfa", "hm
 FREE_ANYWAY = {"t10", "fed_funds",
                "prop_tax", "prop_tax_rate",  # the free "Can I afford it?" uses the local property-tax rate
                # FHFA's index scaled to Zillow's home value (and, for payments, Freddie Mac's rate): private inputs
-               "hv_long", "hv_real", "mtg_long", "mtg_real"}
+               "hv_long", "hv_real", "mtg_long", "mtg_real",
+               # home value in today's money supply, in gold and in Bitcoin: Zillow-based too, free (owner's choice)
+               "hv_m2", "hv_gold", "hv_btc"}
 # Government data points that aren't map layers themselves, kept with their layers.
 PREMIUM_EXTRA = {"mig_out_income", "flood_zone_pct", "flood_claims_rate", "hurricane_risk",
                  "apps_yoy", "fmr_yoy"}  # (yearly change in HMDA applications and HUD rent: inputs to the outlook scores)
 # Pieces of a place's history bundle that are government-only (besides its yearly "a" figures).
 PREMIUM_HIST_PARTS = {"mig", "sch"}
 # Nationwide Premium series in meta.json.
-PREMIUM_META = {"rstar", "equity", "rate_mix"}
+PREMIUM_META = {"rstar", "equity", "rate_mix"}  # ("assets", the M2 / gold / Bitcoin prices for the home-value-in-… charts, stays public)
 # ZIP rankings lists built on government data.
 PREMIUM_RANKINGS = {"schools_under_500k", "walkable", "low_risk"}
 
