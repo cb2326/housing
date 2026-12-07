@@ -1589,9 +1589,9 @@ function showAccount(user) {
   const go = () => { if (!window.OHA_ACCOUNT || !slot) return;
     if (!user) { OHA_ACCOUNT.render(slot, null, { onMap: true }); roomForAccount(); return; } // visitors: "Sign in"
     const nm = ((user.user_metadata || {}).name || '').trim();
-    const st = { name: nm ? nm.split(/\s+/)[0] : String(user.email || '').split('@')[0], email: user.email, premium: PREM.on };
+    const st = { name: nm ? nm.split(/\s+/)[0] : String(user.email || '').split('@')[0], full: nm, named: !!nm, email: user.email, premium: PREM.on };
     try { localStorage.setItem('oha_acct', JSON.stringify(st)); } catch (e) {}
-    OHA_ACCOUNT.render(slot, st, { onMap: true, signOut: () => PREM.sb.auth.signOut() });
+    OHA_ACCOUNT.render(slot, st, { onMap: true, signOut: () => PREM.sb.auth.signOut(), setName: name => PREM.sb.auth.updateUser({ data: { name } }) });
     if (pill) pill.style.display = 'none'; roomForAccount(); };
   if (window.OHA_ACCOUNT) go(); else loadScript('/premium/account.js').then(go).catch(() => {});
 }

@@ -30,6 +30,7 @@
 .oa-menu a:hover, .oa-menu button:hover { background: var(--band, #f3f4f6); }
 .oa-menu a.oa-up { color: #fff; background: #6d28d9; text-align: center; margin: 4px 0; }
 .oa-menu a.oa-up:hover { background: #5b21b6; }
+.oa-menu .oa-add { color: var(--accent, #1e40af); }
 .oa-menu .oa-out { color: var(--muted, #4b5563); font-weight: 500; border-top: 1px solid var(--line, #e5e7eb); border-radius: 0 0 8px 8px; margin-top: 6px; }
 @media (max-width: 600px) { .oa-chip .oa-nm, .oa-chip .oa-pb, .oa-chip .oa-car { display: none; } .oa-chip { padding: 3px; } }
 .oa-welcome { background: var(--accent-soft, #e8eefc); border-bottom: 1px solid var(--line, #e5e7eb); font-size: 14px; color: var(--text, #111827); }
@@ -56,16 +57,31 @@
     slot.innerHTML = `<span class="oa-wrap"><button type="button" class="oa-chip ${p ? 'prem' : ''}" aria-haspopup="true" aria-expanded="false" title="Signed in as ${esc(st.email)}">`
       + `<span class="oa-av" aria-hidden="true">${ini}</span><span class="oa-nm">${nm}</span>${p ? '<span class="oa-pb">\u2605 Premium</span>' : ''}<span class="oa-car" aria-hidden="true">\u25be</span></button>`
       + `<div class="oa-menu" role="menu" hidden><div class="oa-who"><b>${nm}</b><span>${esc(st.email)}</span><br><span class="oa-st ${p ? 'on' : 'off'}">${p ? '\u2605 Premium \u00b7 active' : 'Free account'}</span></div>`
+      + (opts.setName && st.named === false ? '<button type="button" role="menuitem" class="oa-name oa-add">\u270e Add your name</button>' : '')
       + (p ? '' : '<a class="oa-up" role="menuitem" href="/premium/">\u2605 Get Premium</a>')
       + (opts.onMap ? '' : '<a role="menuitem" href="/us/">\ud83d\uddfa\ufe0f Open the map</a>')
       + (p ? '<a role="menuitem" href="/premium/">\ud83d\udcc4 My Premium reports</a>' : '')
       + `<a role="menuitem" href="/premium/">\u2699\ufe0f My account${p ? ' &amp; subscription' : ''}</a>`
+      + (opts.setName && st.named ? '<button type="button" role="menuitem" class="oa-name">\u270e Change your name</button>' : '')
       + '<button type="button" role="menuitem" class="oa-out">Sign out</button></div></span>';
     const chip = slot.querySelector('.oa-chip'), menu = slot.querySelector('.oa-menu');
     const show = on => { menu.hidden = !on; chip.setAttribute('aria-expanded', on); };
     chip.onclick = e => { e.stopPropagation(); show(menu.hidden); };
     document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.oa-menu')) show(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { show(false); chip.focus(); } });
+    // "Add your name" / "Change your name": saved on their account; shown here and on their printable reports
+    const nb = slot.querySelector('.oa-name');
+    if (nb) nb.onclick = async () => {
+      show(false);
+      const v = prompt('Your name (shown at the top of the page and on your printable reports):', st.named ? (st.full || st.name) : '');
+      if (v === null) return;
+      const full = v.replace(/[<>]/g, '').trim().slice(0, 60);
+      try { const r = await opts.setName(full); if (r && r.error) throw r.error; }
+      catch (e) { alert('Sorry, your name could not be saved. Please try again.'); return; }
+      const st2 = { ...st, full, named: !!full, name: full ? full.split(/\s+/)[0] : String(st.email || '').split('@')[0] };
+      remember(st2);
+      render(slot, st2, opts);
+    };
     slot.querySelector('.oa-out').onclick = async () => {
       try { localStorage.removeItem(CACHE); if (opts.signOut) await opts.signOut(); } catch (e) {}
       location.reload();
@@ -90,7 +106,8 @@
     if (!session) return { sb, st: null };
     const { data, error } = await sb.rpc('has_premium');
     const u = session.user;
-    return { sb, st: { name: firstName(u), email: u.email, premium: !error && data === true } };
+    const full = ((u.user_metadata || {}).name || '').trim();
+    return { sb, st: { name: firstName(u), full, named: !!full, email: u.email, premium: !error && data === true } };
   }
   const cached = () => { try { return JSON.parse(localStorage.getItem(CACHE) || 'null'); } catch (e) { return null; } };
   const remember = st => { try { if (st) localStorage.setItem(CACHE, JSON.stringify(st)); else localStorage.removeItem(CACHE); } catch (e) {} };
@@ -107,7 +124,7 @@
       if (opts.welcome && r.st && !r.st.premium && !opts.count) {
         try { const l = await fetch('/data/premium_keys.json').then(x => x.ok ? x.json() : null); if (l && l.keys) opts.count = l.keys.length; } catch (e) {}
       }
-      render(slot, r.st, { ...opts, signOut: () => r.sb.auth.signOut() });
+      render(slot, r.st, { ...opts, signOut: () => r.sb.auth.signOut(), setName: name => r.sb.auth.updateUser({ data: { name } }) });
     } catch (e) { if (!c) render(slot, null, opts); }
   }
   window.OHA_ACCOUNT = { mount, render, detect };
