@@ -13,6 +13,8 @@
   const css = `
 .oa-in { font-size: 14.5px; font-weight: 600; color: var(--muted, #4b5563); text-decoration: none; white-space: nowrap; }
 .oa-in:hover { color: var(--text, #111827); }
+.acct-map .oa-in { gap: 0 4px; }
+@media (max-width: 420px) { .oa-in { display: inline-block; white-space: normal; max-width: 72px; font-size: 12.5px; line-height: 1.2; text-align: center; } .oa-in span { white-space: nowrap; } .acct-map .oa-in { flex-direction: column; max-width: none; padding: 4px 8px; font-size: 11.5px; line-height: 1.15; } }
 .oa-wrap { position: relative; display: inline-block; }
 .oa-chip { display: inline-flex; align-items: center; gap: 8px; background: var(--panel, #fff); border: 1px solid var(--line, #e5e7eb); border-radius: 999px; padding: 4px 12px 4px 4px; font-size: 14px; font-weight: 600; font-family: inherit; color: var(--text, #111827); cursor: pointer; white-space: nowrap; }
 .oa-chip:hover { border-color: #9ca3af; }
@@ -50,7 +52,8 @@
     addCss();
     if (opts.premLink && !opts.premLink.dataset.oaTxt) opts.premLink.dataset.oaTxt = opts.premLink.textContent;
     if (!st) {
-      slot.innerHTML = opts.hideSignIn ? '' : '<a class="oa-in" href="/premium/">Sign in</a>';
+      slot.innerHTML = opts.hideSignIn ? '' : '<a class="oa-in" href="/premium/?signin"><span>Sign up /</span> <span>Sign in</span></a>';
+      const a = slot.querySelector('.oa-in'); if (a) a.onclick = e => { e.preventDefault(); openSignin(); };
       if (opts.welcome) opts.welcome.innerHTML = '';
       if (opts.premLink) opts.premLink.textContent = opts.premLink.dataset.oaTxt;
       return;
@@ -129,7 +132,71 @@
       render(slot, r.st, { ...opts, signOut: () => r.sb.auth.signOut(), setName: name => r.sb.auth.updateUser({ data: { name } }) });
     } catch (e) { if (!c) render(slot, null, opts); }
   }
-  window.OHA_ACCOUNT = { mount, render, detect };
+  // Sign in without leaving the page: the same email-link sign-in as the Premium page. The link in the email opens
+  // /premium/ (the address Supabase already allows); that page then sends the visitor straight back here ("oha-back").
+  const dcss = `
+.oa-dlg { border: 0; border-radius: 16px; padding: 0; width: min(420px, 92vw); box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); background: #fff; color: #111827; font-family: Inter, "Segoe UI", system-ui, sans-serif; }
+.oa-dlg::backdrop { background: rgba(17,24,39,.45); }
+.oa-dlg form { padding: 22px 22px 18px; }
+.oa-dlg h2 { font: 700 21px "Roboto Slab", Georgia, serif; margin: 0 0 6px; color: #172b6b; }
+.oa-dlg p { margin: 0 0 14px; color: #4b5563; font-size: 14px; line-height: 1.5; }
+.oa-dlg input[type=email] { width: 100%; box-sizing: border-box; font: 16px Inter, "Segoe UI", system-ui, sans-serif; border: 1px solid #e5e7eb; border-radius: 10px; padding: 11px 12px; color: #111827; background: #fff; }
+.oa-dlg input[type=email]:focus { outline: 3px solid #c7d2fe; border-color: #1e40af; }
+.oa-dlg .oa-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+.oa-dlg button { font: 600 14px Inter, "Segoe UI", system-ui, sans-serif; border-radius: 999px; padding: 9px 18px; cursor: pointer; border: 1px solid #c7d2fe; background: #fff; color: #1e40af; }
+.oa-dlg button.oa-send { background: #1e40af; border-color: #1e40af; color: #fff; }
+.oa-dlg button:disabled { opacity: .6; cursor: default; }
+.oa-dlg .oa-msg { margin-top: 12px; font-size: 14px; line-height: 1.5; }
+.oa-dlg .oa-msg.ok { color: #166534; } .oa-dlg .oa-msg.err { color: #b91c1c; }
+.oa-dlg small { display: block; margin-top: 12px; color: #4b5563; font-size: 12px; }
+.oa-dlg small a { color: #1e40af; }`;
+  let dlg = null;
+  function openSignin() {
+    if (!dlg) {
+      const s = document.createElement('style'); s.textContent = dcss; document.head.appendChild(s);
+      dlg = document.createElement('dialog'); dlg.className = 'oa-dlg'; dlg.setAttribute('aria-labelledby', 'oaDlgT');
+      dlg.innerHTML = '<form novalidate><h2 id="oaDlgT">Sign up or sign in</h2>'
+        + '<p>New here? Enter your email and we\u2019ll create your free account. Already a member? Use the same email. Either way we send you a link, no password needed.</p>'
+        + '<input type="email" autocomplete="email" placeholder="you@example.com" aria-label="Email address" required>'
+        + '<div class="oa-row"><button type="button" class="oa-cancel">Cancel</button><button type="submit" class="oa-send">Email me my link</button></div>'
+        + '<div class="oa-msg" role="status"></div>'
+        + '<small>By continuing you agree to our <a href="/terms/">Terms of use</a> and <a href="/privacy/">Privacy policy</a>.</small></form>';
+      document.body.appendChild(dlg);
+      const form = dlg.querySelector('form'), inp = dlg.querySelector('input'), send = dlg.querySelector('.oa-send'), msg = dlg.querySelector('.oa-msg');
+      dlg.querySelector('.oa-cancel').onclick = () => dlg.close();
+      dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+      form.addEventListener('submit', async e => {
+        e.preventDefault();
+        const email = inp.value.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.className = 'oa-msg err'; msg.textContent = 'Please enter a valid email address.'; return; }
+        send.disabled = true; msg.className = 'oa-msg'; msg.textContent = 'Sending\u2026';
+        try {
+          if (!window.OHA_SUPABASE) await loadScript(CFG);
+          const cfg = window.OHA_SUPABASE; if (!cfg || !cfg.url) throw new Error('no config');
+          const { createClient } = await import(LIB);
+          const sb = createClient(cfg.url, cfg.key, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: false } });
+          try { localStorage.setItem('oha-back', JSON.stringify({ u: location.pathname + location.search + location.hash, t: Date.now() })); } catch (x) {}
+          const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + '/premium/', shouldCreateUser: true } });
+          if (error) throw error;
+          send.textContent = 'Link sent \u2713';
+          setTimeout(() => { send.disabled = false; send.textContent = 'Send again'; }, 60000);
+          msg.className = 'oa-msg ok';
+          msg.textContent = 'Check your inbox: we sent a link to ' + email + '. Open it in this browser and you\u2019ll come right back to this page, signed in. It can take a minute, and sometimes lands in spam.';
+        } catch (err) {
+          send.disabled = false; msg.className = 'oa-msg err';
+          msg.textContent = /rate|security purposes|too many/i.test(String(err && err.message))
+            ? 'Too many sign-in emails were requested. Please wait a few minutes and try again.'
+            : 'Sorry, the sign-in email could not be sent. Please try again in a moment.';
+        }
+      });
+    }
+    const msg = dlg.querySelector('.oa-msg'), send = dlg.querySelector('.oa-send');
+    msg.textContent = ''; msg.className = 'oa-msg';
+    if (send.textContent !== 'Link sent \u2713') { send.disabled = false; send.textContent = 'Email me my link'; }
+    dlg.showModal(); dlg.querySelector('input').focus();
+  }
+
+  window.OHA_ACCOUNT = { mount, render, detect, openSignin };
 
   // Pages that place <span data-oha-account> get the button automatically (the homepage).
   function auto() {

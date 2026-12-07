@@ -208,6 +208,8 @@
   .pill-btn.prem-pill { background: #f3e8ff; color: #6d28d9; border-color: #c4b5fd; text-decoration: none; font-size: inherit; }
   .pill-btn.prem-pill:hover { background: #ede9fe; }
   html.embed .prem-pill { display: none !important; }
+  /* phones: "★ Premium" sits at the right end of the icon row, under the Sign up / Sign in button (its own row is gone) */
+  @media (max-width: 820px) { .topbar .pill-btn.prem-pill { position: absolute; right: calc(-1 * var(--acw, 0px)); top: var(--pt, 96px); padding: 7px 12px; } }
   html.embed .acct-map { display: none !important; }
   .acct-map:empty { display: none; }
   /* signed-in button: its own spot in the map's top-right corner; the buttons bar leaves room for it */
@@ -1580,6 +1582,11 @@ function fitTopbar() {
   const phone = innerWidth <= 820; // phones: the whole bar stops short of the button, as before
   bar.style.setProperty('--acct', phone ? '0px' : acct + 'px');
   bar.style.right = acct && (phone || !compact) ? (acct + edge) + 'px' : '';
+  if (phone) { // line "★ Premium" up with the icon row, right under the sign-in button
+    const t1 = bar.querySelector('.tools-row .pill-btn:not(.prem-pill)'), pp = bar.querySelector('.prem-pill');
+    bar.style.setProperty('--acw', acct + 'px');
+    if (t1 && pp) bar.style.setProperty('--pt', (t1.offsetTop + Math.round((t1.offsetHeight - pp.offsetHeight) / 2)) + 'px');
+  }
 }
 function roomForAccount() { fitTopbar(); }
 // Top-right corner of the map: "Sign in" for visitors; once signed in, a round button with their initial and

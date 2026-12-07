@@ -1403,6 +1403,7 @@ if (!cfg.url || !cfg.key || /PASTE/i.test(cfg.key)) {
     const email = emailIn.value.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.className = 'msg err'; msg.textContent = 'Please enter a valid email address.'; return; }
     sendBtn.disabled = true; msg.className = 'msg'; msg.textContent = 'Sending…';
+    try { localStorage.removeItem('oha-back'); } catch (x) {} // signing in from this page: stay here afterwards
     const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + '/premium/', shouldCreateUser: true } });
     if (error) {
       sendBtn.disabled = false; msg.className = 'msg err';
@@ -1417,6 +1418,10 @@ if (!cfg.url || !cfg.key || /PASTE/i.test(cfg.key)) {
     msg.textContent = `Check your inbox: we sent a link to ${email}. Open it on the device where you want to use Premium. It can take a minute, and sometimes lands in spam.`;
   });
 
+  // "Sign in" on the homepage and the map links here with ?signin: open the sign-in box straight away
+  const wantSignin = qs.has('signin');
+  let back = null;
+  if (wantSignin) history.replaceState(null, '', location.pathname + location.hash);
   sb.auth.onAuthStateChange((_event, session) => { setTimeout(() => render(session), 0); });
   const { data: { session } } = await sb.auth.getSession();
   if (/access_token|error_description/.test(location.hash)) {
@@ -1426,8 +1431,15 @@ if (!cfg.url || !cfg.key || /PASTE/i.test(cfg.key)) {
       msg.textContent = (/expired|invalid/i.test(why) ? 'That sign-in link has expired or was already used. ' : 'That sign-in link did not work. ') + 'Please request a new one.';
     }
     history.replaceState(null, '', location.pathname + '#top');
+    // signed in from the homepage or the map: go straight back there (within a day of asking for the link)
+    try { back = JSON.parse(localStorage.getItem('oha-back') || 'null'); localStorage.removeItem('oha-back'); } catch (x) {}
+    if (!(session && back && typeof back.u === 'string' && /^\/(?!\/)/.test(back.u) && !/^\/premium\//.test(back.u) && Date.now() - back.t < 864e5)) back = null;
   }
-  render(session);
+  if (back) location.replace(back.u);
+  else {
+    render(session);
+    if (wantSignin && !session && !dlg.open) openSignin();
+  }
 }
 </script>
 </body>
