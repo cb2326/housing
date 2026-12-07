@@ -99,7 +99,7 @@
   .gi { width: 17px; height: 17px; color: var(--accent); flex: none; }
   .group .dot { width: 7px; height: 7px; border-radius: 50%; background: #e76f51; display: inline-block; }
   .side-x { display: none; margin-left: auto; align-self: flex-start; border: 0; background: var(--panel-2); width: 34px; height: 34px; border-radius: 50%; font-size: 14px; cursor: pointer; align-items: center; justify-content: center; flex: none; }
-  .side-foot { padding: 10px 16px 14px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); }
+  .side-foot { padding: 8px 16px 10px; border-top: 1px solid var(--line); font-size: 10px; line-height: 1.4; color: var(--muted); }
   .side-foot a { color: inherit; }
 
   /* ---------- map + floating controls ---------- */
@@ -108,6 +108,19 @@
   .leaflet-container { font: inherit; background: var(--bg); }
   .topbar { position: absolute; top: 14px; left: 14px; right: 14px; z-index: 500; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; pointer-events: none; }
   .topbar > * { pointer-events: auto; }
+  /* the map level switcher, then the tools as small round icons (names show on hover), all in one row */
+  .lv-col { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; pointer-events: none; }
+  .tools-row { display: flex; flex-wrap: nowrap; gap: 6px; pointer-events: none; }
+  .lv-col > *, .tools-row > * { pointer-events: auto; }
+  .tools-row .btxt { display: none; }
+  .tools-row .pill-btn:not(.prem-pill) { width: 40px; height: 40px; padding: 0; justify-content: center; }
+  .tools-row .pill-btn svg { width: 17px; height: 17px; }
+  /* narrow map (a place's panel is open): search + name on the first row, levels + icons on the second */
+  .topbar.compact .place-search { flex: 0 1 calc(100% - var(--acct, 0px)); max-width: none; }
+  .topbar.compact .lv-col { gap: 6px; }
+  @media (min-width: 821px) { .topbar.compact .seg button { padding: 6px 9px; font-size: 13.5px; } }
+  .topbar.compact .tools-row { gap: 5px; }
+  .topbar.compact .tools-row .pill-btn:not(.prem-pill) { width: 36px; height: 36px; }
   .place-search { position: relative; flex: 1 1 320px; max-width: 520px; }
   .place-search input { width: 100%; padding: 12px 16px 12px 42px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow); }
   .place-search input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
@@ -195,6 +208,12 @@
   .pill-btn.prem-pill { background: #f3e8ff; color: #6d28d9; border-color: #c4b5fd; text-decoration: none; font-size: inherit; }
   .pill-btn.prem-pill:hover { background: #ede9fe; }
   html.embed .prem-pill { display: none !important; }
+  html.embed .acct-map { display: none !important; }
+  .acct-map:empty { display: none; }
+  /* signed-in button: its own spot in the map's top-right corner; the buttons bar leaves room for it */
+  .acct-map { position: absolute; top: 14px; right: 14px; z-index: 510; }
+  .acct-map .oa-chip { box-shadow: var(--shadow); }
+  .acct-map .oa-in { display: inline-flex; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px; box-shadow: var(--shadow); color: var(--text); }
   .ref-chk { display: inline-flex; align-items: center; gap: 7px; margin: 0 0 6px; font-size: 12.5px; color: var(--text); cursor: pointer; user-select: none; }
   .ref-chk input { accent-color: #1e40af; width: 15px; height: 15px; margin: 0; }
   .ref-sw { display: inline-block; width: 16px; border-top: 2.4px dashed #8a94a3; }
@@ -487,6 +506,9 @@
     .menu-btn { display: inline-flex; }
     .topbar { top: 10px; left: 10px; right: 10px; gap: 8px; }
     .place-search { flex-basis: 100%; max-width: none; order: -1; }
+    .acct-map { top: 10px; right: 10px; }
+    .lv-col, .tools-row { display: contents; } /* phones keep their own layout */
+    .topbar { align-items: center; }
     .seg button { padding: 6px 8px; font-size: 13px; }
     .pill-btn { padding: 8px 12px; font-size: 13px; }
     #tableBtn .btxt, #labelBtn .btxt, #rankBtn .btxt, #timeBtn .btxt, #affordBtn .btxt, #appBtn .btxt { display: none; }
@@ -527,8 +549,8 @@
     .side-x { display: inline-flex; }
     .side-support { margin: 0 12px 6px; padding: 6px 10px; gap: 8px; }
     .side-support small { display: none; }
-    .side-foot { font-size: 11px; line-height: 1.4; padding: 6px 16px calc(8px + env(safe-area-inset-bottom)); }   /* credits and "Created by" stay visible on phones */
-    .side-foot a { font-size: 12.5px; }
+    .side-foot { font-size: 10px; line-height: 1.35; padding: 6px 16px calc(8px + env(safe-area-inset-bottom)); }   /* credits and "Created by" stay visible on phones */
+    .side-foot a { font-size: 10.5px; }
     .drawer header h2 { font-size: 19px; }
     .table-view { inset: 120px 8px 8px; }
     .leaflet-control-zoom { display: none; }
@@ -634,6 +656,7 @@
     </div>
     <div class="aff-wrap" id="affordWrap" hidden><div class="afford" id="affordBox" role="dialog" aria-modal="true" aria-label="What can I afford?"></div></div>
     <div id="map"></div>
+    <div id="acctMap" class="acct-map"></div>
     <div class="topbar">
       <button class="pill-btn menu-btn" id="menuBtn" type="button" aria-label="Data points"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Data</button>
       <div class="place-search">
@@ -642,15 +665,18 @@
         <button type="button" class="locate-btn" id="locateBtn" title="Show the ZIP code I'm in" aria-label="Show the ZIP code I'm in"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg></button>
         <div class="results" id="results"></div>
       </div>
+      <div class="lv-col">
       <div class="seg" id="levels" role="tablist" aria-label="Map level">
         <button data-level="us" type="button" title="The whole United States">US</button><button data-level="state" type="button">State</button><button data-level="metro" type="button">Metro</button><button data-level="county" type="button" class="on">County</button><button data-level="zip" type="button">Zip</button>
       </div>
+      <div class="tools-row">
       <button class="pill-btn" id="tableBtn" type="button" title="Every place as a sortable list (works without the map)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg><span class="btxt">Table</span></button>
       <button class="pill-btn afford-pill" id="affordBtn" type="button" title="Enter your income and savings to see where you can afford a home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M12 17v-6M10 12.5c0-.8.9-1.5 2-1.5s2 .6 2 1.4-.9 1.1-2 1.4-2 .7-2 1.5.9 1.4 2 1.4 2-.6 2-1.4"/></svg><span class="btxt">What can I afford?</span></button>
       <button class="pill-btn" id="rankBtn" type="button" title="Ready-made top 25 lists"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21V11M16 21V7M12 21V3M4 21h16"/></svg><span class="btxt">Rankings</span></button>
       <button class="pill-btn" id="timeBtn" type="button" title="Replay home values on the map since 2000"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="btxt">Over time</span></button>
       <button class="pill-btn cmp-pill" id="cmpBtn" type="button" title="Compare up to 4 places side by side"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18V9M10 18V5M16 18v-7M3 21h18"/></svg><span class="btxt" id="cmpBtnTxt">Compare</span></button>
       <a class="pill-btn prem-pill" id="premPill" href="/premium/" title="Top markets, outlook scores, printable reports and a watchlist" data-goal="premium-pill">★ Premium</a>
+      </div></div>
     </div>
     <div class="legend" id="legend"></div>
     <div class="zip-hint" id="zipHint"><b>Pick a county to see its ZIP codes</b><span>Click any county on the map, or search a county or ZIP code above.</span></div>
@@ -1529,16 +1555,45 @@ async function premiumCheck() {
     if (!list || !Array.isArray(list.keys)) return; // Premium isn't switched on: everything stays as it was
     PREM.keys = new Set(list.keys); PREM.levels = list.levels || {};
     // Only visitors who have signed in before load the sign-in library.
-    if (!Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) return;
+    if (!Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) { showAccount(null); return; }
     if (!window.OHA_SUPABASE) await loadScript(SB_CFG_URL);
     const cfg = window.OHA_SUPABASE; if (!cfg || !cfg.url) return;
     const { createClient } = await import(SB_LIB);
     PREM.sb = createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
     const { data: { session } } = await PREM.sb.auth.getSession();
-    if (!session) return;
+    if (!session) { showAccount(null); return; }
     const { data, error } = await PREM.sb.rpc('has_premium');
     PREM.on = !error && data === true;
+    showAccount(session.user);
   } catch (e) { PREM.on = false; }
+}
+// The buttons bar never runs under the corner button. Wide map: the whole bar stops short of it. Narrow map
+// ("compact"): only the search box makes room, so the level buttons and tool icons get the full second row.
+function fitTopbar() {
+  const slot = document.getElementById('acctMap'), bar = document.querySelector('.topbar');
+  if (!bar) return;
+  const acct = slot && slot.firstElementChild ? slot.offsetWidth + 10 : 0;
+  const edge = innerWidth <= 820 ? 10 : 14;
+  const box = bar.parentElement.getBoundingClientRect(), left = bar.getBoundingClientRect().left;
+  const compact = box.right - left - edge - acct < 880;
+  bar.classList.toggle('compact', compact);
+  const phone = innerWidth <= 820; // phones: the whole bar stops short of the button, as before
+  bar.style.setProperty('--acct', phone ? '0px' : acct + 'px');
+  bar.style.right = acct && (phone || !compact) ? (acct + edge) + 'px' : '';
+}
+function roomForAccount() { fitTopbar(); }
+// Top-right corner of the map: "Sign in" for visitors; once signed in, a round button with their initial and
+// first name (and a Premium badge for members), which also replaces the Premium pill.
+function showAccount(user) {
+  const slot = document.getElementById('acctMap'), pill = document.getElementById('premPill');
+  const go = () => { if (!window.OHA_ACCOUNT || !slot) return;
+    if (!user) { OHA_ACCOUNT.render(slot, null, { onMap: true }); roomForAccount(); return; } // visitors: "Sign in"
+    const nm = ((user.user_metadata || {}).name || '').trim();
+    const st = { name: nm ? nm.split(/\s+/)[0] : String(user.email || '').split('@')[0], email: user.email, premium: PREM.on };
+    try { localStorage.setItem('oha_acct', JSON.stringify(st)); } catch (e) {}
+    OHA_ACCOUNT.render(slot, st, { onMap: true, signOut: () => PREM.sb.auth.signOut() });
+    if (pill) pill.style.display = 'none'; roomForAccount(); };
+  if (window.OHA_ACCOUNT) go(); else loadScript('/premium/account.js').then(go).catch(() => {});
 }
 async function premiumGet(path) {
   const { data, error } = await PREM.sb.storage.from('premium').download('data/' + path);
@@ -1835,6 +1890,9 @@ function placeZipBanner() {
   b.style.top = Math.round(tb.getBoundingClientRect().bottom - b.offsetParent.getBoundingClientRect().top + 10) + 'px';
 }
 new ResizeObserver(placeZipBanner).observe(document.querySelector('.topbar'));
+// Re-fit the buttons bar whenever the map's size changes (window resized, a place's panel opened or closed).
+{ const tb = document.querySelector('.topbar');
+  const ro = new ResizeObserver(() => fitTopbar()); ro.observe(tb.parentElement); ro.observe(tb); }
 const drawer = document.getElementById('drawer');
 // "Full report" button: the place's own page (states, metros and counties), from data/pages.json.
 let pagesIndex = null;

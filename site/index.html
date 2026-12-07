@@ -73,6 +73,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .nav .links a:hover { color: var(--text); }
 .nav .cta { font-size: 14px; padding: 9px 16px; }
 @media (max-width: 860px) { .nav .links { display: none; } }
+.nav .links a { white-space: nowrap; }
+/* room for the signed-in button: the two least-used links step aside on mid-size screens */
+@media (max-width: 1100px) { .nav .links a[href="#how"], .nav .links a[href="#news"] { display: none; } }
 .nav .cta { white-space: nowrap; }
 @media (max-width: 420px) { .brand b { font-size: 16px; } .nav .cta { padding: 8px 12px; font-size: 13px; } .nav .in { gap: 10px; } }
 /* hero */
@@ -287,7 +290,9 @@ footer a:hover { color: var(--text); }
   <a class="brand" href="#top"><span class="logo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><b>Open Housing Atlas</b></a>
   <nav class="links" aria-label="Main"><a href="#maps">Maps</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#news">Newsletter</a><a href="/premium/" class="prem-link">★ Premium</a></nav>
   <a class="btn blue cta" href="/us/">Open the map</a>
+  <span id="acctSlot" data-oha-account data-welcome="#welcomeSlot" data-prem-link=".nav .links .prem-link"></span>
 </div></header>
+<div id="welcomeSlot"></div>
 
 <main id="top">
 <section class="hero"><div class="in">
@@ -531,5 +536,6 @@ document.getElementById('nl').addEventListener('submit', e => {
 });
 </script>
 
+<script src="/premium/account.js" defer></script>
 </body>
 </html>
