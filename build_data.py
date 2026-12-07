@@ -1880,32 +1880,68 @@ def price_parities():
     return out
 
 
+def fhfa_saved(lvl, d=None):
+    """The last good FHFA index for one level, kept in data_cache/fhfa/ (saved by the workflow). With d: save it.
+    FHFA's site sometimes refuses or times out for GitHub's servers; without this, every long-run data point
+    (home value since 1975, in gold, in Bitcoin, in money supply, mortgage payment since 1975...) would vanish."""
+    path = os.path.join(DCACHE, "fhfa", f"{lvl}.json.gz")
+    if d is not None:
+        write_json_gz(path, d)
+        return d
+    try:
+        with gzip.open(path, "rt", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
 def fhfa_hpi():
     """FHFA house price index (all transactions), one value a year back to 1975, for states, metros, counties and ZIPs.
-    Returns {"state"|"metro"|"county"|"zip": {id: {year: index}}}."""
+    Returns {"state"|"metro"|"county"|"zip": {id: {year: index}}}. A level FHFA can't send this time (site down,
+    blocked, or an error page in place of the file) uses the last good copy."""
     out = {}
+    MIN = {"us": 1, "state": 40, "metro": 300, "county": 1500, "zip": 5000}  # fewer places than this: not a real file
+
+    def keep(lvl, d):
+        if len(d) >= MIN[lvl]:
+            out[lvl] = fhfa_saved(lvl, d)
+            print(f"  FHFA {lvl}: {len(d)} places")
+            return
+        old = fhfa_saved(lvl)
+        if old:
+            out[lvl] = old
+            print(f"  (FHFA {lvl}: only {len(d)} places this time; using the last good copy, {len(old)} places)")
+        elif d:
+            out[lvl] = d
+            print(f"  FHFA {lvl}: {len(d)} places (no saved copy to fall back on)")
+        else:
+            print(f"  (FHFA {lvl}: not available and no saved copy)")
+
+    d = {}
     try:  # the whole country: year, change, index
-        data = fetch("https://www.fhfa.gov/hpi/download/annual/hpi_at_national.xlsx", "fhfa_hpi_at_national.xlsx", PLAIN, timeout=120, tries=2)
-        out["us"] = {"US": {row[0]: round(num(row[2]), 2) for row in xlsx_rows(data) if len(row) > 2 and row[0].isdigit() and num(row[2])}}
+        data = fetch("https://www.fhfa.gov/hpi/download/annual/hpi_at_national.xlsx", "fhfa_hpi_at_national.xlsx", PLAIN, timeout=120, tries=3)
+        s = {row[0]: round(num(row[2]), 2) for row in xlsx_rows(data) if len(row) > 2 and row[0].isdigit() and num(row[2])}
+        if s:
+            d = {"US": s}
     except Exception as e:
         print(f"  (FHFA national not available: {e})")
+    keep("us", d)
     for lvl, name, idc, yc in (("state", "hpi_at_state", 2, 3), ("metro", "hpi_at_cbsa", 0, 2), ("county", "hpi_at_county", 2, 3),
                                ("zip", "hpi_at_zip5", 0, 1)):
+        d = {}
         try:
-            data = fetch(f"https://www.fhfa.gov/hpi/download/annual/{name}.xlsx", f"fhfa_{name}.xlsx", PLAIN, timeout=180, tries=2)
+            data = fetch(f"https://www.fhfa.gov/hpi/download/annual/{name}.xlsx", f"fhfa_{name}.xlsx", PLAIN, timeout=180, tries=3)
+            for row in xlsx_rows(data):
+                if len(row) <= yc + 2 or not row[yc].isdigit():
+                    continue
+                pid = row[idc].strip()
+                hpi = num(row[yc + 2])
+                if hpi is None or (lvl == "metro" and len(pid) != 5):
+                    continue
+                d.setdefault(pid, {})[row[yc]] = round(hpi, 2)
         except Exception as e:
             print(f"  (FHFA {name} not available: {e})")
-            continue
-        d = out.setdefault(lvl, {})
-        for row in xlsx_rows(data):
-            if len(row) <= yc + 2 or not row[yc].isdigit():
-                continue
-            pid = row[idc].strip()
-            hpi = num(row[yc + 2])
-            if hpi is None or (lvl == "metro" and len(pid) != 5):
-                continue
-            d.setdefault(pid, {})[row[yc]] = round(hpi, 2)
-        print(f"  FHFA {lvl}: {len(d)} places")
+        keep(lvl, d)
     return out
 
 
