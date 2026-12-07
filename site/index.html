@@ -75,7 +75,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 @media (max-width: 860px) { .nav .links { display: none; } }
 .nav .links a { white-space: nowrap; }
 /* room for the signed-in button: the two least-used links step aside on mid-size screens */
-@media (max-width: 1100px) { .nav .links a[href="#how"], .nav .links a[href="#news"] { display: none; } }
+@media (max-width: 1100px) { .nav .links a[href="#news"] { display: none; } }
 .nav .cta { white-space: nowrap; }
 @media (max-width: 420px) { .brand b { font-size: 16px; } .nav .cta { padding: 8px 12px; font-size: 13px; } .nav .in { gap: 10px; } }
 /* hero */
@@ -145,6 +145,29 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .chartcard .k { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
 .chartcard .k i { display: inline-block; width: 16px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 5px; }
 @media (max-width: 860px) { .spot { grid-template-columns: 1fr; } }
+.spot .badge.prem { background: var(--prem-soft); color: var(--prem); }
+.spot-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.spot-cta span { font-size: 14px; color: var(--muted); }
+.spot-cta span a { color: var(--prem); font-weight: 700; text-decoration: none; }
+.hero .trust .tprem { color: #fbbf24; font-weight: 700; text-decoration: none; }
+.hero .trust .tprem:hover { text-decoration: underline; }
+.ptag { display: inline-block; vertical-align: 2px; font: 700 11px var(--sans); background: var(--prem-soft); color: var(--prem); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.country em.free { font: 700 11px var(--sans); font-style: normal; background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 999px; vertical-align: 3px; margin-left: 4px; }
+.country em.free.prem { background: var(--prem-soft); color: var(--prem); margin-left: 0; }
+.pz .sub b { color: #fff; }
+.pz .sub .pz-us { display: inline-block; font: 700 11.5px var(--sans); padding: 2px 9px; border-radius: 999px; vertical-align: 2px; }
+.src-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, .85fr) minmax(0, 1.15fr); gap: 12px; align-items: start; }
+@media (min-width: 601px) { #sources-band { padding-block: 44px; } #sources-band .sub { margin-bottom: 18px; } }
+.src-g { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+
+.src-h { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 10px; }
+.src-ic { width: 32px; height: 32px; border-radius: 9px; background: var(--accent-soft); display: grid; place-items: center; font-size: 17px; }
+.src-h b { font: 700 16px var(--slab); }
+.src-h small { font-size: 12.5px; color: var(--muted); }
+.src-g .sources { gap: 6px; }
+.src-g .sources span { background: var(--band); border-color: transparent; font-size: 13px; padding: 4px 11px; }
+@media (max-width: 1000px) and (min-width: 761px) { .src-grid { grid-template-columns: 1fr 1fr; } .src-g:first-child { grid-column: 1 / -1; } }
+@media (max-width: 760px) { .src-grid { grid-template-columns: 1fr; gap: 8px; } .src-g { padding: 10px 12px; } .src-h { margin-bottom: 6px; } .src-ic { width: 26px; height: 26px; font-size: 14px; } .src-h b { font-size: 15px; } .src-g .sources span { font-size: 12px; padding: 3px 9px; } }
 /* how it works */
 .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; counter-reset: s; }
 .step { position: relative; padding: 18px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
@@ -281,6 +304,146 @@ footer a:hover { color: var(--text); }
   footer .in > :first-child, footer .in > :last-child { grid-column: 1 / -1; }
   footer a { margin: 2px 0; }
 }
+/* Premium section: what's free vs Premium, what Premium adds, and a sample report */
+.pz { background: radial-gradient(1100px 420px at 85% -10%, var(--hero-2), transparent 60%), var(--hero); color: var(--on-hero); }
+.pz h2 { color: #fff; }
+.pz .kick { color: #fbbf24; }
+.pz .sub { color: var(--on-hero-muted); }
+.pz-tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 30px; }
+.pz-tier { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; }
+.pz-tier.pro { background: rgba(109,40,217,.22); border-color: #a78bfa; }
+.pz-h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.pz-h b { font: 700 18px var(--slab); }
+.pz-f { font-size: 22px; line-height: 1; }
+.pz-tier.pro .pz-f { color: #fbbf24; }
+.pz-h em { margin-left: auto; font: 700 11.5px var(--sans); font-style: normal; padding: 3px 10px; border-radius: 999px; }
+.pz-free { background: #dcfce7; color: #166534; }
+.pz-us { background: #ede9fe; color: #5b21b6; }
+.pz-tier p { margin: 0 0 10px; color: var(--on-hero-muted); font-size: 14.5px; line-height: 1.5; flex: 1; }
+.pz-tier a { color: #fff; font-weight: 700; font-size: 14px; text-decoration: none; }
+.pz-tier a:hover { text-decoration: underline; }
+.pz-main { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 34px; align-items: start; }
+.pz-t { font: 700 18px var(--slab); margin: 0 0 12px; color: #fff; }
+.pz-feats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+.pz-feats > div { background: #fff; color: #111827; border-radius: 14px; padding: 14px; border-top: 3px solid #6d28d9; }
+.pz-feats i { font-style: normal; font-size: 18px; margin-right: 7px; }
+.pz-feats b { font: 700 15.5px var(--slab); color: #0f1f4d; }
+.pz-feats span { display: block; font-size: 13.5px; color: #4b5563; line-height: 1.45; margin-top: 5px; }
+.pz-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pz-chips span { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); border-radius: 999px; padding: 6px 13px; font-size: 13.5px; font-weight: 600; }
+.pz-src { color: var(--on-hero-muted); font-size: 13px; margin: 12px 0 0; }
+.pz-thumb { display: block; width: 100%; position: relative; border: 0; padding: 0; background: #fff; border-radius: 12px; overflow: hidden; cursor: zoom-in; box-shadow: 0 24px 50px -20px rgba(0,0,0,.6); transform: rotate(1.2deg); transition: transform .2s; text-align: left; font: inherit; }
+.pz-thumb:hover { transform: rotate(0) translateY(-3px); }
+.pz-page { max-height: 760px; overflow: hidden; pointer-events: none; }
+.pz-thumb { min-width: 0; }
+.pz-thumb::after { content: ""; position: absolute; inset: auto 0 0; height: 45%; background: linear-gradient(transparent, #fff 80%); pointer-events: none; }
+.pz-sc { background: #fff; color: #111827; border-radius: 14px; padding: 14px 16px; border-top: 3px solid #6d28d9; margin-bottom: 22px; box-shadow: 0 18px 40px -22px rgba(0,0,0,.6); }
+.pz-sc-h { font: 700 15px var(--slab); color: #0f1f4d; margin-bottom: 8px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; }
+.pz-sc-h small { font: 500 12px var(--sans); color: #6b7280; }
+.pz-r { display: grid; grid-template-columns: 118px minmax(0, 1fr) 34px 98px; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid #f1f5f9; font-size: 14px; }
+.pz-n { font-weight: 600; white-space: nowrap; }
+.pz-bar { height: 8px; background: #f1f5f9; border-radius: 99px; overflow: hidden; }
+.pz-bar i { display: block; height: 100%; border-radius: 99px; }
+.pz-r b { font: 800 18px var(--sans); text-align: right; }
+.pz-r em { font-style: normal; font-size: 12.5px; font-weight: 700; }
+.pz-proof { margin: 8px 0 0; font-size: 12.5px; color: #4b5563; line-height: 1.45; background: #ecfdf5; border-radius: 8px; padding: 7px 10px; }
+.pz-proof b { color: #047857; }
+@media (max-width: 600px) { .pz-r { grid-template-columns: 104px minmax(0, 1fr) 30px; font-size: 13px; } .pz-r em { display: none; } }
+.pz-cap { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; font: 700 18px var(--slab); }
+.pz-tag { background: #fbbf24; color: #78350f; font: 700 11.5px var(--sans); padding: 4px 10px; border-radius: 999px; }
+.pz-open { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 2; background: #e76f51; color: #fff; font: 700 14px var(--sans); padding: 10px 18px; border-radius: 999px; white-space: nowrap; box-shadow: 0 6px 16px -6px rgba(231,111,81,.8); }
+.pz-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 30px; }
+.pz-cta span { color: var(--on-hero-muted); font-size: 14px; }
+.pz-dlg { border: 0; padding: 0; border-radius: 16px; width: min(880px, 96vw); max-height: 92vh; background: #eef0f4; box-shadow: 0 30px 80px -20px rgba(0,0,0,.6); }
+.pz-dlg[open] { display: flex; flex-direction: column; }
+.pz-dlg::backdrop { background: rgba(15,31,77,.7); }
+.pz-dh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 14px; background: #fff; border-bottom: 1px solid #e5e7eb; }
+.pz-sw { display: inline-flex; background: #0f1f4d; border-radius: 999px; padding: 3px; }
+.pz-sw button { border: 0; background: none; color: #c7d4f5; font: 600 13px var(--sans); padding: 7px 13px; border-radius: 999px; cursor: pointer; }
+.pz-sw button.on { background: #e76f51; color: #fff; }
+.pz-note { font-size: 12.5px; color: #4b5563; flex: 1 1 200px; }
+.pz-x { border: 0; background: #f1f5f9; width: 34px; height: 34px; border-radius: 50%; font-size: 15px; cursor: pointer; color: #111827; }
+.pz-body { overflow: auto; padding: 12px; }
+/* the sample report itself, in the same look as the Premium page (always on white paper) */
+.sr { --gold: #6d28d9; --muted: #4b5563; --line: #e5e7eb; --accent: #1e40af; --accent-soft: #e8eefc; width: 816px; font-size: 12.5px; line-height: 1.45; color: #1f2937; background: transparent; }
+.sr.paper { margin: 0 auto; }
+.sr .sheet { background: #fff; min-height: 1056px; padding: 30px 44px 22px; display: flex; flex-direction: column; border-top: 8px solid #0f1f4d; border-radius: 4px; }
+.sr.paper .sheet { margin-bottom: 14px; box-shadow: 0 6px 30px rgba(0,0,0,.12); }
+.sr .grow { flex: 1; }
+.sr .ph { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid var(--gold); padding-bottom: 12px; }
+.sr .ph .logo { display: flex; align-items: center; gap: 10px; width: auto; height: auto; background: none; border-radius: 0; font: 700 16px var(--slab); color: #172b6b; }
+.sr .ph .logo svg { width: 26px; height: 26px; }
+.sr .who { text-align: right; font-size: 12px; color: var(--muted); }
+.sr .who span { color: #111827; font-weight: 600; }
+.sr h2 { font: 700 26px var(--slab); color: #0f1f4d; margin: 12px 0 0; }
+.sr .sub { color: var(--muted); margin: 2px 0 10px; font-size: 12.5px; max-width: none; }
+.sr .plain { background: #faf8ff; border-left: 4px solid var(--gold); padding: 9px 13px; margin: 0 0 10px; line-height: 1.5; }
+.sr h3 { font: 600 14px var(--slab); color: #4c1d95; margin: 12px 0 6px; }
+.sr .kgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.sr .kgrid div { border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; background: #fcfcfe; }
+.sr .kgrid span, .sr .big3 span { display: block; font-size: 11px; color: var(--muted); }
+.sr .kgrid b { font-size: 16px; }
+.sr .sect { display: flex; align-items: center; gap: 10px; margin: 12px 0 7px; padding: 7px 12px; font: 700 15px var(--slab); background: #f5f3ff; color: #4c1d95; border-left: 4px solid var(--gold); border-radius: 6px; }
+.sr .sect.risk { background: #fff7ed; color: #9a3412; border-left-color: #e76f51; }
+.sr .sect small { margin-left: auto; font: 500 11px var(--sans); opacity: .8; }
+.sr .cmp { display: block; font-size: 10px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sr .cmp.hi { color: #b45309; }
+.sr .big3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.sr .big3 > div { border-radius: 10px; padding: 9px 11px; background: #fff; border: 1px solid var(--line); border-top: 3px solid var(--gold); }
+.sr .big3 b { font: 700 20px var(--slab); color: #0f1f4d; }
+.sr .big3 em { display: block; font-style: normal; font-size: 10.5px; color: var(--muted); }
+.sr table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.sr td { padding: 4px 0; border-bottom: 1px solid var(--line); }
+.sr td:last-child { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sr .calc td:first-child { color: #374151; }
+.sr .calc tr.tot td { border-top: 2px solid #111827; border-bottom: 0; font-weight: 700; padding-top: 7px; }
+.sr .calc tr.tot td:last-child { font-size: 14px; }
+.sr .fmr { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 5px 0 3px; }
+.sr .fmr > div { border: 1px solid var(--line); border-radius: 6px; padding: 4px 5px; text-align: center; }
+.sr .fmr > div.used { border: 2px solid #1e40af; background: var(--accent-soft); padding: 3px 4px; }
+.sr .fmr span { display: block; font-size: 10px; color: var(--muted); }
+.sr .fmr b { font-size: 12.5px; }
+.sr .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sr .checks li { display: grid; grid-template-columns: 20px 1fr; gap: 6px; font-size: 12px; line-height: 1.4; }
+.sr .checks li i { font-style: normal; font-weight: 700; text-align: center; border-radius: 50%; width: 18px; height: 18px; line-height: 18px; font-size: 11px; color: #fff; }
+.sr .checks .g i { background: #059669; } .sr .checks .w i { background: #d97706; } .sr .checks .n i { background: #6b7280; }
+.sr .twocol { display: grid; gap: 20px; }
+.sr .yr { display: inline-block; font: 600 10px var(--sans); color: #4338ca; background: #eef2ff; border-radius: 4px; padding: 0 4px; margin-left: 3px; vertical-align: 1px; }
+.sr .note { font-size: 11px; color: var(--muted); line-height: 1.45; }
+.sr .foot { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 8px; font-size: 10.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; }
+.sr .foot span:last-child { white-space: nowrap; }
+@media (max-width: 900px) { .pz-tiers { grid-template-columns: 1fr; gap: 10px; } .pz-main { grid-template-columns: minmax(0, 1fr); gap: 24px; } .pz-right { max-width: 440px; margin: 0 auto; width: 100%; } }
+@media (max-width: 600px) {
+  .pz-tiers { margin-bottom: 20px; gap: 8px; }
+  .pz-tier { padding: 12px 14px; }
+  .pz-tier p { font-size: 13.5px; margin-bottom: 6px; }
+  .pz-feats { gap: 8px; margin-bottom: 18px; }
+  .pz-feats > div { padding: 10px; }
+  .pz-feats i { font-size: 16px; margin-right: 5px; }
+  .pz-feats b { font-size: 14px; }
+  .pz-feats span { font-size: 12.5px; }
+  .pz-chips span { font-size: 12.5px; padding: 4px 10px; }
+  .pz-page { max-height: 1000px; }
+  .pz-sc { background: #fff; color: #111827; border-radius: 14px; padding: 14px 16px; border-top: 3px solid #6d28d9; margin-bottom: 22px; box-shadow: 0 18px 40px -22px rgba(0,0,0,.6); }
+.pz-sc-h { font: 700 15px var(--slab); color: #0f1f4d; margin-bottom: 8px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; }
+.pz-sc-h small { font: 500 12px var(--sans); color: #6b7280; }
+.pz-r { display: grid; grid-template-columns: 118px minmax(0, 1fr) 34px 98px; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid #f1f5f9; font-size: 14px; }
+.pz-n { font-weight: 600; white-space: nowrap; }
+.pz-bar { height: 8px; background: #f1f5f9; border-radius: 99px; overflow: hidden; }
+.pz-bar i { display: block; height: 100%; border-radius: 99px; }
+.pz-r b { font: 800 18px var(--sans); text-align: right; }
+.pz-r em { font-style: normal; font-size: 12.5px; font-weight: 700; }
+.pz-proof { margin: 8px 0 0; font-size: 12.5px; color: #4b5563; line-height: 1.45; background: #ecfdf5; border-radius: 8px; padding: 7px 10px; }
+.pz-proof b { color: #047857; }
+@media (max-width: 600px) { .pz-r { grid-template-columns: 104px minmax(0, 1fr) 30px; font-size: 13px; } .pz-r em { display: none; } }
+.pz-cap { font-size: 16px; }
+  .pz-tag { white-space: nowrap; font-size: 10.5px; }
+  .pz-cta { margin-top: 20px; }
+  .pz-cta .btn { width: 100%; justify-content: center; }
+  .pz-dlg { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; }
+  .pz-note { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pz-thumb, .pz-thumb:hover { transform: none; transition: none; } }
 </style>
 </head>
 <body>
@@ -288,7 +451,7 @@ footer a:hover { color: var(--text); }
 
 <header class="nav"><div class="in">
   <a class="brand" href="#top"><span class="logo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><b>Open Housing Atlas</b></a>
-  <nav class="links" aria-label="Main"><a href="#maps">Maps</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#news">Newsletter</a><a href="/premium/" class="prem-link">★ Premium</a></nav>
+  <nav class="links" aria-label="Main"><a href="#maps">Maps</a><a href="#features">Features</a><a href="#premium">Pricing</a><a href="#news">Newsletter</a><a href="/premium/" class="prem-link">★ Premium</a></nav>
   <a class="btn blue cta" href="/us/">Open the map</a>
   <span id="acctSlot" data-oha-account data-welcome="#welcomeSlot" data-prem-link=".nav .links .prem-link"></span>
 </div></header>
@@ -308,7 +471,7 @@ footer a:hover { color: var(--text); }
       <a class="btn ghost" href="/us/">🇺🇸 Open the US map</a>
       <a class="btn ghost" href="/armenia/">🇦🇲 Open the Armenia map</a>
     </div>
-    <div class="trust"><span>✓ No sign-up needed</span><span>✓ Official sources</span><span>✓ No ads</span></div>
+    <div class="trust"><span>✓ No sign-up needed</span><span>✓ Official sources</span><span>✓ No ads</span><a class="tprem" href="#premium">★ Premium: outlook scores for every US place</a></div>
   </div>
   <div class="mapcard">
     <div class="ctabs" role="tablist" aria-label="Country"><button type="button" role="tab" aria-selected="true" class="on" data-c="us">🇺🇸 United States</button><button type="button" role="tab" aria-selected="false" data-c="am">🇦🇲 Armenia</button></div>
@@ -332,13 +495,13 @@ footer a:hover { color: var(--text); }
   <h2>Two countries, one atlas</h2>
   <p class="sub">The full interactive maps live on their own pages. Bookmark the one you use.</p>
   <div class="countries">
-    <a class="country" href="/us/"><span class="flag">🇺🇸</span><div><b>United States</b><span>Every state, metro and county, plus 32,000+ ZIP codes</span><br><code>openhousingatlas.com/us</code></div></a>
-    <a class="country" href="/armenia/"><span class="flag">🇦🇲</span><div><b>Armenia</b><span>11 marzes, Yerevan's 12 districts, 45 towns, valuation zones</span><br><code>openhousingatlas.com/armenia</code></div></a>
+    <a class="country" href="/us/"><span class="flag">🇺🇸</span><div><b>United States <em class="free">Free</em> <em class="free prem">+ ★ Premium</em></b><span>Every state, metro and county, plus 32,000+ ZIP codes. Free home values, rents and listings; Premium adds government data and outlook scores.</span><br><code>openhousingatlas.com/us</code></div></a>
+    <a class="country" href="/armenia/"><span class="flag">🇦🇲</span><div><b>Armenia <em class="free">Free</em></b><span>11 marzes, Yerevan's 12 districts, 45 towns, valuation zones. Everything is free.</span><br><code>openhousingatlas.com/armenia</code></div></a>
   </div>
   <div class="stats">
     <div class="stat"><b>32,495</b><span>ZIP codes on the map</span></div>
     <div class="stat"><b>3,600</b><span>free market reports</span></div>
-    <div class="stat"><b>100+</b><span>data points</span></div>
+    <div class="stat"><b>100+</b><span>data points with ★ Premium</span></div>
     <div class="stat"><b>1954</b><span>history goes back to (rates)</span></div>
   </div>
 </div></section>
@@ -352,44 +515,94 @@ footer a:hover { color: var(--text); }
 
 <section class="band"><div class="in spot">
   <div>
-    <span class="badge">NEW</span>
+    <span class="badge prem">★ PREMIUM</span>
     <h2>Is the Fed pressing the brake or the gas?</h2>
     <p class="sub" style="margin-bottom:12px">Our Real Fed rate vs. R* chart compares the Fed's rate, after expected inflation, with four independent estimates of the neutral rate.</p>
     <ul><li>Four R* sources, shown as a range, so no single model decides</li><li>Cleveland Fed inflation expectations, updated monthly</li><li>Plus the yield curve, mortgage spreads and the Fed funds rate since 1954</li></ul>
-    <a class="btn blue" href="/us/#us/US/rstar_gap">See the chart</a>
+    <div class="spot-cta"><a class="btn blue" href="/us/#us/US/rstar_gap">See the chart</a><span>Part of <a href="#premium">★ Premium</a>, $12 a month or $99 a year</span></div>
   </div>
-  <div class="chartcard"><div class="t"><b>Real Fed rate vs. R*</b><span class="pill" id="rsPill">Accommodative · Nov 2026</span></div><svg viewBox="0 0 520 220" role="img" aria-label="Real Fed rate against the range of R* estimates since 2012"><line x1="34" x2="512" y1="198.0" y2="198.0" stroke="var(--line)" stroke-width="1"/><text x="29" y="201.5" text-anchor="end" font-size="10.5" fill="var(--muted)">-6%</text><line x1="34" x2="512" y1="160.4" y2="160.4" stroke="var(--line)" stroke-width="1"/><text x="29" y="163.9" text-anchor="end" font-size="10.5" fill="var(--muted)">-4%</text><line x1="34" x2="512" y1="122.8" y2="122.8" stroke="var(--line)" stroke-width="1"/><text x="29" y="126.3" text-anchor="end" font-size="10.5" fill="var(--muted)">-2%</text><line x1="34" x2="512" y1="85.2" y2="85.2" stroke="var(--line)" stroke-width="1.3"/><text x="29" y="88.7" text-anchor="end" font-size="10.5" fill="var(--muted)">0%</text><line x1="34" x2="512" y1="47.6" y2="47.6" stroke="var(--line)" stroke-width="1"/><text x="29" y="51.1" text-anchor="end" font-size="10.5" fill="var(--muted)">2%</text><line x1="34" x2="512" y1="10.0" y2="10.0" stroke="var(--line)" stroke-width="1"/><text x="29" y="13.5" text-anchor="end" font-size="10.5" fill="var(--muted)">4%</text><text x="46.2" y="215" text-anchor="middle" font-size="10.5" fill="var(--muted)">2012</text><text x="111.0" y="215" text-anchor="middle" font-size="10.5" fill="var(--muted)">2014</text><text x="175.8" y="215" text-anchor="middle" font-size="10.5" fill="var(--muted)">2016</text><text x="240.6" y="215" text-anchor="middle" font-size="10.5" fill="var(--muted)">2018</text><text x="305.4" y="215" text-anchor="middle" font-size="10.5" fill="var(--muted)">2020</text><text x="370.2" y="215" text-anchor="middle" font-size="10.5" fill="var(--muted)">2022</text><text x="435.0" y="215" text-anchor="middle" font-size="10.5" fill="var(--muted)">2024</text><text x="499.8" y="215" text-anchor="middle" font-size="10.5" fill="var(--muted)">2026</text><path d="M34.0,42.0L42.1,42.0L50.2,47.6L58.3,47.6L66.4,47.6L74.5,47.6L82.6,47.6L90.7,47.6L98.8,47.6L106.9,51.4L115.0,51.4L123.1,51.4L131.2,51.4L139.3,51.4L147.4,57.0L155.5,57.0L163.6,60.8L171.7,66.4L179.8,64.3L187.9,66.4L196.0,64.5L204.1,62.1L212.2,59.6L220.3,58.9L228.4,56.6L236.5,55.5L244.6,58.3L252.7,57.6L260.8,55.5L268.9,53.8L277.1,55.1L285.2,61.3L293.3,60.8L301.4,61.3L309.5,48.2L317.6,57.4L325.7,57.9L333.8,55.1L341.9,57.6L350.0,52.7L358.1,57.9L366.2,61.3L374.3,49.9L382.4,46.5L390.5,45.7L398.6,44.6L406.7,46.5L414.8,45.7L422.9,44.8L431.0,43.1L439.1,44.8L447.2,44.8L455.3,39.5L463.4,37.4L471.5,40.1L479.6,41.8L487.7,39.0L495.8,37.4L501.2,35.6L503.9,35.0L506.6,31.8L509.3,28.0L512.0,28.6L512.0,66.2L509.3,66.2L506.6,66.2L503.9,66.2L501.2,66.2L495.8,66.2L487.7,64.7L479.6,68.5L471.5,66.4L463.4,68.1L455.3,70.3L447.2,68.8L439.1,68.3L431.0,70.2L422.9,73.9L414.8,75.8L406.7,75.8L398.6,75.8L390.5,75.8L382.4,75.8L374.3,75.8L366.2,75.8L358.1,86.7L350.0,92.0L341.9,91.4L333.8,82.9L325.7,85.6L317.6,94.8L309.5,98.2L301.4,94.0L293.3,84.8L285.2,81.1L277.1,82.8L268.9,75.8L260.8,70.2L252.7,70.2L244.6,69.6L236.5,68.5L228.4,70.2L220.3,72.4L212.2,71.5L204.1,70.7L196.0,70.2L187.9,71.9L179.8,78.1L171.7,73.5L163.6,69.4L155.5,70.7L147.4,68.8L139.3,71.9L131.2,76.9L123.1,72.0L115.0,70.7L106.9,69.4L98.8,74.5L90.7,69.4L82.6,71.1L74.5,75.2L66.4,81.1L58.3,87.1L50.2,85.2L42.1,78.2L34.0,72.2Z" fill="rgba(180,83,9,.16)"/><path d="M34.0,67.4L42.1,69.1L50.2,71.4L58.3,71.6L66.4,69.9L74.5,70.7L82.6,62.9L90.7,63.0L98.8,65.5L106.9,65.3L115.0,67.2L123.1,69.1L131.2,68.6L139.3,67.4L147.4,67.8L155.5,67.7L163.6,67.0L171.7,67.7L179.8,67.9L187.9,67.3L196.0,67.2L204.1,67.6L212.2,69.2L220.3,67.5L228.4,65.4L236.5,65.6L244.6,65.3L252.7,65.4L260.8,67.1L268.9,68.6L277.1,68.4L285.2,68.8L293.3,70.3L301.4,81.7L309.5,68.0L317.6,68.2L325.7,67.2L333.8,66.2L341.9,69.8L350.0,67.8L358.1,71.4L366.2,68.7L374.3,66.0L382.4,60.4L390.5,62.0L398.6,63.3L406.7,60.8L414.8,56.9L422.9,58.3L431.0,56.6L439.1,59.4L447.2,58.9L455.3,59.3L463.4,56.8L471.5,56.7L479.6,59.8L487.7,57.9L495.8,57.5L501.2,57.5L503.9,57.5L506.6,56.5L509.3,56.5L512.0,56.5" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="5 4"/><path d="M34.0,110.4L42.1,107.8L50.2,111.3L58.3,115.8L66.4,105.5L74.5,107.9L82.6,114.9L90.7,114.5L98.8,111.7L106.9,114.5L115.0,119.8L123.1,115.3L131.2,96.3L139.3,114.7L147.4,116.8L155.5,107.8L163.6,99.5L171.7,107.2L179.8,111.0L187.9,114.0L196.0,106.8L204.1,93.8L212.2,97.4L220.3,105.5L228.4,93.8L236.5,86.5L244.6,90.8L252.7,83.3L260.8,71.1L268.9,76.7L277.1,76.0L285.2,86.5L293.3,89.3L301.4,85.6L309.5,113.8L317.6,111.5L325.7,112.8L333.8,119.4L341.9,128.8L350.0,127.3L358.1,132.6L366.2,141.2L374.3,112.1L382.4,72.8L390.5,46.5L398.6,33.1L406.7,35.8L414.8,39.1L422.9,28.4L431.0,37.4L439.1,31.1L447.2,43.8L455.3,51.0L463.4,53.6L471.5,56.4L479.6,66.0L487.7,63.6L495.8,78.6L501.2,61.9L503.9,62.1L506.6,64.7L509.3,68.3L512.0,69.4" fill="none" stroke="#1e40af" stroke-width="2.4" stroke-linejoin="round"/><circle cx="512.0" cy="69.4" r="4.5" fill="#1e40af" stroke="#fff" stroke-width="2"/></svg>
+  <div class="chartcard"><div class="t"><b>Real Fed rate vs. R*</b><span class="pill" id="rsPill">Accommodative · as of Nov 2026</span></div><svg viewBox="0 0 520 220" role="img" aria-label="Real Fed rate against the range of R* estimates since 2012"><line x1="34" x2="512" y1="198.0" y2="198.0" stroke="var(--line)" stroke-width="1"/><text x="29" y="201.5" text-anchor="end" font-size="10.5" fill="var(--muted)">-6%</text><line x1="34" x2="512" y1="160.4" y2="160.4" stroke="var(--line)" stroke-width="1"/><text x="29" y="163.9" text-anchor="end" font-size="10.5" fill="var(--muted)">-4%</text><line x1="34" x2="512" y1="122.8" y2="122.8" stroke="var(--line)" stroke-width="1"/><text x="29" y="126.3" text-anchor="end" font-size="10.5" fill="var(--muted)">-2%</text><line x1="34" x2="512" y1="85.2" y2="85.2" stroke="var(--line)" stroke-width="1.3"/><text x="29" y="88.7" text-anchor="end" font-size="10.5" fill="var(--muted)">0%</text><line x1="34" x2="512" y1="47.6" y2="47.6" stroke="var(--line)" stroke-width="1"/><text x="29" y="51.1" text-anchor="end" font-size="10.5" fill="var(--muted)">2%</text><line x1="34" x2="512" y1="10.0" y2="10.0" stroke="var(--line)" stroke-width="1"/><text x="29" y="13.5" text-anchor="end" font-size="10.5" fill="var(--muted)">4%</text><text x="46.2" y="215" text-anchor="middle" font-size="10.5" fill="var(--muted)">2012</text><text x="111.0" y="215" text-anchor="middle" font-size="10.5" fill="var(--muted)">2014</text><text x="175.8" y="215" text-anchor="middle" font-size="10.5" fill="var(--muted)">2016</text><text x="240.6" y="215" text-anchor="middle" font-size="10.5" fill="var(--muted)">2018</text><text x="305.4" y="215" text-anchor="middle" font-size="10.5" fill="var(--muted)">2020</text><text x="370.2" y="215" text-anchor="middle" font-size="10.5" fill="var(--muted)">2022</text><text x="435.0" y="215" text-anchor="middle" font-size="10.5" fill="var(--muted)">2024</text><text x="499.8" y="215" text-anchor="middle" font-size="10.5" fill="var(--muted)">2026</text><path d="M34.0,42.0L42.1,42.0L50.2,47.6L58.3,47.6L66.4,47.6L74.5,47.6L82.6,47.6L90.7,47.6L98.8,47.6L106.9,51.4L115.0,51.4L123.1,51.4L131.2,51.4L139.3,51.4L147.4,57.0L155.5,57.0L163.6,60.8L171.7,66.4L179.8,64.3L187.9,66.4L196.0,64.5L204.1,62.1L212.2,59.6L220.3,58.9L228.4,56.6L236.5,55.5L244.6,58.3L252.7,57.6L260.8,55.5L268.9,53.8L277.1,55.1L285.2,61.3L293.3,60.8L301.4,61.3L309.5,48.2L317.6,57.4L325.7,57.9L333.8,55.1L341.9,57.6L350.0,52.7L358.1,57.9L366.2,61.3L374.3,49.9L382.4,46.5L390.5,45.7L398.6,44.6L406.7,46.5L414.8,45.7L422.9,44.8L431.0,43.1L439.1,44.8L447.2,44.8L455.3,39.5L463.4,37.4L471.5,40.1L479.6,41.8L487.7,39.0L495.8,37.4L501.2,35.6L503.9,35.0L506.6,31.8L509.3,28.0L512.0,28.6L512.0,66.2L509.3,66.2L506.6,66.2L503.9,66.2L501.2,66.2L495.8,66.2L487.7,64.7L479.6,68.5L471.5,66.4L463.4,68.1L455.3,70.3L447.2,68.8L439.1,68.3L431.0,70.2L422.9,73.9L414.8,75.8L406.7,75.8L398.6,75.8L390.5,75.8L382.4,75.8L374.3,75.8L366.2,75.8L358.1,86.7L350.0,92.0L341.9,91.4L333.8,82.9L325.7,85.6L317.6,94.8L309.5,98.2L301.4,94.0L293.3,84.8L285.2,81.1L277.1,82.8L268.9,75.8L260.8,70.2L252.7,70.2L244.6,69.6L236.5,68.5L228.4,70.2L220.3,72.4L212.2,71.5L204.1,70.7L196.0,70.2L187.9,71.9L179.8,78.1L171.7,73.5L163.6,69.4L155.5,70.7L147.4,68.8L139.3,71.9L131.2,76.9L123.1,72.0L115.0,70.7L106.9,69.4L98.8,74.5L90.7,69.4L82.6,71.1L74.5,75.2L66.4,81.1L58.3,87.1L50.2,85.2L42.1,78.2L34.0,72.2Z" fill="rgba(180,83,9,.16)"/><path d="M34.0,67.4L42.1,69.1L50.2,71.4L58.3,71.6L66.4,69.9L74.5,70.7L82.6,62.9L90.7,63.0L98.8,65.5L106.9,65.3L115.0,67.2L123.1,69.1L131.2,68.6L139.3,67.4L147.4,67.8L155.5,67.7L163.6,67.0L171.7,67.7L179.8,67.9L187.9,67.3L196.0,67.2L204.1,67.6L212.2,69.2L220.3,67.5L228.4,65.4L236.5,65.6L244.6,65.3L252.7,65.4L260.8,67.1L268.9,68.6L277.1,68.4L285.2,68.8L293.3,70.3L301.4,81.7L309.5,68.0L317.6,68.2L325.7,67.2L333.8,66.2L341.9,69.8L350.0,67.8L358.1,71.4L366.2,68.7L374.3,66.0L382.4,60.4L390.5,62.0L398.6,63.3L406.7,60.8L414.8,56.9L422.9,58.3L431.0,56.6L439.1,59.4L447.2,58.9L455.3,59.3L463.4,56.8L471.5,56.7L479.6,59.8L487.7,57.9L495.8,57.5L501.2,57.5L503.9,57.5L506.6,56.5L509.3,56.5L512.0,56.5" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="5 4"/><path d="M34.0,110.4L42.1,107.8L50.2,111.3L58.3,115.8L66.4,105.5L74.5,107.9L82.6,114.9L90.7,114.5L98.8,111.7L106.9,114.5L115.0,119.8L123.1,115.3L131.2,96.3L139.3,114.7L147.4,116.8L155.5,107.8L163.6,99.5L171.7,107.2L179.8,111.0L187.9,114.0L196.0,106.8L204.1,93.8L212.2,97.4L220.3,105.5L228.4,93.8L236.5,86.5L244.6,90.8L252.7,83.3L260.8,71.1L268.9,76.7L277.1,76.0L285.2,86.5L293.3,89.3L301.4,85.6L309.5,113.8L317.6,111.5L325.7,112.8L333.8,119.4L341.9,128.8L350.0,127.3L358.1,132.6L366.2,141.2L374.3,112.1L382.4,72.8L390.5,46.5L398.6,33.1L406.7,35.8L414.8,39.1L422.9,28.4L431.0,37.4L439.1,31.1L447.2,43.8L455.3,51.0L463.4,53.6L471.5,56.4L479.6,66.0L487.7,63.6L495.8,78.6L501.2,61.9L503.9,62.1L506.6,64.7L509.3,68.3L512.0,69.4" fill="none" stroke="#1e40af" stroke-width="2.4" stroke-linejoin="round"/><circle cx="512.0" cy="69.4" r="4.5" fill="#1e40af" stroke="#fff" stroke-width="2"/></svg>
     <div class="k"><span><i style="border-color:#1e40af"></i><span id="rsReal">Real Fed rate 0.84%</span></span><span><i style="border-color:#b45309;border-top-style:dashed"></i><span id="rsRange">R* range 1.01% to 3.01%</span></span></div></div>
 </div></section>
 
-<section class="band gray" id="how"><div class="in">
-  <div class="kick">How it works</div>
-  <h2>From question to answer in four steps</h2>
-  <p class="sub">No account needed for any of it.</p>
-  <div class="steps">
-    <div class="step"><div class="n">1</div><h3>Search a place</h3><p>Type a city, county, state or ZIP, or tap the map.</p></div>
-    <div class="step"><div class="n">2</div><h3>Open its report</h3><p>History charts, fair value, affordability and the key numbers at a glance.</p></div>
-    <div class="step"><div class="n">3</div><h3>Compare</h3><p>Put places side by side, or rank every market by what matters to you.</p></div>
-    <div class="step"><div class="n">4</div><h3>Decide with data</h3><p>Buy, rent, sell or wait, knowing where the market stands.</p></div>
-  </div>
-</div></section>
-
-<section class="band" id="sources-band"><div class="in">
+<section class="band gray" id="sources-band"><div class="in">
   <div class="kick">Where the numbers come from</div>
   <h2>Official and trusted sources</h2>
   <p class="sub">Every chart names its source and date, with a link to the original.</p>
-  <div class="sources" id="sources"></div>
+  <div class="src-grid"><div class="src-g"><div class="src-h"><span class="src-ic">🏛️</span><b>US government</b><small>Premium data, plus free rates</small></div><div class="sources"><span>U.S. Census Bureau</span><span>Bureau of Labor Statistics</span><span>Federal Reserve</span><span>Cleveland Fed</span><span>FHFA</span><span>HUD</span><span>IRS</span><span>FEMA</span><span>EPA</span><span>NOAA</span><span>Dept. of Education</span><span>CFPB (HMDA)</span></div></div><div class="src-g"><div class="src-h"><span class="src-ic">📊</span><b>Market data</b><small>Free on the map</small></div><div class="sources"><span>Zillow Research</span><span>Realtor.com</span><span>Freddie Mac</span></div></div><div class="src-g"><div class="src-h"><span class="src-ic">🇦🇲</span><b>Armenia</b><small>Free</small></div><div class="sources"><span>Cadastre Committee</span><span>Armstat (Statistical Committee)</span><span>Central Bank of Armenia</span><span>ThinkHazard</span><span>Global Earthquake Model</span></div></div></div>
 </div></section>
 
-<section class="band gray" id="pricing"><div class="in">
-  <div class="kick">Pricing</div>
-  <h2>Free forever. Premium when you want more.</h2>
-  <p class="sub">The map, the market reports and the home value, rent and listing numbers stay free. Premium adds government data and our own outlook scores for people who want to go deeper.</p>
-  <div class="price">
-    <div class="plan"><h3>Free</h3><div class="amt">$0<small> forever</small></div><ul><li>Full map: state to ZIP code</li><li>3,600 market reports</li><li>Home values, rents, listings and forecasts</li><li>Mortgage rates, 10-year Treasury and the Fed</li></ul><a class="btn line" href="/us/" style="justify-content:center">Open the map</a></div>
-    <div class="plan pro"><h3>Premium <span class="soon">Founding price</span></h3><div class="amt">$12<small> /month</small></div><div class="amt-note">or $99 a year · cancel anytime online</div><ul><li>Price, rent and growth outlook scores for every place</li><li>100+ government data points: income, jobs, population, schools, flood and disaster risk</li><li>Top markets rankings and CSV downloads</li><li>Printable reports and a watchlist</li></ul><a class="btn blue" href="/premium/" style="justify-content:center">Get Premium</a></div>
+<section class="band pz" id="premium"><div class="in">
+  <div class="kick">What's free, what's Premium</div>
+  <h2>Free to explore. Premium to decide.</h2>
+  <p class="sub">The <b>Armenia map</b> and the <b>US map</b> stay free: home values, rents, listings, forecasts and rates. <b>Premium</b> adds government data and our own outlook scores for every US ZIP code, county, metro area and state. <span class="pz-us">US only</span></p>
+  <div class="pz-main">
+    <div class="pz-left">
+      <h3 class="pz-t">★ What Premium adds</h3>
+      <div class="pz-feats">
+        <div><i>🏆</i><b>Top markets</b><span>Rank every metro, county or ZIP code by growth, price or rent outlook, in the US or one state, or find any place's rank.</span></div>
+        <div><i>📈</i><b>Outlook scores</b><span>Three scores from 1 to 10 for any place, with every measure behind them and how reliable each one is.</span></div>
+        <div><i>🖨️</i><b>Printable reports</b><span>A clean two-page report for home buyers or investors, with your name on top. Print it or save it as a PDF.</span></div>
+        <div><i>⭐</i><b>Watchlist</b><span>Save the places you're watching and see how their scores change after each data update.</span></div>
+      </div>
+      <h3 class="pz-t">📊 100+ extra data points, all from the government</h3>
+      <div class="pz-chips">
+        <span>💼 Jobs and pay</span><span>🏦 Mortgages and buyers</span><span>👥 People and migration</span><span>🏠 Rents and vacancy</span><span>🎓 Schools and education</span><span>🌊 Flood and disaster risk</span><span>🏗️ Housing supply</span><span>📉 Home prices (FHFA)</span>
+      </div>
+      <p class="pz-src">Census, BLS, IRS, HUD, FHFA and CFPB mortgage data. Zillow, Realtor.com and other private numbers stay free on the map.</p>
+    </div>
+
+    <div class="pz-right">
+      <div class="pz-cap"><b>📈 Outlook scores</b><span class="pz-tag">Sample · made-up place</span></div>
+      <div class="pz-sc" aria-label="Sample outlook scores for a made-up place">
+        <div class="pz-sc-h">Sample Seaport, NC metro area <small>scores from 1 to 10</small></div>
+        <div class="pz-r"><span class="pz-n">📈 Growth</span><span class="pz-bar"><i style="width:87%;background:#047857"></i></span><b style="color:#047857">8.7</b><em style="color:#047857">Strong</em></div><div class="pz-r"><span class="pz-n">🏠 Home prices</span><span class="pz-bar"><i style="width:61%;background:#374151"></i></span><b style="color:#374151">6.1</b><em style="color:#374151">Average</em></div><div class="pz-r"><span class="pz-n">🔑 Rents</span><span class="pz-bar"><i style="width:72%;background:#0f766e"></i></span><b style="color:#0f766e">7.2</b><em style="color:#0f766e">Above average</em></div>
+        <p class="pz-proof">✓ <b>Back-tested:</b> in every year from 2015 to 2023, home prices rose more in the top-rated fifth of metro areas than in the bottom fifth.</p>
+      </div>
+      <div class="pz-cap"><b>🖨️ A Premium report</b><span class="pz-tag">Sample · made-up place</span></div>
+      <button type="button" class="pz-thumb" id="pzThumb" aria-label="Open the full sample report">
+        <div class="sr pz-page" id="pzPage" aria-hidden="true"></div>
+        <span class="pz-open">🔍 See the full two-page sample</span>
+      </button>
+    </div>
   </div>
+
+  <div class="pz-cta"><a class="btn primary" href="/premium/">★ Get Premium: $12 a month or $99 a year</a><span>Founding price · cancel any time, online.</span></div>
 </div></section>
+
+<dialog class="pz-dlg" id="pzDlg" aria-label="Sample Premium report">
+  <div class="pz-dh">
+    <div class="pz-sw" role="group" aria-label="Report type"><button type="button" class="on" data-r="buy">🏠 For buyers</button><button type="button" data-r="inv">📈 For investors</button></div>
+    <span class="pz-note">Sample with made-up numbers. Premium members get this for any US place.</span>
+    <button type="button" class="pz-x" aria-label="Close">✕</button>
+  </div>
+  <div class="pz-body"><div class="sr paper" id="pzPaper"></div></div>
+</dialog>
+
+<template id="pzBuy"><div class="sheet"><div class="ph"><span class="logo"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#1e40af"></rect><path d="M14 20l11-5 14 5 11-5v29l-11 5-14-5-11 5z" fill="none" stroke="#e8eefc" stroke-width="3.5" stroke-linejoin="round"></path><path d="M25 15v29M39 20v29" stroke="#9db4ef" stroke-width="3.5"></path></svg>Open Housing Atlas</span><div class="who">Prepared by <span>Your name</span></div></div><h2>Sample Seaport, NC metro area</h2><p class="sub">Home buyer’s report · December 2026</p><div class="plain">Sample Seaport, NC metro area has about 492,772 people (up 1.4% last year), and the median household earns $78,500. Last year the typical home bought with a mortgage here cost $430,000, and prices of the same homes resold rose 3.2% over the year. With a typical down payment, owning costs about $2,830 a month, and takes a household income of about $113,196.</div><h3>The market at a glance</h3><div class="kgrid"><div><span>Typical purchase price</span><b>$430,000</b></div><div><span>Home prices (FHFA, 1 yr)</span><b>+3.2%</b></div><div><span>Population change (1 yr)</span><b>+1.4%</b></div><div><span>Household income</span><b>$78,500</b></div><div><span>Unemployment</span><b>3.6%</b></div><div><span>HUD rents, studio to 4 beds <span class="yr">FY2026</span></span><b style="font-size:17px">$1,290–$2,490</b><span class="cmp">2 beds: $1,610</span></div><div><span>School rating (1–10)</span><b>6.8</b></div><div><span>Property tax rate</span><b>1.10%</b></div></div><div class="sect buy">🏠 What it really takes to buy here</div><div class="big3"><div><span>Typical purchase price</span><b>$430,000</b><em>homes bought with a mortgage, 2025</em></div><div><span>Monthly cost to own</span><b>$2,830</b><em>loan, tax and insurance</em></div><div><span>Income needed</span><b>$113,196</b><em>so the cost is 30% of pay</em><span class="cmp hi">1.4× the median income here: out of reach for most</span></div></div><table class="calc"><tbody><tr><td>Typical price paid</td><td>$430,000</td></tr><tr><td>Typical down payment (18%)</td><td>$77,400</td></tr><tr><td>Loan at 6.62% (average rate here), 30 years</td><td>$2,257</td></tr><tr><td>Property tax (1.10% a year)</td><td>$394</td></tr><tr><td>Home insurance (estimate)</td><td>$179</td></tr><tr class="tot"><td>Cost to own, per month</td><td>$2,830</td></tr></tbody></table><div class="grow"></div><div class="foot"><span>Sources: CFPB mortgage data (HMDA, 2025), U.S. Census Bureau (population, American Community Survey), U.S. Bureau of Labor Statistics, HUD Fair Market Rents, FHFA, IRS migration, U.S. Department of Education. For information only: not financial, investment or real-estate advice. Estimates and scores are based on past data and can be wrong. Terms: openhousingatlas.com/terms</span><span>openhousingatlas.com · page 1 of 2</span></div></div><div class="sheet"><div class="ph"><span class="logo"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#1e40af"></rect><path d="M14 20l11-5 14 5 11-5v29l-11 5-14-5-11 5z" fill="none" stroke="#e8eefc" stroke-width="3.5" stroke-linejoin="round"></path><path d="M25 15v29M39 20v29" stroke="#9db4ef" stroke-width="3.5"></path></svg>Open Housing Atlas</span></div><div class="sect buy">✅ Before you buy: what the numbers say</div><ul class="checks" style="margin-bottom:6px"><li class="w"><i>!</i><span>Buyers here earned <b>1.7×</b> the typical local household: homes are priced for higher earners than most people here.</span></li><li class="g"><i>✓</i><span><b>21%</b> of buyers used a low-down-payment loan (FHA, VA or USDA), so lenders here are used to them.</span></li><li class="g"><i>✓</i><span>Lenders turned down <b>10%</b> of purchase applications (fewer than most places).</span></li><li class="g"><i>✓</i><span><b>24%</b> of buyers took on debts above 43% of income.</span></li><li class="g"><i>✓</i><span>Investors made <b>8%</b> of mortgage purchases.</span></li><li class="n"><i>•</i><span>There are <b>1.8</b> renters aged 25–44 for every owner 65+: plenty of homes should come up for sale as owners age.</span></li></ul><div class="twocol" style="grid-template-columns:1fr 1fr"><div><div class="sect buy">🏡 Living here</div><table><tbody><tr><td>School rating (1–10)</td><td>6.8</td></tr><tr><td>Average commute</td><td>26 min</td></tr><tr><td>Working from home</td><td>14.0%</td></tr><tr><td>College graduates</td><td>38.0%</td></tr><tr><td>Homeownership rate</td><td>61.0%</td></tr><tr><td>Owners spending 30%+ on housing</td><td>27.0%</td></tr><tr><td>Unemployment</td><td>3.6%</td></tr></tbody></table></div><div><div class="sect risk">🚩 Red flags</div><table><tbody><tr><td colspan="2">✅ No red flags in the government data we track here.</td></tr></tbody></table></div></div><div class="grow"></div><p class="note" style="margin:8px 0 0">How the estimates work: price, loan, down payment and rate are the medians of last year's home-purchase mortgages here (HMDA). Insurance is estimated at 0.5% of the price a year; check real quotes.</p><div class="foot"><span>Sources: CFPB mortgage data (HMDA, 2025), U.S. Census Bureau (population, American Community Survey), U.S. Bureau of Labor Statistics, HUD Fair Market Rents, FHFA, IRS migration, U.S. Department of Education. For information only: not financial, investment or real-estate advice. Estimates and scores are based on past data and can be wrong. Terms: openhousingatlas.com/terms</span><span>openhousingatlas.com · page 2 of 2</span></div></div></template>
+<template id="pzInv"><div class="sheet"><div class="ph"><span class="logo"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#1e40af"></rect><path d="M14 20l11-5 14 5 11-5v29l-11 5-14-5-11 5z" fill="none" stroke="#e8eefc" stroke-width="3.5" stroke-linejoin="round"></path><path d="M25 15v29M39 20v29" stroke="#9db4ef" stroke-width="3.5"></path></svg>Open Housing Atlas</span><div class="who">Prepared by <span>Your name</span></div></div><h2>Sample Seaport, NC metro area</h2><p class="sub">Investor’s report · December 2026</p><div class="plain">Sample Seaport, NC metro area has about 492,772 people (up 1.4% last year) and a rental vacancy rate of 5.8%. HUD's Fair Market Rent for a 3-bedroom is $2,130 a month; against the typical purchase price of $430,000, that is a 5.9% gross yield. Bought with 25% down at an investor rate, the typical home would lose about $1,113 a month after vacancy (5.8%), upkeep and management (15%), tax and insurance.</div><h3>The market at a glance</h3><div class="kgrid"><div><span>Typical purchase price</span><b>$430,000</b></div><div><span>Home prices (FHFA, 1 yr)</span><b>+3.2%</b></div><div><span>Population change (1 yr)</span><b>+1.4%</b></div><div><span>Household income</span><b>$78,500</b></div><div><span>Unemployment</span><b>3.6%</b></div><div><span>HUD rents, studio to 4 beds <span class="yr">FY2026</span></span><b style="font-size:17px">$1,290–$2,490</b><span class="cmp">2 beds: $1,610</span></div><div><span>School rating (1–10)</span><b>6.8</b></div><div><span>Property tax rate</span><b>1.10%</b></div></div><div class="sect inv">📈 A rental at the typical price <small>rough numbers</small></div><div class="big3"><div><span>Gross rent yield</span><b>5.9%</b><em>a year's rent ÷ price</em></div><div><span>Cap rate (estimate)</span><b>3.1%</b><em>after vacancy, upkeep, tax, insurance</em></div><div><span>Monthly cash flow</span><b style="color:#b91c1c">−$1,113</b><em>$107,500 down (25%), investor rate</em></div></div><table class="calc"><tbody><tr><td colspan="2" style="text-align:left;font-weight:400;padding-bottom:6px">HUD Fair Market Rent, per month <span class="yr">FY2026</span><div class="fmr"><div><span>Studio</span><b>$1,290</b></div><div><span>1 bed</span><b>$1,380</b></div><div><span>2 beds</span><b>$1,610</b></div><div class="used"><span>3 beds</span><b>$2,130</b></div><div><span>4 beds</span><b>$2,490</b></div></div><span class="cmp">Numbers use the 3 bedrooms rent (highlighted).</span></td></tr><tr><td>Rent used (3 bedrooms)</td><td>$2,130</td></tr><tr><td>Less vacancy 5.8% <span class="cmp">local rate</span></td><td>−$124</td></tr><tr><td>Less upkeep and management 15%</td><td>−$319</td></tr><tr><td>Less loan: 25% down on $430,000, 7.37% investor rate</td><td>−$2,226</td></tr><tr><td>Less property tax and insurance</td><td>−$573</td></tr><tr class="tot"><td>Cash flow, per month</td><td>−$1,113</td></tr></tbody></table><div class="grow"></div><div class="foot"><span>Sources: CFPB mortgage data (HMDA, 2025), U.S. Census Bureau (population, American Community Survey), U.S. Bureau of Labor Statistics, HUD Fair Market Rents, FHFA, IRS migration, U.S. Department of Education. For information only: not financial, investment or real-estate advice. Estimates and scores are based on past data and can be wrong. Terms: openhousingatlas.com/terms</span><span>openhousingatlas.com · page 1 of 2</span></div></div><div class="sheet"><div class="ph"><span class="logo"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#1e40af"></rect><path d="M14 20l11-5 14 5 11-5v29l-11 5-14-5-11 5z" fill="none" stroke="#e8eefc" stroke-width="3.5" stroke-linejoin="round"></path><path d="M25 15v29M39 20v29" stroke="#9db4ef" stroke-width="3.5"></path></svg>Open Housing Atlas</span></div><div class="sect inv">🔑 Rental demand: what the numbers say</div><ul class="checks" style="margin-bottom:6px"><li class="g"><i>✓</i><span>Rental vacancy is <b>5.8%</b>: rentals fill quickly.</span></li><li class="g"><i>✓</i><span><b>41%</b> of renters already spend 30%+ of income on rent, fewer than in most places.</span></li><li class="n"><i>•</i><span><b>39%</b> of households rent, and there are <b>1.8</b> renters aged 25–44 for every owner 65+.</span></li><li class="g"><i>✓</i><span>Households moving in earn <b>$71,000</b> vs <b>$66,000</b> for those leaving (IRS): higher earners are arriving.</span></li><li class="g"><i>✓</i><span>Investors made <b>8%</b> of mortgage purchases.</span></li><li class="g"><i>✓</i><span>Unemployment is <b>3.6%</b>, and pay rose <b>4.2%</b> last year.</span></li><li class="g"><i>✓</i><span><b>1.6%</b> of homes sit empty off the market.</span></li></ul><div class="twocol" style="grid-template-columns:1fr 1fr"><div><div class="sect inv">💵 Rents here</div><table><tbody><tr><td>HUD Fair Market Rent, studio <span class="yr">FY2026</span></td><td>$1,290</td></tr><tr><td>HUD Fair Market Rent, 1 bedroom <span class="yr">FY2026</span></td><td>$1,380</td></tr><tr><td>HUD Fair Market Rent, 2 bedrooms <span class="yr">FY2026</span></td><td>$1,610</td></tr><tr><td>HUD Fair Market Rent, 3 bedrooms <span class="yr">FY2026</span></td><td>$2,130</td></tr><tr><td>HUD Fair Market Rent, 4 bedrooms <span class="yr">FY2026</span></td><td>$2,490</td></tr><tr><td>Rental vacancy <span class="yr">ACS 2024</span></td><td>5.8%</td></tr><tr><td>Renters spending 30%+ on rent <span class="yr">ACS 2024</span></td><td>41.0%</td></tr></tbody></table><p class="note" style="margin:6px 0 0">FY2026: HUD's fiscal year 2026, in effect from October 2025. Section 8 tenants pay up to the HUD Fair Market Rent, a useful floor for what a modest rental earns here. ACS 2024: American Community Survey, 5 years ending 2024.</p></div><div><div class="sect risk">🚩 Red flags</div><table><tbody><tr><td colspan="2">✅ No red flags in the government data we track here.</td></tr></tbody></table></div></div><div class="grow"></div><p class="note" style="margin:8px 0 0">How the estimates work: price and rate are the medians of last year's home-purchase mortgages here (HMDA); investor loans are assumed 0.75 points higher. Insurance is estimated at 0.5% of the price a year; check real quotes.</p><div class="foot"><span>Sources: CFPB mortgage data (HMDA, 2025), U.S. Census Bureau (population, American Community Survey), U.S. Bureau of Labor Statistics, HUD Fair Market Rents, FHFA, IRS migration, U.S. Department of Education. For information only: not financial, investment or real-estate advice. Estimates and scores are based on past data and can be wrong. Terms: openhousingatlas.com/terms</span><span>openhousingatlas.com · page 2 of 2</span></div></div></template>
+<script>
+// Premium section: a small picture of the sample report's first page, and the full two-page sample in a pop-up.
+(function () {
+  var page = document.getElementById('pzPage'), dlg = document.getElementById('pzDlg'), paper = document.getElementById('pzPaper');
+  if (!page || !dlg) return;
+  var tpl = function (id) { return document.getElementById(id).innerHTML; };
+  page.innerHTML = tpl('pzBuy');
+  while (page.children.length > 1) page.lastElementChild.remove(); // first page only
+  function fitThumb() { page.style.zoom = page.parentElement.clientWidth / 816; }
+  function fitPaper() { paper.style.zoom = Math.min(1, (dlg.querySelector('.pz-body').clientWidth - 24) / 816); }
+  function show(r) {
+    paper.innerHTML = tpl(r === 'inv' ? 'pzInv' : 'pzBuy');
+    dlg.querySelectorAll('.pz-sw button').forEach(function (b) { b.classList.toggle('on', b.dataset.r === r); });
+    fitPaper();
+  }
+  fitThumb(); addEventListener('resize', function () { fitThumb(); if (dlg.open) fitPaper(); });
+  document.getElementById('pzThumb').addEventListener('click', function () { show('buy'); dlg.showModal(); fitPaper(); dlg.querySelector('.pz-body').scrollTop = 0; });
+  dlg.querySelectorAll('.pz-sw button').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.r); dlg.querySelector('.pz-body').scrollTop = 0; }); });
+  dlg.querySelector('.pz-x').addEventListener('click', function () { dlg.close(); });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+})();
+</script>
 
 <section class="band" id="news"><div class="in"><div class="news">
   <div><div class="kick" style="color:#c7d4f5">Free newsletter</div><h2>The housing market, once a month</h2><p>Prices, rents, rates and what changed in your area. Subscribers hear about new data and features first. Unsubscribe anytime.</p></div>
@@ -411,20 +624,19 @@ footer a:hover { color: var(--text); }
   <div><a class="brand" href="/" style="margin:0 0 8px"><span class="logo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><b>Open Housing Atlas</b></a><p style="margin:0">Free housing data for the US and Armenia. Personal use; not financial advice.</p></div>
   <div><h4>Maps</h4><a href="/us/">United States</a><a href="/armenia/">Armenia</a><a href="/markets/">All market reports</a></div>
   <div><h4>About</h4><a href="#sources-band">Data sources</a><a href="/accessibility/">Accessibility</a><a href="/privacy/">Privacy policy</a><a href="/terms/">Terms</a></div>
-  <div><h4>Contact</h4><a href="mailto:contact@openhousingatlas.com">contact@openhousingatlas.com</a><a href="https://ko-fi.com/chrisbogh" target="_blank" rel="noopener">Support on Ko-fi</a></div>
+  <div><h4>Contact</h4><a href="mailto:contact@openhousingatlas.com">contact@openhousingatlas.com</a></div>
 </div></footer>
 
 <script>
 const FEATS = [
   ['M3 12l9-9 9 9M5 10v10h14V10', 'Home values and rents', 'Typical values and rents since 2000, price changes, sales and inventory, down to the ZIP code.'],
   ['M12 2v20M2 12h20M5 5l14 14', 'Fair value', 'A line showing what local incomes can support, so you can see if a place looks overpriced.'],
-  ['M4 19V9M10 19V5M16 19v-7M22 19H2', 'Rankings and compare', 'Top-25 lists and side-by-side comparisons of up to four places.'],
+  ['M4 19V9M10 19V5M16 19v-7M22 19H2', 'Rankings and compare', 'Top-25 lists and side-by-side comparisons of up to four places. A few lists are Premium.'],
   ['M3 11l9-7 9 7M12 21v-6', 'What can I afford?', 'Enter your income and savings to color the map by where you can buy.'],
-  ['M12 21s-7-4.5-7-10a7 7 0 0 1 14 0c0 5.5-7 10-7 10zM12 11.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3', 'Schools, risk and walkability', 'School ratings, flood and hazard risk, air quality, noise and walkability for each area.'],
-  ['M3 17l6-6 4 4 8-8M14 7h7v7', 'Rates and the economy', 'Mortgage rates, real rates, the yield curve, the Fed funds rate and R*, all in one section.'],
+  ['M12 21s-7-4.5-7-10a7 7 0 0 1 14 0c0 5.5-7 10-7 10zM12 11.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3', 'Schools, risk and walkability', 'School ratings, flood and hazard risk, air quality, noise and walkability for each area.', 1],
+  ['M3 17l6-6 4 4 8-8M14 7h7v7', 'Rates and the economy', 'Mortgage rates, the 10-year Treasury and the Fed funds rate free; the yield curve and R* with Premium.', 2],
 ];
-document.getElementById('feats').innerHTML = FEATS.map(([d, h, p]) => `<div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></div><h3>${h}</h3><p>${p}</p></div>`).join('');
-document.getElementById('sources').innerHTML = ['U.S. Census Bureau', 'Bureau of Labor Statistics', 'Federal Reserve', 'FHFA', 'Freddie Mac', 'HUD', 'IRS', 'FEMA', 'EPA', 'NOAA', 'Dept. of Education', 'Zillow Research', 'Realtor.com', 'Cleveland Fed', 'Cadastre Committee of Armenia'].map(s => `<span>${s}</span>`).join('');
+document.getElementById('feats').innerHTML = FEATS.map(([d, h, p, pr]) => `<div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></div><h3>${h}${pr ? ` <span class="ptag">${pr === 1 ? '★ Premium' : '★ Part Premium'}</span>` : ''}</h3><p>${p}</p></div>`).join('');
 // Search: Armenian places open the Armenia map; everything else opens the US map with the search already typed in.
 const ARM = /[\u0530-\u058F]|\b(armenia|yerevan|gyumri|vanadzor|vagharshapat|etchmiadzin|abovyan|kapan|hrazdan|armavir|artashat|ijevan|gavar|goris|dilijan|sevan|jermuk|aragatsotn|ararat|gegharkunik|kotayk|lori|shirak|syunik|tavush|vayots|kentron|arabkir|ajapnyak|avan|davtashen|erebuni|kanaker|zeytun|malatia|sebastia|nor nork|nork marash|nubarashen|shengavit)\b/i;
 // Suggestions as you type: states, metros and counties (a small name list loaded on first use), ZIP codes once a
@@ -492,7 +704,7 @@ document.getElementById('sf').addEventListener('submit', e => {
     if (last) {
       const r = last[5].filter(x => x != null), lo = Math.min(...r), hi = Math.max(...r), real = last[1];
       const st = real < lo ? 'Accommodative' : real > hi ? 'Restrictive' : 'Close to neutral';
-      document.getElementById('rsPill').textContent = `${st} · ${mon(last[0])}`;
+      document.getElementById('rsPill').textContent = `${st} · as of ${mon(last[0])}`;
       document.getElementById('rsReal').textContent = `Real Fed rate ${pct(real)}`;
       document.getElementById('rsRange').textContent = `R* range ${pct(lo)} to ${pct(hi)}`;
     }

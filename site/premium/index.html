@@ -48,6 +48,9 @@ if (!/^https?:$/.test(location.protocol)) {
   .tabs { max-width: 1180px; margin: 0 auto; padding: 0 20px; display: flex; gap: 4px; overflow-x: auto; }
   .tabs button { border: 0; background: none; padding: 12px 14px; font: 600 14.5px var(--sans); color: var(--muted); border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; }
   .tabs button.on { color: var(--accent); border-color: var(--accent); }
+  /* members already see "★ Premium active" by their name, so the page's own Premium label steps aside */
+  .top:has(.st.on) .prem-badge { display: none; }
+  .top:has(.st.on) .acct { margin-left: auto; }
   @media (max-width: 560px) {
     header.top .in { padding: 10px 14px; }
     .prem-badge { margin-left: 0; font-size: 11.5px; padding: 3px 10px; }
@@ -148,7 +151,15 @@ if (!/^https?:$/.test(location.protocol)) {
   .tm-bar label { display: flex; flex-direction: column; gap: 4px; font: 600 12px var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
   .tm-bar select { font: 500 14.5px var(--sans); color: #0f172a; text-transform: none; letter-spacing: 0; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: #fff; width: 100%; min-width: 0; box-sizing: border-box; }
   .tm-bar label { min-width: 0; }
-  .tm-bar .tm-find { grid-column: 1 / -1; }
+  /* two ways in: browse the full list, or find one place */
+  /* same colors as the Premium page: deep navy, purple edges, the orange button */
+  .tm-mode { display: inline-flex; background: radial-gradient(400px 120px at 85% -40%, #1e40af, transparent 70%), #0f1f4d; border-radius: 999px; padding: 5px; margin-bottom: 12px; box-shadow: 0 10px 24px -12px rgba(15, 31, 77, .6); }
+  .tm-mode button { border: 0; background: none; border-radius: 999px; padding: 9px 18px; font: 600 14px var(--sans); color: #c7d4f5; cursor: pointer; }
+  .tm-mode button:hover { color: #fff; }
+  .tm-mode button.on { background: #e76f51; color: #fff; box-shadow: 0 4px 12px -4px rgba(231, 111, 81, .7); }
+  .tm-bar:not(.find) .tm-find, .tm-bar.find .tm-l { display: none; }
+  .tm-bar.find .tm-find { grid-column: 2 / -1; }
+  .tm-name small .tm-of { display: inline; font: 600 12.5px var(--sans); color: var(--accent); }
   .tm-bar input { font: 500 14.5px var(--sans); color: #0f172a; text-transform: none; letter-spacing: 0; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; background: #fff; width: 100%; min-width: 0; box-sizing: border-box; }
   .tm-bar input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
   .tm-note { margin: -4px 0 10px; font-size: 13.5px; color: var(--muted); }
@@ -156,7 +167,21 @@ if (!/^https?:$/.test(location.protocol)) {
   .tm-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; transition: box-shadow .12s, transform .12s; }
   .tm-row:hover { box-shadow: 0 6px 18px rgba(15,23,42,.07); transform: translateY(-1px); }
   .tm-rank { font: 700 18px var(--slab); color: #94a3b8; text-align: center; }
-  .tm-row:nth-child(-n+4) .tm-rank { color: var(--accent); }
+  /* modern look: a white control card, rank badges (gold / silver / bronze for the top 3), softer rows */
+  .tm-bar { background: #fff; border-color: #e8ecf3; border-top: 3px solid var(--gold); box-shadow: 0 4px 16px rgba(15, 23, 42, .05); border-radius: 16px; padding: 16px; }
+  .tm-bar select:focus, .tm-bar input:focus { outline: 2px solid var(--gold); outline-offset: -1px; }
+  .tm-bar select, .tm-bar input { background-color: #f8fafc; border-color: #e2e8f0; border-radius: 12px; padding: 10px 12px; }
+  .tm-bar select:hover, .tm-bar input:hover { border-color: #cbd5e1; }
+  .tm-rank { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #f1f5f9; color: #64748b; font: 700 15px var(--sans); }
+  .tm-rank.r1 { background: linear-gradient(135deg, #fde68a, #f59e0b); color: #78350f; }
+  .tm-rank.r2 { background: linear-gradient(135deg, #f1f5f9, #94a3b8); color: #1e293b; }
+  .tm-rank.r3 { background: linear-gradient(135deg, #fed7aa, #ea580c); color: #fff; }
+  .tm-row { grid-template-columns: 40px minmax(0, 1fr) auto auto; border-color: #edf0f5; border-radius: 16px; padding: 12px 14px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  .tm-row:hover { border-color: #c4b5fd; }
+  .tm-chip { border-radius: 10px; background: #f8fafc; border-color: #edf0f5; }
+  .tm-chips .tm-chip.on { background: var(--gold-soft); border-color: #c4b5fd; color: #4c1d95; }
+  .tm-name small .tm-of { color: var(--gold); }
+  .tm-sum { font-size: 14px; }
   .tm-name b { display: block; font: 600 15px var(--sans); color: #0f172a; }
   .tm-name small { color: var(--muted); font-size: 12.5px; }
   .tm-chips { display: flex; gap: 6px; }
@@ -169,7 +194,7 @@ if (!/^https?:$/.test(location.protocol)) {
   .tm-act button:hover { background: #eef2ff; }
   .tm-empty { padding: 30px; text-align: center; color: var(--muted); background: #fff; border: 1px dashed var(--line); border-radius: 14px; }
   .tm-more { display: block; margin: 10px auto 0; }
-  @media (max-width: 720px) { .tm-bar { grid-template-columns: 1fr 1fr; } .tm-row { grid-template-columns: 28px minmax(0, 1fr); } .tm-chips, .tm-act { grid-column: 2; } }
+  @media (max-width: 720px) { .tm-bar { grid-template-columns: 1fr 1fr; } .tm-bar.find .tm-find { grid-column: 1 / -1; } .tm-row { grid-template-columns: 28px minmax(0, 1fr); } .tm-chips, .tm-act { grid-column: 2; } }
   .tm-act button.saved, .s-act button.saved { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
   .tm-tools { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; }
   .tm-tools .tm-sum { margin: 0; }
@@ -202,7 +227,17 @@ if (!/^https?:$/.test(location.protocol)) {
   .w-mail p { margin: 8px 0; }
   @media (max-width: 720px) { .w-alerts { grid-template-columns: 1fr; } .w-row { grid-template-columns: minmax(0, 1fr); } .w-opts .tm-act { margin-left: 0; } }
   /* ---------- report ---------- */
-  .rep-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .rep-tools { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; background: #fff; border: 1px solid #e8ecf3; border-top: 3px solid var(--gold); border-radius: 16px; padding: 14px 16px; box-shadow: 0 4px 16px rgba(15, 23, 42, .05); }
+  .rep-tools .rep-pick { font: 500 15px var(--sans); color: #0f172a; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 14px; width: min(340px, 100%); box-sizing: border-box; }
+  .sugg { position: absolute; z-index: 1300; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 14px 36px rgba(15, 23, 42, .16); padding: 6px; max-height: 340px; overflow-y: auto; box-sizing: border-box; }
+  .sugg[hidden] { display: none; }
+  .sugg .sg { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 11px; border-radius: 9px; cursor: pointer; font: 14.5px var(--sans); color: #334155; }
+  .sugg .sg b { color: #0f1f4d; font-weight: 700; }
+  .sugg .sg em { flex: none; font: 600 11px var(--sans); font-style: normal; color: #6d28d9; background: #f5f3ff; border-radius: 999px; padding: 2px 8px; }
+  .sugg .sg:hover, .sugg .sg.on { background: #f5f3ff; }
+  .rep-tools .rep-pick:focus { outline: 2px solid var(--gold); outline-offset: -1px; }
+  .rep-tools .rep-print { margin-left: auto; background: #e76f51; border-color: #e76f51; color: #fff; box-shadow: 0 4px 12px -4px rgba(231, 111, 81, .7); }
+  .rep-tools .rep-print:hover { background: #d35d40; border-color: #d35d40; }
   .paper-wrap { overflow-x: auto; padding-bottom: 8px; }
   .paper { width: 816px; margin: 0 auto; font-size: 12.5px; color: #1f2937; }
   .sheet { background: #fff; box-shadow: 0 6px 30px rgba(0,0,0,.12); min-height: 1056px; padding: 30px 44px 22px; margin-bottom: 20px; display: flex; flex-direction: column; }
@@ -240,9 +275,10 @@ if (!/^https?:$/.test(location.protocol)) {
   sup.cty { font: 600 8.5px var(--sans); color: #7c3aed; background: #f3e8ff; border-radius: 4px; padding: 0 3px; margin-left: 3px; vertical-align: 2px; letter-spacing: .02em; }
   .zipnote { font-size: 11px; color: #4b5563; background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 8px; padding: 6px 10px; margin: -6px 0 10px; line-height: 1.45; }
   .yr { display: inline-block; font: 600 10px var(--sans); color: #4338ca; background: #eef2ff; border-radius: 4px; padding: 0 4px; margin-left: 3px; vertical-align: 1px; }
-  .rtype { display: inline-flex; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
-  .rtype button { border: 0; background: none; border-radius: 999px; padding: 7px 14px; font: 600 13.5px var(--sans); color: var(--muted); cursor: pointer; }
-  .rtype button.on { background: var(--accent); color: #fff; }
+  .rtype { display: inline-flex; background: radial-gradient(300px 100px at 85% -40%, #1e40af, transparent 70%), #0f1f4d; border-radius: 999px; padding: 4px; }
+  .rtype button { border: 0; background: none; border-radius: 999px; padding: 8px 15px; font: 600 13.5px var(--sans); color: #c7d4f5; cursor: pointer; }
+  .rtype button:hover { color: #fff; }
+  .rtype button.on { background: #e76f51; color: #fff; }
   .cont { font-size: 11px; color: var(--muted); text-align: right; margin-top: 6px; }
   .paper .ph { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid var(--accent); padding-bottom: 12px; }
   .paper .ph .logo { font-size: 16px; }
@@ -262,6 +298,18 @@ if (!/^https?:$/.test(location.protocol)) {
   .paper table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   .paper td { padding: 4px 0; border-bottom: 1px solid var(--line); }
   .paper td:last-child { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  /* the report paper in the Premium colors, kept light so it prints well: navy band and title, purple headings */
+  .paper { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sheet { border-top: 8px solid #0f1f4d; border-radius: 4px; }
+  .paper .ph { border-bottom: 2px solid var(--gold); }
+  .paper h2 { color: #0f1f4d; }
+  .paper h3 { color: #4c1d95; }
+  .paper .plain { border-left-color: var(--gold); background: #faf8ff; }
+  .sect.buy, .sect.inv { background: #f5f3ff; color: #4c1d95; border-left: 4px solid var(--gold); border-radius: 6px; }
+  .sect.risk { border-left: 4px solid #e76f51; border-radius: 6px; }
+  .big3 div { background: #fff; border-top: 3px solid var(--gold); }
+  .big3 b { color: #0f1f4d; }
+  .kgrid div { background: #fcfcfe; }
   .paper .foot { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 8px; font-size: 10.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; }
   .planbox { margin: 18px 0 26px; border: 0; background: radial-gradient(900px 300px at 85% -20%, #1e40af, transparent 60%), #0f1f4d; box-shadow: 0 12px 34px -14px rgba(15, 31, 77, .6); border-radius: 16px; padding: 18px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
   .planbox .pb-t { flex: 1 1 260px; font-size: 14px; line-height: 1.5; color: #c7d4f5; }
@@ -338,12 +386,15 @@ if (!/^https?:$/.test(location.protocol)) {
   <section id="tab-top" hidden>
     <h1>Top markets</h1>
     <p class="lead">Pick what matters to you and where to look. Every place is ranked by our outlook scores, built only from government data. Click a place for its full scores or a printable report.</p>
+    <div class="tm-mode" role="tablist" aria-label="How to use Top markets">
+      <button type="button" class="on" data-tmmode="list" role="tab" aria-selected="true">🏆 Browse the full list</button><button type="button" data-tmmode="find" role="tab" aria-selected="false">🔍 Find a place</button>
+    </div>
     <div class="tm-bar">
       <label>Rank by<select id="tmKind"><option value="growth">📈 Growth outlook</option><option value="price">🏠 Price appreciation outlook</option><option value="rent">🔑 Rent appreciation outlook</option></select></label>
-      <label>Where<select id="tmWhere"><option value="">All of the US</option></select></label>
-      <label>Show<select id="tmLvl"><option value="metro" selected>Metro areas</option><option value="county">Counties</option><option value="zip">ZIP codes</option></select></label>
-      <label>Order<select id="tmDir"><option value="-1">Best first</option><option value="1">Weakest first</option></select></label>
-      <label class="tm-find">Find a place<input id="tmFind" type="search" placeholder="Type a metro, county or ZIP code, e.g. San Diego or 92101" autocomplete="off"></label>
+      <label class="tm-l">Where<select id="tmWhere"><option value="">All of the US</option></select></label>
+      <label class="tm-l">Show<select id="tmLvl"><option value="metro" selected>Metro areas</option><option value="county">Counties</option><option value="zip">ZIP codes</option></select></label>
+      <label class="tm-l">Order<select id="tmDir"><option value="-1">Best first</option><option value="1">Weakest first</option></select></label>
+      <label class="tm-find">Metro area, county or ZIP code<input id="tmFind" type="search" placeholder="e.g. San Diego, Travis County or 92101" autocomplete="off"></label>
     </div>
     <div id="tmList"></div>
   </section>
@@ -383,7 +434,7 @@ if (!/^https?:$/.test(location.protocol)) {
   <section id="tab-report" hidden>
     <h1>Printable report</h1>
     <p class="lead">A clean two-page report per place, for home buyers or for investors, with your name on it, ready to print or save as PDF and hand to a client. Click the dashed fields to type your own details.</p>
-    <div class="rep-tools"><input id="repPick" list="countyList" placeholder="A ZIP code, county, metro area or state" aria-label="Pick a ZIP code, county, metro area or state for the report" style="font:15px var(--sans);border:1px solid var(--line);border-radius:999px;padding:9px 14px;width:min(320px,100%)"><div class="rtype" role="group" aria-label="Report type"><button type="button" data-rtype="buy" class="on">🏠 Report for buyers</button><button type="button" data-rtype="inv">📈 Report for investors</button></div><button type="button" class="btn" onclick="print()">🖨️ Print or save as PDF</button></div>
+    <div class="rep-tools"><input id="repPick" class="rep-pick" list="countyList" placeholder="🔍 A ZIP code, county, metro area or state" aria-label="Pick a ZIP code, county, metro area or state for the report"><div class="rtype" role="group" aria-label="Report type"><button type="button" data-rtype="buy" class="on">🏠 Report for buyers</button><button type="button" data-rtype="inv">📈 Report for investors</button></div><button type="button" class="btn rep-print" onclick="print()">🖨️ Print or save as PDF</button></div>
     <div class="paper-wrap"><div class="paper" id="paper"></div></div>
   </section>
 
@@ -454,18 +505,48 @@ async function loadZipState(st) {
   return ZIPST[st];
 }
 const sKey = kind => kind === 'growth' ? 'growth' : kind + '_outlook';
-async function renderTop(more) {
-  const q = document.getElementById('tmFind').value.trim().toLowerCase();
-  let note = '';
-  // A 5-digit ZIP code: show ZIP codes, in that ZIP's state
+const tmChip = (c, kk, kind) => { const s = c.sc && c.sc[kk] && c.sc[kk].s; return `<span class="tm-chip${kk === kind ? ' on' : ''}" title="${SCORES[kk].name}"><i>${SCORES[kk].icon}</i>${s == null ? '—' : s.toFixed(1)}<em style="width:${s == null ? 0 : (s - 1) / 9 * 100}%;background:${s == null ? '#e5e7eb' : VERDICT(s)[1]}"></em></span>`; };
+// "Find a place": type a metro, county or ZIP code and see where it ranks (out of every metro / county in the US,
+// or every ZIP code in its state) on the chosen score.
+async function renderFind() {
+  const raw = document.getElementById('tmFind').value.trim(), q = raw.toLowerCase(), el = document.getElementById('tmList');
+  const kind = document.getElementById('tmKind').value, k = sKey(kind);
+  el._list = [];
+  if (!q) { el.innerHTML = '<div class="tm-empty">Type a metro area, county or ZIP code above to see where it ranks.<br>Example: <b>San Diego</b>, <b>Travis County</b> or <b>92101</b>.</div>'; return; }
+  const best = list => list.filter(c => c.v[k] != null).sort((a, b) => b.v[k] - a.v[k]);
+  const hits = [];
   if (/^\d{5}$/.test(q)) {
+    el.innerHTML = '<div class="tm-empty">Looking up this ZIP code…</div>';
     ZIPIDX ||= await fetch(LIVE + '/data/zip/index.json').then(r => r.json()).catch(() => null);
     const zs = ZIPIDX && ZIPIDX[q] && ZIPIDX[q][1];
     if (zs) {
-      const lv = document.getElementById('tmLvl'), wh = document.getElementById('tmWhere');
-      if (lv.value !== 'zip' || wh.value !== zs) { lv.value = 'zip'; wh.value = zs; note = `Showing ZIP codes in ${esc(STA.find(x => x.s === zs)?.n || zs)}, where ${q} is.`; }
+      const Z = await loadZipState(zs).catch(() => null);
+      if (Z) {
+        const pool = Z.list.filter(z => (z.v.pop || 0) >= 2000);
+        for (const z of pool) if (!z.sc) scoreZip(z);
+        const list = best(pool), i = list.findIndex(z => String(z.id) === q);
+        if (i >= 0) hits.push({ c: list[i], r: i, of: list.length, what: `ZIP codes in ${STA.find(x => x.s === zs)?.n || zs}` });
+      }
     }
+  } else if (q.length >= 2) {
+    const ml = best(MET), cl = best(C.filter(c => c.v.pop >= 20000));
+    ml.forEach((c, i) => { if (c.label.toLowerCase().includes(q)) hits.push({ c, r: i, of: ml.length, what: 'metro areas in the US' }); });
+    cl.forEach((c, i) => { if (c.label.toLowerCase().includes(q)) hits.push({ c, r: i, of: cl.length, what: 'counties in the US' }); });
   }
+  if (!hits.length) {
+    el.innerHTML = `<div class="tm-empty">Nothing ranked matches “${esc(raw)}”. Check the spelling, or try the full name of the metro area or county.<br>Counties under 20,000 people and ZIP codes under 2,000 people aren’t ranked.</div>`;
+    return;
+  }
+  const show = hits.slice(0, 30);
+  el._list = show.map(h => h.c);
+  el.innerHTML = `<p class="tm-sum">${hits.length === 1 ? '1 place matches' : nf.format(hits.length) + ' places match'} “${esc(raw)}”, ranked by ${SCORES[kind].name.toLowerCase()} (#1 = best).${hits.length > show.length ? ' Showing the first 30: type more of the name to narrow it down.' : ''}</p>`
+    + show.map((h, i) => `<div class="tm-row"><span class="tm-rank${h.r < 3 ? ' r' + (h.r + 1) : ''}" style="font-size:${h.r >= 999 ? 11 : h.r >= 99 ? 13 : 15}px">${h.r + 1}</span>
+      <div class="tm-name"><b>${esc(h.c.label)}</b><small><b class="tm-of">#${nf.format(h.r + 1)} of ${nf.format(h.of)} ${esc(h.what)}</b>${h.c.v.pop ? ' · ' + nf.format(Math.round(h.c.v.pop)) + ' people' : ''}</small></div>
+      <div class="tm-chips">${Object.keys(SCORES).map(kk => tmChip(h.c, kk, kind)).join('')}</div>
+      <div class="tm-act">${saveBtn(h.c, `data-tm="save" data-i="${i}"`)}<button type="button" data-tm="score" data-i="${i}">Scores</button><button type="button" data-tm="report" data-i="${i}">Report</button></div></div>`).join('');
+}
+async function renderTop(more) {
+  if (document.querySelector('.tm-bar').classList.contains('find')) return renderFind();
   const kind = document.getElementById('tmKind').value, st = document.getElementById('tmWhere').value;
   const lvl = document.getElementById('tmLvl').value, dir = +document.getElementById('tmDir').value, el = document.getElementById('tmList');
   if (!more) tmShown = 25;
@@ -480,26 +561,29 @@ async function renderTop(more) {
   } else pool = (lvl === 'metro' ? MET : C.filter(c => c.v.pop >= 20000)).filter(c => !st || c.s === st);
   const k = sKey(kind);
   const list = pool.filter(c => c.v[k] != null).sort((a, b) => dir * (a.v[k] - b.v[k]));
-  const chip = (c, kk) => { const s = c.sc && c.sc[kk] && c.sc[kk].s; return `<span class="tm-chip${kk === kind ? ' on' : ''}" title="${SCORES[kk].name}"><i>${SCORES[kk].icon}</i>${s == null ? '—' : s.toFixed(1)}<em style="width:${s == null ? 0 : (s - 1) / 9 * 100}%;background:${s == null ? '#e5e7eb' : VERDICT(s)[1]}"></em></span>`; };
-  // "Find a place": only the matching places, each keeping its rank in the full list
-  const ranked = list.map((c, i) => [c, i]);
-  const shown = q ? ranked.filter(([c]) => c.label.toLowerCase().includes(q)) : ranked;
-  const rows = shown.slice(0, tmShown).map(([c, i]) => {
-    return `<div class="tm-row"><span class="tm-rank"${q ? ` style="color:${i < 3 ? 'var(--accent)' : '#94a3b8'}"` : ''}>${i + 1}</span>
+  const chip = (c, kk) => tmChip(c, kk, kind);
+  const rows = list.slice(0, tmShown).map((c, i) => {
+    return `<div class="tm-row"><span class="tm-rank${dir < 0 && i < 3 ? ' r' + (i + 1) : ''}">${i + 1}</span>
       <div class="tm-name"><b>${esc(c.label)}</b><small>${c.v.pop ? nf.format(Math.round(c.v.pop)) + ' people' : ''}</small></div>
       <div class="tm-chips">${Object.keys(SCORES).map(kk => chip(c, kk)).join('')}</div>
       <div class="tm-act">${saveBtn(c, `data-tm="save" data-i="${i}"`)}<button type="button" data-tm="score" data-i="${i}">Scores</button><button type="button" data-tm="report" data-i="${i}">Report</button></div></div>`;
   }).join('');
   const where = st ? STA.find(x => x.s === st)?.n || st : 'the US';
-  const what = lvl === 'zip' ? 'ZIP codes' : lvl === 'metro' ? 'metro areas' : 'counties';
-  const found = q ? `<p class="tm-note">${note ? note + ' ' : ''}${shown.length ? `${nf.format(shown.length)} ${shown.length === 1 ? 'place matches' : 'places match'} “${esc(q)}”. The number on the left is its rank out of all ${nf.format(list.length)}.` : ''}</p>` : '';
-  const none = q && !shown.length ? `<div class="tm-empty">No ${what} matching “${esc(q)}”${st ? ' in ' + esc(where) : ''}. Check the spelling, or change <b>Where</b> or <b>Show</b>.${lvl === 'county' ? ' Counties under 20,000 people aren’t ranked.' : lvl === 'zip' ? ' ZIP codes under 2,000 people aren’t ranked.' : ''}</div>` : '';
-  el.innerHTML = list.length ? `<div class="tm-tools"><p class="tm-sum">${dir < 0 ? 'Best' : 'Weakest'} ${SCORES[kind].name.toLowerCase()} among ${nf.format(list.length)} ${lvl === 'zip' ? 'ZIP codes of 2,000+ people' : lvl === 'metro' ? 'metro areas' : 'counties of 20,000+ people'} in ${esc(where)}</p><button type="button" class="btn sm" id="tmCsv">⬇ Download all ${nf.format(list.length)} (CSV)</button></div>${found}${none}${rows}
-    ${shown.length > tmShown ? `<button type="button" class="btn tm-more" id="tmMore">Show 25 more</button>` : ''}` : '<div class="tm-empty">No places with this score here.</div>';
+  el.innerHTML = list.length ? `<div class="tm-tools"><p class="tm-sum">${dir < 0 ? 'Best' : 'Weakest'} ${SCORES[kind].name.toLowerCase()} among ${nf.format(list.length)} ${lvl === 'zip' ? 'ZIP codes of 2,000+ people' : lvl === 'metro' ? 'metro areas' : 'counties of 20,000+ people'} in ${esc(where)}</p><button type="button" class="btn sm" id="tmCsv">⬇ Download all ${nf.format(list.length)} (CSV)</button></div>${rows}
+    ${list.length > tmShown ? `<button type="button" class="btn tm-more" id="tmMore">Show 25 more</button>` : ''}` : '<div class="tm-empty">No places with this score here.</div>';
   el._list = list;
 }
 document.querySelector('.tm-bar').addEventListener('change', e => { if (e.target.id !== 'tmFind') renderTop(); });
 { let t; document.getElementById('tmFind').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => renderTop(), 250); }); }
+// The two ways to use Top markets: browse the full ranked list, or find one place and see its rank
+document.querySelector('.tm-mode').addEventListener('click', e => {
+  const b = e.target.closest('[data-tmmode]'); if (!b) return;
+  const find = b.dataset.tmmode === 'find';
+  document.querySelectorAll('.tm-mode button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+  document.querySelector('.tm-bar').classList.toggle('find', find);
+  renderTop();
+  if (find) document.getElementById('tmFind').focus();
+});
 document.getElementById('tmList').addEventListener('click', e => {
   if (e.target.id === 'tmMore') { tmShown += 25; renderTop(true); return; }
   if (e.target.id === 'tmCsv') { csvTop(); return; }
@@ -813,7 +897,8 @@ async function renderReport(c) {
       ${k('Unemployment', v.unemployment, 'pct', 'unemployment')}${(() => { const r = [0, 1, 2, 3, 4].map(b => v[`fmr_${b}br`]).filter(x => x); return r.length ? `<div><span>HUD rents, studio to 4 beds <span class="yr">${HUDY}</span></span><b style="font-size:17px">$${nf.format(Math.min(...r))}–$${nf.format(Math.max(...r))}</b>${v.fmr_2br ? `<span class="cmp">2 beds: $${nf.format(v.fmr_2br)}</span>` : ''}</div>` : k('HUD rents', null, 'usd'); })()}${k('School rating (1–10)', v.school_score, 'n1', 'school_score', 'better', 'worse')}${v.tax_buy ? `<div><span>Property tax rate</span><b>${fmt(taxRate(v), 'pct2')}</b><span class="cmp">new buyers' rate (Prop 13)</span></div>` : v.tax_cap ? `<div><span>Property tax rate</span><b>${fmt(v.prop_tax_rate, 'pct2')}</b><span class="cmp hi">new buyers often pay more</span></div>` : k('Property tax rate', v.prop_tax_rate, 'pct2', 'prop_tax_rate')}</div>`;
 
   const hdr = `<div class="ph"><span class="logo"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#1e40af"/><path d="M14 20l11-5 14 5 11-5v29l-11 5-14-5-11 5z" fill="none" stroke="#e8eefc" stroke-width="3.5" stroke-linejoin="round"/><path d="M25 15v29M39 20v29" stroke="#9db4ef" stroke-width="3.5"/></svg>Open Housing Atlas</span>
-      <div class="who">Prepared by <span contenteditable="true" spellcheck="false">${esc((window.OHA && window.OHA.name) || 'Your name')}</span><br><span contenteditable="true" spellcheck="false">Your company · phone</span></div></div>`;
+      <div class="who">Prepared by <span contenteditable="true" spellcheck="false">${esc((window.OHA && window.OHA.name) || 'Your name')}</span></div></div>`;
+  const hdr2 = hdr.replace(/<div class="who">[\s\S]*?<\/div><\/div>$/, '</div>');
   const foot = n => `<div class="foot"><span>Sources: CFPB mortgage data (HMDA, 2025), U.S. Census Bureau (population, American Community Survey), U.S. Bureau of Labor Statistics, HUD Fair Market Rents, FHFA, IRS migration, U.S. Department of Education. For information only: not financial, investment or real-estate advice. Estimates and scores are based on past data and can be wrong. Terms: openhousingatlas.com/terms</span><span>openhousingatlas.com · page ${n} of 2</span></div>`;
   const top = `${hdr}
     <h2>${esc(c.label)}</h2><p class="sub">${isBuy ? 'Home buyer’s report' : 'Investor’s report'} · ${today}${c.zip ? ` · in ${esc(c.county.label)}` : ''}</p>
@@ -862,7 +947,7 @@ async function renderReport(c) {
     </table>`}
     <div class="grow"></div>${foot(1)}
   </div>
-  <div class="sheet">${hdr}
+  <div class="sheet">${hdr2}
     <div class="sect buy">✅ Before you buy: what the numbers say</div>
     <ul class="checks" style="margin-bottom:6px">${buyChecks}</ul>
     <div class="twocol" style="grid-template-columns:1fr 1fr">${`<div>${living}</div><div>${risks}</div>`}</div>
@@ -900,7 +985,7 @@ async function renderReport(c) {
     </table>
     <div class="grow"></div>${foot(1)}
   </div>
-  <div class="sheet">${hdr}
+  <div class="sheet">${hdr2}
     <div class="sect inv">🔑 Rental demand: what the numbers say</div>
     <ul class="checks" style="margin-bottom:6px">${invChecks}</ul>
     <div class="twocol" style="grid-template-columns:1fr 1fr"><div>
@@ -952,6 +1037,57 @@ document.getElementById('repPick').addEventListener('change', async e => {
   if (z) { e.target.disabled = true; const c = await loadZipPlace(z).catch(() => null); e.target.disabled = false; if (c) { repBeds = 3; renderReport(c); } else alert('No data for ZIP ' + z); return; }
   const c = byName[q]; if (c && c.lvl !== 'us') { repBeds = 3; renderReport(c); }
 });
+
+// ---------- place suggestions while typing (report, outlook scores, Top markets "Find a place") ----------
+// Letters: states, metro areas and counties whose name contains them (names that start with them first).
+// Digits: ZIP codes that start with them. Arrow keys + Enter, or a click, picks one.
+function attachSuggest(input, opts) {
+  input.removeAttribute('list'); // (replaces the browser's plain list)
+  const box = document.createElement('div'); box.className = 'sugg'; box.hidden = true; box.setAttribute('role', 'listbox');
+  document.body.appendChild(box);
+  let items = [], at = -1, t;
+  const kindOf = c => c.lvl === 'us' ? 'Country' : c.lvl === 'state' ? 'State' : c.lvl === 'metro' ? 'Metro area' : 'County';
+  const mark = (label, q) => { const i = label.toLowerCase().indexOf(q); return i < 0 ? esc(label) : esc(label.slice(0, i)) + '<b>' + esc(label.slice(i, i + q.length)) + '</b>' + esc(label.slice(i + q.length)); };
+  const place = () => { const r = input.getBoundingClientRect(); box.style.left = (r.left + scrollX) + 'px'; box.style.top = (r.bottom + scrollY + 6) + 'px'; box.style.width = Math.max(r.width, 300) + 'px'; };
+  const hide = () => { box.hidden = true; at = -1; };
+  const show = () => {
+    if (!items.length) { hide(); return; }
+    box.innerHTML = items.map((it, i) => `<div class="sg${i === at ? ' on' : ''}" role="option" data-i="${i}"><span>${it.html}</span><em>${it.kind}</em></div>`).join('');
+    place(); box.hidden = false;
+  };
+  async function update() {
+    const raw = input.value.trim(), q = raw.toLowerCase();
+    at = -1;
+    if (/^\d{1,5}$/.test(q)) {
+      if (q.length < 3) { items = []; show(); return; }
+      ZIPIDX ||= await fetch(LIVE + '/data/zip/index.json').then(r => r.json()).catch(() => null);
+      items = ZIPIDX ? Object.keys(ZIPIDX).filter(z => z.startsWith(q)).sort().slice(0, 8).map(z => ({ value: z, kind: 'ZIP code', html: `<b>${esc(z.slice(0, q.length))}</b>${esc(z.slice(q.length))} · ${esc(ZIPIDX[z][0] || '')}, ${esc(ZIPIDX[z][1] || '')}` })) : [];
+    } else if (q.length >= 2) {
+      const pool = [...(opts.us ? [{ label: 'United States', lvl: 'us' }] : []), ...(opts.states === false ? [] : STA), ...MET, ...C.filter(c => !opts.minPop || (c.v.pop || 0) >= opts.minPop)];
+      const score = l => { l = l.toLowerCase(); return l.startsWith(q) ? 0 : new RegExp('\\b' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(l) ? 1 : l.includes(q) ? 2 : 9; };
+      items = pool.map(c => [c, score(c.label)]).filter(x => x[1] < 9).sort((a, b) => a[1] - b[1] || (b[0].v?.pop || 0) - (a[0].v?.pop || 0)).slice(0, 8)
+        .map(([c]) => ({ value: c.label, kind: kindOf(c), html: mark(c.label, q) }));
+    } else items = [];
+    show();
+  }
+  const pick = i => { const it = items[i]; if (!it) return; input.value = it.value; hide(); opts.onPick(it.value); };
+  input.setAttribute('autocomplete', 'off');
+  input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(update, 120); });
+  input.addEventListener('focus', () => { if (input.value.trim()) update(); });
+  input.addEventListener('keydown', e => {
+    if (box.hidden) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; show(); }
+    else if (e.key === 'Enter' && at >= 0) { e.preventDefault(); pick(at); }
+    else if (e.key === 'Escape') hide();
+  });
+  box.addEventListener('mousedown', e => { const r = e.target.closest('[data-i]'); if (r) { e.preventDefault(); pick(+r.dataset.i); } });
+  document.addEventListener('click', e => { if (e.target !== input && !box.contains(e.target)) hide(); });
+  addEventListener('resize', () => { if (!box.hidden) place(); });
+}
+const fireChange = id => v => document.getElementById(id).dispatchEvent(new Event('change'));
+attachSuggest(document.getElementById('repPick'), { onPick: fireChange('repPick') });
+attachSuggest(document.getElementById('scorePick'), { us: true, onPick: fireChange('scorePick') });
+attachSuggest(document.getElementById('tmFind'), { states: false, minPop: 20000, onPick: () => renderTop() });
 
 // ---------- downloads (CSV, opens in Excel, Google Sheets, Numbers) ----------
 const KINDS = Object.keys(SCORES), sOf = (c, k) => c.sc && c.sc[k] ? c.sc[k].s : null;
