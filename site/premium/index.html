@@ -148,6 +148,10 @@ if (!/^https?:$/.test(location.protocol)) {
   .tm-bar label { display: flex; flex-direction: column; gap: 4px; font: 600 12px var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
   .tm-bar select { font: 500 14.5px var(--sans); color: #0f172a; text-transform: none; letter-spacing: 0; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: #fff; width: 100%; min-width: 0; box-sizing: border-box; }
   .tm-bar label { min-width: 0; }
+  .tm-bar .tm-find { grid-column: 1 / -1; }
+  .tm-bar input { font: 500 14.5px var(--sans); color: #0f172a; text-transform: none; letter-spacing: 0; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; background: #fff; width: 100%; min-width: 0; box-sizing: border-box; }
+  .tm-bar input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .tm-note { margin: -4px 0 10px; font-size: 13.5px; color: var(--muted); }
   .tm-sum { margin: 0 0 8px; color: var(--muted); font-size: 13.5px; }
   .tm-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; transition: box-shadow .12s, transform .12s; }
   .tm-row:hover { box-shadow: 0 6px 18px rgba(15,23,42,.07); transform: translateY(-1px); }
@@ -339,6 +343,7 @@ if (!/^https?:$/.test(location.protocol)) {
       <label>Where<select id="tmWhere"><option value="">All of the US</option></select></label>
       <label>Show<select id="tmLvl"><option value="metro" selected>Metro areas</option><option value="county">Counties</option><option value="zip">ZIP codes</option></select></label>
       <label>Order<select id="tmDir"><option value="-1">Best first</option><option value="1">Weakest first</option></select></label>
+      <label class="tm-find">Find a place<input id="tmFind" type="search" placeholder="Type a metro, county or ZIP code, e.g. San Diego or 92101" autocomplete="off"></label>
     </div>
     <div id="tmList"></div>
   </section>
@@ -450,6 +455,17 @@ async function loadZipState(st) {
 }
 const sKey = kind => kind === 'growth' ? 'growth' : kind + '_outlook';
 async function renderTop(more) {
+  const q = document.getElementById('tmFind').value.trim().toLowerCase();
+  let note = '';
+  // A 5-digit ZIP code: show ZIP codes, in that ZIP's state
+  if (/^\d{5}$/.test(q)) {
+    ZIPIDX ||= await fetch(LIVE + '/data/zip/index.json').then(r => r.json()).catch(() => null);
+    const zs = ZIPIDX && ZIPIDX[q] && ZIPIDX[q][1];
+    if (zs) {
+      const lv = document.getElementById('tmLvl'), wh = document.getElementById('tmWhere');
+      if (lv.value !== 'zip' || wh.value !== zs) { lv.value = 'zip'; wh.value = zs; note = `Showing ZIP codes in ${esc(STA.find(x => x.s === zs)?.n || zs)}, where ${q} is.`; }
+    }
+  }
   const kind = document.getElementById('tmKind').value, st = document.getElementById('tmWhere').value;
   const lvl = document.getElementById('tmLvl').value, dir = +document.getElementById('tmDir').value, el = document.getElementById('tmList');
   if (!more) tmShown = 25;
@@ -465,18 +481,25 @@ async function renderTop(more) {
   const k = sKey(kind);
   const list = pool.filter(c => c.v[k] != null).sort((a, b) => dir * (a.v[k] - b.v[k]));
   const chip = (c, kk) => { const s = c.sc && c.sc[kk] && c.sc[kk].s; return `<span class="tm-chip${kk === kind ? ' on' : ''}" title="${SCORES[kk].name}"><i>${SCORES[kk].icon}</i>${s == null ? '—' : s.toFixed(1)}<em style="width:${s == null ? 0 : (s - 1) / 9 * 100}%;background:${s == null ? '#e5e7eb' : VERDICT(s)[1]}"></em></span>`; };
-  const rows = list.slice(0, tmShown).map((c, i) => {
-    return `<div class="tm-row"><span class="tm-rank">${i + 1}</span>
+  // "Find a place": only the matching places, each keeping its rank in the full list
+  const ranked = list.map((c, i) => [c, i]);
+  const shown = q ? ranked.filter(([c]) => c.label.toLowerCase().includes(q)) : ranked;
+  const rows = shown.slice(0, tmShown).map(([c, i]) => {
+    return `<div class="tm-row"><span class="tm-rank"${q ? ` style="color:${i < 3 ? 'var(--accent)' : '#94a3b8'}"` : ''}>${i + 1}</span>
       <div class="tm-name"><b>${esc(c.label)}</b><small>${c.v.pop ? nf.format(Math.round(c.v.pop)) + ' people' : ''}</small></div>
       <div class="tm-chips">${Object.keys(SCORES).map(kk => chip(c, kk)).join('')}</div>
       <div class="tm-act">${saveBtn(c, `data-tm="save" data-i="${i}"`)}<button type="button" data-tm="score" data-i="${i}">Scores</button><button type="button" data-tm="report" data-i="${i}">Report</button></div></div>`;
   }).join('');
   const where = st ? STA.find(x => x.s === st)?.n || st : 'the US';
-  el.innerHTML = list.length ? `<div class="tm-tools"><p class="tm-sum">${dir < 0 ? 'Best' : 'Weakest'} ${SCORES[kind].name.toLowerCase()} among ${nf.format(list.length)} ${lvl === 'zip' ? 'ZIP codes of 2,000+ people' : lvl === 'metro' ? 'metro areas' : 'counties of 20,000+ people'} in ${esc(where)}</p><button type="button" class="btn sm" id="tmCsv">⬇ Download all ${nf.format(list.length)} (CSV)</button></div>${rows}
-    ${list.length > tmShown ? `<button type="button" class="btn tm-more" id="tmMore">Show 25 more</button>` : ''}` : '<div class="tm-empty">No places with this score here.</div>';
+  const what = lvl === 'zip' ? 'ZIP codes' : lvl === 'metro' ? 'metro areas' : 'counties';
+  const found = q ? `<p class="tm-note">${note ? note + ' ' : ''}${shown.length ? `${nf.format(shown.length)} ${shown.length === 1 ? 'place matches' : 'places match'} “${esc(q)}”. The number on the left is its rank out of all ${nf.format(list.length)}.` : ''}</p>` : '';
+  const none = q && !shown.length ? `<div class="tm-empty">No ${what} matching “${esc(q)}”${st ? ' in ' + esc(where) : ''}. Check the spelling, or change <b>Where</b> or <b>Show</b>.${lvl === 'county' ? ' Counties under 20,000 people aren’t ranked.' : lvl === 'zip' ? ' ZIP codes under 2,000 people aren’t ranked.' : ''}</div>` : '';
+  el.innerHTML = list.length ? `<div class="tm-tools"><p class="tm-sum">${dir < 0 ? 'Best' : 'Weakest'} ${SCORES[kind].name.toLowerCase()} among ${nf.format(list.length)} ${lvl === 'zip' ? 'ZIP codes of 2,000+ people' : lvl === 'metro' ? 'metro areas' : 'counties of 20,000+ people'} in ${esc(where)}</p><button type="button" class="btn sm" id="tmCsv">⬇ Download all ${nf.format(list.length)} (CSV)</button></div>${found}${none}${rows}
+    ${shown.length > tmShown ? `<button type="button" class="btn tm-more" id="tmMore">Show 25 more</button>` : ''}` : '<div class="tm-empty">No places with this score here.</div>';
   el._list = list;
 }
-document.querySelector('.tm-bar').addEventListener('change', () => renderTop());
+document.querySelector('.tm-bar').addEventListener('change', e => { if (e.target.id !== 'tmFind') renderTop(); });
+{ let t; document.getElementById('tmFind').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => renderTop(), 250); }); }
 document.getElementById('tmList').addEventListener('click', e => {
   if (e.target.id === 'tmMore') { tmShown += 25; renderTop(true); return; }
   if (e.target.id === 'tmCsv') { csvTop(); return; }
