@@ -19,6 +19,7 @@
 .oa-chip .oa-av { width: 30px; height: 30px; border-radius: 50%; background: #1e40af; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; }
 .oa-chip.prem .oa-av { background: #6d28d9; box-shadow: 0 0 0 2px var(--panel, #fff), 0 0 0 4px #c4b5fd; }
 .oa-chip .oa-pb { font-weight: 700; font-size: 11px; color: #6d28d9; background: #ede9fe; border-radius: 999px; padding: 2px 8px; }
+.oa-chip .oa-nm { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
 .oa-chip .oa-car { color: var(--muted, #4b5563); font-size: 11px; }
 .oa-menu { position: absolute; right: 0; top: calc(100% + 8px); width: 270px; background: var(--panel, #fff); border: 1px solid var(--line, #e5e7eb); border-radius: 14px; box-shadow: 0 12px 32px rgba(15,23,42,.16); padding: 8px; z-index: 1200; text-align: left; }
 .oa-menu[hidden] { display: none; }
@@ -40,7 +41,8 @@
 .oa-welcome a { font-weight: 700; text-decoration: none; color: var(--accent, #1e40af); } .oa-welcome.prem a { color: var(--prem, #6d28d9); }`;
   function addCss() { if (document.getElementById('oa-css')) return; const s = document.createElement('style'); s.id = 'oa-css'; s.textContent = css; document.head.appendChild(s); }
 
-  const firstName = u => { const n = ((u.user_metadata || {}).name || '').trim(); return n ? n.split(/\s+/)[0] : String(u.email || '').split('@')[0]; };
+  // the same name everywhere (the one saved on their account, as on the Premium page); no name yet: the start of their email
+  const shownName = u => { const n = ((u.user_metadata || {}).name || '').trim(); return n || String(u.email || '').split('@')[0]; };
 
   // st: null (not signed in) or { name, email, premium }. opts: { welcome: element, premLink: element, count, signOut }
   function render(slot, st, opts) {
@@ -78,7 +80,7 @@
       const full = v.replace(/[<>]/g, '').trim().slice(0, 60);
       try { const r = await opts.setName(full); if (r && r.error) throw r.error; }
       catch (e) { alert('Sorry, your name could not be saved. Please try again.'); return; }
-      const st2 = { ...st, full, named: !!full, name: full ? full.split(/\s+/)[0] : String(st.email || '').split('@')[0] };
+      const st2 = { ...st, full, named: !!full, name: full || String(st.email || '').split('@')[0] };
       remember(st2);
       render(slot, st2, opts);
     };
@@ -107,7 +109,7 @@
     const { data, error } = await sb.rpc('has_premium');
     const u = session.user;
     const full = ((u.user_metadata || {}).name || '').trim();
-    return { sb, st: { name: firstName(u), full, named: !!full, email: u.email, premium: !error && data === true } };
+    return { sb, st: { name: shownName(u), full, named: !!full, email: u.email, premium: !error && data === true } };
   }
   const cached = () => { try { return JSON.parse(localStorage.getItem(CACHE) || 'null'); } catch (e) { return null; } };
   const remember = st => { try { if (st) localStorage.setItem(CACHE, JSON.stringify(st)); else localStorage.removeItem(CACHE); } catch (e) {} };
