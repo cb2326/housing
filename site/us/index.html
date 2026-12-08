@@ -2691,7 +2691,25 @@ function chartSvg(series, def, s2, def2, ref) {
   const shared = has2 && unit(def2.f) === unit(def.f) && overlayAxis !== 'right';
   // Phones get a smaller drawing so the numbers stay readable once it is fitted to the screen.
   const narrow = innerWidth <= 820;
-  const W = narrow ? 400 : 760, H = narrow ? 215 : 380, L0 = narrow ? 50 : 62, R0 = has2 && !shared ? (narrow ? 46 : 62) : (narrow ? 12 : 18), T0 = has2 || hasR ? 40 : 26, B0 = 28;
+  // Legend: the data point, then the reference line (same scale), then the second data point (right-hand scale).
+  // Items sit side by side and move to a new line when they don't fit (phones), so their words never overlap;
+  // a label longer than a whole line is shortened with "…".
+  const C2 = '#e76f51', CR = '#8a94a3';
+  const items = [[def.l + (has2 && !shared ? ' (left)' : ''), 'var(--accent)', '']];
+  if (hasR) items.push([ref.l, CR, 'dash']);
+  if (has2) items.push([def2.l + (shared ? '' : ' (right)'), C2, '']);
+  const W = narrow ? 400 : 760, LX = narrow ? 4 : 62, CW = 6.7; // (CW: average width of one legend character)
+  const placed = [];
+  let lx = LX, lrow = 0;
+  if (items.length > 1) for (const [t0, c, dash] of items) {
+    const maxC = Math.floor((W - LX - 19) / CW);
+    const t = t0.length > maxC ? t0.slice(0, maxC - 1).trimEnd() + '…' : t0, w = 19 + t.length * CW;
+    if (lx > LX && lx + w > W) { lrow++; lx = LX; }
+    placed.push([t, c, dash, lx, lrow]);
+    lx += w + 16;
+  }
+  const extra = lrow * 18;
+  const H = (narrow ? 215 : 380) + extra, L0 = narrow ? 50 : 62, R0 = has2 && !shared ? (narrow ? 46 : 62) : (narrow ? 12 : 18), T0 = (has2 || hasR ? 40 : 26) + extra, B0 = 28;
   const range = (vs, d) => {
     let lo = Math.min(...vs), hi = Math.max(...vs);
     if (d) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
@@ -2721,13 +2739,7 @@ function chartSvg(series, def, s2, def2, ref) {
   const shortF = (ff, a, b) => v => ff === 'usd' ? fmt(v, 'usd', true) : ff.startsWith('pct') ? (v < 0 ? '−' : '') + Math.abs(v).toFixed(Math.abs(b - a) < 3 ? 2 : 1) + '%' : ff === 'ratio' ? v.toFixed(1) + '×' : fmt(v, ff === 'days' ? 'num' : ff, true);
   const short = shortF(f, lo, hi), short2 = has2 ? shortF(f2, lo2, hi2) : null;
   const first = vals[0], lastV = vals[vals.length - 1];
-  const C2 = '#e76f51', CR = '#8a94a3';
-  // Legend: the data point, then the reference line (same scale), then the second data point (right-hand scale).
-  const items = [[esc(def.l) + (has2 && !shared ? ' (left)' : ''), 'var(--accent)', '']];
-  if (hasR) items.push([esc(ref.l), CR, 'dash']);
-  if (has2) items.push([esc(def2.l) + (shared ? '' : ' (right)'), C2, '']);
-  const colW = (W - L0) / items.length;
-  const legend = items.length > 1 ? `<g font-size="12" font-weight="600">${items.map(([t, c, dash], i) => { const x0 = L0 + i * colW; return `${dash ? `<line x1="${x0}" x2="${x0 + 14}" y1="14" y2="14" stroke="${c}" stroke-width="2.4" stroke-dasharray="4 3"/>` : `<circle cx="${x0 + 6}" cy="14" r="5" fill="${c}"/>`}<text x="${x0 + 19}" y="18" fill="var(--text)">${t}</text>`; }).join('')}</g>` : '';
+  const legend = placed.length ? `<g font-size="12" font-weight="600">${placed.map(([t, c, dash, x0, r]) => { const yy = r * 18; return `${dash ? `<line x1="${x0}" x2="${x0 + 14}" y1="${14 + yy}" y2="${14 + yy}" stroke="${c}" stroke-width="2.4" stroke-dasharray="4 3"/>` : `<circle cx="${x0 + 6}" cy="${14 + yy}" r="5" fill="${c}"/>`}<text x="${x0 + 19}" y="${18 + yy}" fill="var(--text)">${esc(t)}</text>`; }).join('')}</g>` : '';
   const pathR = hasR ? valsR.map((v, i) => v == null ? '' : `${i && valsR[i - 1] != null ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('') : '';
   const refSrc = hasR && ref.cpi ? `<a href="https://www.bls.gov/cpi/" target="_blank" rel="noopener">U.S. Bureau of Labor Statistics (CPI)</a>` : '';
   const src = `Source: ${sourceHtml(ui.metric, keys)}${refSrc ? ` · Inflation: ${refSrc}` : ''}${has2 ? ` · ${sourceHtml(overlayKey, Object.keys(s2).sort().filter(x => x.slice(0, 4) >= keys[0].slice(0, 4) && x.slice(0, 4) <= last.slice(0, 4)))}` : ''}${hasR && !ref.cpi && !ref.avg ? `<br>${ref.l.startsWith('Fair rent') ? 'Fair rent' : 'Fair value'} = local household income (U.S. Census Bureau) × this place’s average price-to-income ratio over the last 20 years${ref.l.startsWith('Fair rent') ? ' (since 2015 for rents)' : ''}. Income after the latest published year is projected at its recent pace. A rough guide, not an appraisal.` : ''}`;
