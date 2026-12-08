@@ -213,7 +213,10 @@ const lv = (level, n) => NAME[level][n === 1 ? 0 : 1];
 const nm = (level, id) => level === 'us' ? 'the United States' : level === 'city' ? id : placeName(level, D[level][id]);
 const val = (level, id, k) => { const p = D[level] && D[level][id]; return p && p.v[k] != null ? p.v[k] : null; };
 const usv = k => val('us', 'US', k);
-const fv = (k, v) => v == null ? '—' : fmtV(k, v);
+// ★ Premium data points, for visitors (not signed in as a member): their numbers show as 🔒, and a question that
+// is about one gets a short "this is Premium" answer instead (see answer()). Members see everything.
+const locked = k => !!(k && M[k] && typeof isLocked === 'function' && isLocked(k));
+const fv = (k, v) => locked(k) ? '🔒' : v == null ? '—' : fmtV(k, v);
 const plBtn = (level, id, k, label) => `<button type="button" class="ask-pl" data-l="${level}" data-i="${esc(id)}"${k ? ` data-k="${k}"` : ''}>${esc(label || nm(level, id))}</button>`;
 const src = k => { try { return sourceText(k); } catch (e) { return ''; } };
 function rankOf(level, k, id) {
@@ -313,7 +316,14 @@ async function understand(q) {
   const words = toks.filter((t, i) => !used.has(i) && /^[a-z]/.test(t.w) && t.w.length > 1).map(t => t.w)
     .filter(w => (!QWORDS.has(w) || KEEP.has(w)) && !LW.has(w)).map(w => ({ cheapest: 'cheap', priciest: 'expensive', safest: 'safe', warmest: 'warm', coldest: 'cold', hottest: 'hot', richest: 'rich', oldest: 'old', youngest: 'young', walkable: 'walk', quietest: 'noise', quiet: 'noise', loudest: 'noise', cleanest: 'air' }[w] || w));
   let metric = findMetric(words.filter(w => !['price', 'prices', 'cost', 'home', 'cheap', 'expensive', 'afford', 'affordable', 'fastest', 'slowest'].includes(w)), nq)
-    || findMetric(words, nq);
+    || findMetric(words, nq) || metricFromSearch(words);
+  // everyday phrasings the words alone get wrong
+  if (/\bhow old\b.*\b(homes?|houses?|housing)\b|\b(age of|older|old) (the )?(homes|houses|housing)\b|\byear built\b/.test(nq)) metric = 'year_built';
+  else if (/\b(job market|labor market|economy|employment)\b/.test(nq) && (!metric || ['jobs', 'market_heat'].includes(metric))) metric = 'job_growth';
+  else if (/\b(famil(y|ies)|kids|children)\b/.test(nq) && !/\bsingle.?family\b/.test(nq) && (!metric || /^(sfr|family_hh)/.test(metric))) metric = 'school_score';
+  else if (/\breal (fed|interest rate|rate)/.test(nq) && M.real_fed) metric = 'real_fed';
+  else if ((/\b(earn|earns|earning|earnings|salary|salaries|wages?|paycheck|incomes?)\b/.test(nq) || /\b(people|they|households?|families|folks|residents|locals) (make|makes|get paid)\b/.test(nq))
+    && (!metric || !/income|pay|wage/.test(metric))) metric = 'income';
   // "2 bedroom", "three-bedroom", "studio": HUD's rent for that size (the Census survey's for 3 and 4 bedrooms when asked)
   const bm = nq.match(/\b(studio|efficiency|0|1|2|3|4|one|two|three|four)\s*(bed|beds|bedroom|bedrooms|br|bd|bdr)?\b/);
   if (bm && (bm[2] || /^(studio|efficiency)$/.test(bm[1])) && (!metric || /^(rent|fmr_|rent_3br|rent_4br|rent_census)/.test(metric))) {
@@ -324,7 +334,28 @@ async function understand(q) {
 }
 
 // ----- answering -----
+// Visitors asking about ★ Premium data get a short "this is Premium" answer; free questions are answered as usual.
 async function answer(q) {
+  const a = await answerAll(q);
+  return a && a.k && locked(a.k) ? premiumAnswer(a.k) : a;
+}
+function premiumAnswer(k) {
+  return { k, locked: true, html: `<p>🔒 <b>${esc(M[k].l)}</b> is <b>★ Premium</b> data, so this answer is for Premium members.</p>` +
+    `<p>Premium unlocks 100+ government data points (income, jobs, schools, natural hazards, people and more), outlook scores and printable reports: $12 a month or $99 a year.</p>` +
+    `<div class="ask-acts"><button type="button" class="ask-act" data-signin="">Sign up / Sign in</button><a class="ask-act" href="/premium/">See what's in Premium</a></div>` +
+    `<p class="ask-note">Questions about home values, rents, the market and mortgage rates stay free. For example:</p>` + chips(['Tell me about Austin', 'Is Boise overvalued?', 'Cheapest metros in Texas', 'How much is rent in Denver?']) };
+}
+// The data point that best fits the question's words when the rules above find none ("how much do people earn")
+function metricFromSearch(words) {
+  if (typeof dpScore !== 'function' || !words.length) return null;
+  const text = words.join(' ');
+  let best = null, bs = 0;
+  for (const k in M) { if (k === 'afford') continue; const s = dpScore(k, text, ''); if (s > bs) { bs = s; best = k; } }
+  return bs >= 45 ? best : null;
+}
+async function answerAll(q) {
+  // "average / median / typical home price" is the typical home value, not the "Average mortgage rate"
+  q = q.replace(/\b(average|median|typical|mean)\s+(?=(home|homes|house|houses|housing|price|prices|value|values|rent|rents|cost|sale|listing)\b)/gi, '');
   const u = await understand(q);
   const { nq, places, money } = u;
   let { metric } = u;
@@ -355,6 +386,8 @@ async function answer(q) {
   // 2. rates and the economy (nationwide numbers)
   const ratesQ = has(/\b(mortgage rates?|interest rates?|fed|federal reserve|treasury|treasuries|yield curve|inflation|recession|r ?star|neutral rate|economy|bond|bonds|rates)\b/) && !named.some(m => m.cands[0].level !== 'us') && !within.length && !has(/\b(average mortgage rate in|denial|loans?)\b/);
   if ((metric && M[metric].national && !named.length && !within.length) || ratesQ) return rates(u);
+  // "is now a good time to buy?" with no place: the whole country right now
+  if (!places.length && has(/\b(good|right|best|bad|smart) time to (buy|sell)\b|\btime to buy\b|\bshould i (buy|wait)\b|\bbuy now\b|\bwait to buy\b/)) return timeToBuy(u);
 
   // 3. compare places
   const pickList = named.concat(places.filter(m => m.role === 'near' && has(/\b(vs|versus|compare|or)\b/)));
@@ -402,7 +435,11 @@ async function answer(q) {
   if (!metric && has(/\b(moving|move|relocating|migrat\w*)\b/)) metric = 'mig_net';
   if (!metric && has(/\b(rising|growing|appreciat\w*|falling|dropping|declining|going up|going down)\b/)) metric = 'hv_yoy';
   if (metric && has(CHANGE) && CHANGE_OF[metric] && !has(/\b(change|yoy)\b/)) metric = CHANGE_OF[metric];
+  if (!metric && (maxHv || minHv)) metric = 'hv'; // "where can I buy a house under $200K?"
   if (!metric) return fallback(u);
+  // "what is the home value in gold?" with no place and no list words: the US figure
+  if (!places.length && !u.level && !maxHv && !minHv && has(/^(what|whats|how much|how many|hows|how is)\b/) && !has(/\b(where|which|top|most|least|highest|lowest|cheapest|priciest|best|worst|rank|list)\b/) && levelHas(metric, 'us'))
+    return placeMetric({ level: 'us', id: 'US' }, metric, { text: 'the US', cands: [] }, u);
 
   let dir;
   if (kind === 'value') dir = has(/\b(undervalued|underpriced|bargain|good deals?)\b/) ? 'low' : 'high';
@@ -423,7 +460,22 @@ async function answer(q) {
 const EXAMPLES = ['Tell me about Austin', 'Compare Denver vs Salt Lake City', 'Where can I afford a home on $90K?', 'Cheapest metros in Texas', 'Where are prices rising fastest?', 'Is Boise overvalued?',
   'Should I buy or rent in Seattle?', 'Highest rental yield in Florida under $300K', "Is it a buyer's market in Dallas?", 'Best schools near Austin', 'Where are people moving to?', "What's the mortgage rate?", 'What is cap rate?'];
 const chips = list => `<div class="ask-chips">${list.map(x => `<button type="button" class="ask-chip" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
-function help() { return { html: `<p>Ask a question about US housing in plain English. I answer from this map's data (Zillow, Realtor.com, Census, HUD, FEMA, the Fed and more). Try one of these:</p>` + chips(EXAMPLES) }; }
+function help() {
+  const visitor = typeof PREM !== 'undefined' && PREM.keys.size && !PREM.on;
+  return { html: `<p>Ask a question about US housing in plain English. I answer from this map's data (Zillow, Realtor.com, Census, HUD, FEMA, the Fed and more). Try one of these:</p>` + chips(EXAMPLES) +
+    (visitor ? `<p class="ask-note" style="margin-top:8px">Questions about home values, rents, the market and mortgage rates are free. Answers that use ★ Premium data (income, jobs, schools, natural hazards, people…) are for members: <button type="button" class="ask-link" data-signin="">Sign up / Sign in</button></p>` : '') };
+}
+// "Is now a good time to buy?": the country's numbers that bear on it, then the overview
+function timeToBuy(u) {
+  const N = nationalNow || {}, U = k => usv(k);
+  const bits = [];
+  if (N.mtg_rate != null) bits.push(`the 30-year mortgage rate is <b>${fmt(N.mtg_rate, 'pct2')}</b>`);
+  if (U('hv_yoy') != null) bits.push(`home prices are ${U('hv_yoy') >= 0 ? 'up' : 'down'} <b>${fmt(Math.abs(U('hv_yoy')), 'pct')}</b> from a year ago`);
+  if (U('fc_1y') != null) bits.push(`Zillow expects <b>${signed(U('fc_1y'), 'pct')}</b> over the next 12 months`);
+  if (U('overvalued') != null) bits.push(`the typical home is ${verdict.overvalued(U('overvalued'))} (${signed(U('overvalued'), 'pct')})`);
+  const o = about({ level: 'us', id: 'US' }, { cands: [], text: 'the US' }, u);
+  return { ...o, html: `<p>It depends on the place and your plans, but nationwide right now ${bits.join(', ')}.</p><p class="ask-note">For a local answer, ask about a place: “Is now a good time to buy in Austin?”, “Should I buy or rent in Seattle?” or “Is Boise overvalued?”.</p>` + o.html };
+}
 function fallback(u) {
   const near = u.places.length ? `<p>I found <b>${esc(u.places.map(m => m.text).join(', '))}</b> but not what you'd like to know about it.</p>` : '';
   return { html: `${near}<p>Sorry, I didn't understand that one. I can answer questions about prices, rents, affordability, the market, investing, schools, natural hazards, people and jobs, and mortgage rates. For example:</p>` + chips(EXAMPLES.slice(0, 8)), miss: true };
@@ -439,12 +491,13 @@ function about(c, m, u) {
   if (v('rent') != null) s.push(`Typical rent is <b>${fv('rent', v('rent'))}</b> a month${v('buy_vs_rent') != null ? `; owning costs ${fmt(Math.abs(v('buy_vs_rent')), 'usd')} ${v('buy_vs_rent') >= 0 ? 'more' : 'less'} a month than renting` : ''}.`);
   if (v('market_heat') != null) s.push(`It is ${verdict.heat(v('market_heat'))}${v('dom') != null ? `: homes take ${fv('dom', v('dom'))} to sell` : ''}.`);
   else if (v('dom') != null) s.push(`Homes take ${fv('dom', v('dom'))} to sell.`);
-  const keys = ['hv', 'hv_yoy', 'fc_1y', 'overvalued', 'rent', 'salary_needed', 'income', 'dom', 'school_score', 'risk', 'pop_growth', 'unemployment'].filter(k => v(k) != null && M[k]);
+  const keys = ['hv', 'hv_yoy', 'fc_1y', 'overvalued', 'rent', 'salary_needed', 'income', 'dom', 'school_score', 'risk', 'pop_growth', 'unemployment'].filter(k => M[k] && (v(k) != null || (locked(k) && levelHas(k, level))));
   const rows = keys.slice(0, 10).map(k => `<tr><td>${esc(shortLabel(k))}</td><td><b>${fv(k, v(k))}</b></td><td>${level === 'us' ? '' : fv(k, usv(k))}</td></tr>`).join('');
   const alt = others(m, c);
   return { html: `<p class="ask-h">${plBtn(level, id, null, level === 'us' ? 'United States' : nm(level, id))}</p><p>${s.join(' ') || 'Here are its key numbers.'}</p>` +
     (rows ? `<table class="ask-t ask-kv"><thead><tr><th></th><th>${level === 'us' ? 'US' : 'Here'}</th><th>${level === 'us' ? '' : 'US'}</th></tr></thead><tbody>${rows}</tbody></table>` : '') +
     `<div class="ask-acts"><button type="button" class="ask-act" data-l="${level}" data-i="${esc(id)}">Open on the map, with charts</button></div>` +
+    (keys.some(locked) ? `<p class="ask-note">🔒 = ★ Premium. <button type="button" class="ask-link" data-signin="">Sign up / Sign in</button> to see every number.</p>` : '') +
     (alt.length ? `<p class="ask-note">Did you mean ${alt.map(a => plBtn(a.level, a.id)).join(' or ')}?</p>` : ''), place: c };
 }
 function placeMetric(c, k, m, u) {
@@ -457,7 +510,7 @@ function placeMetric(c, k, m, u) {
   if (v == null && (level === 'state' || level === 'metro') && levelHas(k, 'county'))
     return list(k, (LOW_GOOD.has(k) ? !WORST.test(u.nq) : LOW.test(u.nq)) ? 'low' : 'high', { ...u, level: 'county' }, { container: c, n: 10 })
       .then(a => ({ ...a, html: `<p class="ask-note">${esc(M[k].l)} isn't published for ${esc(nm(level, id))} as a whole, so here are its counties.</p>` + a.html }));
-  if (v == null) return { html: `<p>I don't have <b>${esc(M[k].l.toLowerCase())}</b> for ${esc(nm(level, id))}.${(() => { const ls = ['state', 'metro', 'county', 'zip'].filter(l => levelHas(k, l)); return ls.length ? ` It is published for ${ls.map(l => lv(l, 2)).join(', ')}.` : ''; })()}</p>` + chips([`Tell me about ${m.text}`]) };
+  if (v == null) return { html: `<p>I don't have <b>${esc(M[k].l.toLowerCase())}</b> for ${esc(nm(level, id))}.${(() => { const ls = ['state', 'metro', 'county', 'zip'].filter(l => levelHas(k, l)); return ls.length ? ` It is published for ${ls.map(l => lv(l, 2)).join(', ')}.` : ''; })()}</p>` + chips([`Tell me about ${m.text}`]), k };
   const us = level === 'us' ? null : usv(k), rk = L === 'us' ? '' : rankOf(L, k, I);
   const sv = L === 'county' || L === 'metro' || L === 'zip' ? (() => { const st = Object.entries(D.state).find(([, p]) => p.s === D[L][I].s); return st ? [st[1].n, st[1].v[k]] : null; })() : null;
   const cmp = [us != null ? `US: ${fv(k, us)}` : '', sv && sv[1] != null ? `${sv[0]}: ${fv(k, sv[1])}` : '', rk].filter(Boolean).join(' · ');
@@ -544,7 +597,7 @@ async function compare(list, k, u) {
   for (const x of list) if (x.c.level === 'zip' && !D.zip[x.c.id]) await loadZipState(x.c.st[0]);
   const ps = list.filter(x => x.c.level !== 'city' && D[x.c.level] && D[x.c.level][x.c.id]);
   if (ps.length < 2) return fallback(u);
-  const keys = [k && !M[k].national ? k : null, 'hv', 'hv_yoy', 'overvalued', 'rent', 'salary_needed', 'income', 'dom', 'school_score', 'risk', 'pop_growth'].filter((x, i, a) => x && a.indexOf(x) === i && ps.some(({ c }) => val(c.level, c.id, x) != null)).slice(0, 10);
+  const keys = [k && !M[k].national ? k : null, 'hv', 'hv_yoy', 'overvalued', 'rent', 'salary_needed', 'income', 'dom', 'school_score', 'risk', 'pop_growth'].filter((x, i, a) => x && a.indexOf(x) === i && ps.some(({ c }) => val(c.level, c.id, x) != null || (locked(x) && levelHas(x, c.level)))).slice(0, 10);
   const head = ps.map(({ c }) => `<th>${plBtn(c.level, c.id, k)}</th>`).join('');
   const body = keys.map(x => {
     const vs = ps.map(({ c }) => val(c.level, c.id, x)), ok = vs.filter(v => v != null);
@@ -567,11 +620,15 @@ function rates(u) {
   if (N.mtg_rate != null) s.push(`The average <b>30-year fixed mortgage rate</b> is <b class="ask-big">${fmt(N.mtg_rate, 'pct2')}</b>${ago != null ? ` (a year ago: ${fmt(ago, 'pct2')}` : ''}${avg != null ? `${ago != null ? '; ' : ' ('}average since 1971: ${fmt(avg, 'pct2')})` : ago != null ? ')' : ''}.`);
   if (N.real_rate != null) s.push(`After inflation, that's a real rate of ${fmt(N.real_rate, 'pct2')}.`);
   if (N.t10 != null) s.push(`The 10-year Treasury yield is ${fmt(N.t10, 'pct2')}, so mortgages cost ${N.rate_spread.toFixed(2)} percentage points more than the bond market.`);
-  if (N.fed_funds != null) s.push(`The Fed funds rate is ${fmt(N.fed_funds, 'pct2')}${N.curve_spread != null ? (N.curve_spread < 0 ? `, above the 10-year yield: the yield curve is <b>inverted</b>, which has come before most recessions` : `, ${N.curve_spread.toFixed(2)} percentage points below the 10-year yield (a normal, upward yield curve)`) : ''}.`);
-  if (d) s.push(`Fed policy looks <b>${RS_STANCE[rsStance(d)].toLowerCase()}</b>: the real Fed rate (${fmt(d.real, 'pct2')}) is ${d.real > d.hi ? 'above' : d.real < d.lo ? 'below' : 'inside'} the range of neutral-rate (R*) estimates (${fmt(d.lo, 'pct2')} to ${fmt(d.hi, 'pct2')}).`);
-  const asked = /\b(fed|federal|neutral|r ?star|tight|loose)\b/.test(u.nq) ? 'rstar_gap' : u.metric && M[u.metric].national ? u.metric : /curve|recession/.test(u.nq) ? 'curve_spread' : /treasury|bond/.test(u.nq) ? 't10' : 'mtg_rate';
+  if (N.fed_funds != null) s.push(`The Fed funds rate is ${fmt(N.fed_funds, 'pct2')}${N.curve_spread != null && !locked('curve_spread') ? (N.curve_spread < 0 ? `, above the 10-year yield: the yield curve is <b>inverted</b>, which has come before most recessions` : `, ${N.curve_spread.toFixed(2)} percentage points below the 10-year yield (a normal, upward yield curve)`) : ''}.`);
+  if (d && !locked('rstar_gap')) s.push(`Fed policy looks <b>${RS_STANCE[rsStance(d)].toLowerCase()}</b>: the Fed's rate after expected inflation (${fmt(d.real, 'pct2')}) is ${d.real > d.hi ? 'above' : d.real < d.lo ? 'below' : 'inside'} the range of neutral-rate (R*) estimates (${fmt(d.lo, 'pct2')} to ${fmt(d.hi, 'pct2')}).`);
+  // (plain "the Fed" questions get the Fed funds rate, which is free; R* and the yield curve are Premium)
+  const asked = /\b(neutral|r ?star|tight|loose)\b/.test(u.nq) ? 'rstar_gap' : u.metric && M[u.metric].national ? u.metric
+    : /\b(fed|federal)\b/.test(u.nq) ? (locked('rstar_gap') ? 'fed_funds' : 'rstar_gap') : /curve|recession/.test(u.nq) ? 'curve_spread' : /treasury|bond/.test(u.nq) ? 't10' : 'mtg_rate';
   if (['rstar_gap', 'fed_funds', 'curve_spread'].includes(asked)) s.reverse(); // the Fed first when that's the question
-  return { html: `<p>${s.join(' ')}</p><div class="ask-acts">${usBtn(asked, 'See the ' + shortLabel(asked).toLowerCase() + ' chart')}${asked !== 'mtg_rate' ? usBtn('mtg_rate', 'Mortgage rate chart') : usBtn('rstar_gap', 'Fed vs. neutral rate chart')}</div><p class="ask-note">Rates are nationwide: the same for every place. Sources: Freddie Mac, Federal Reserve, Cleveland Fed.</p>`, k: asked };
+  if (asked === 'real_fed' && N.real_fed != null && !locked('real_fed'))
+    s.unshift(`The <b>real Fed funds rate</b> (the Fed's rate minus inflation) is <b class="ask-big">${fmt(N.real_fed, 'pct2')}</b>: ${N.real_fed > 2 ? 'high, so money is tight' : N.real_fed < 0 ? 'below zero, so money is cheap' : 'a little above zero'}.`);
+  return { html: `<p>${s.join(' ')}</p><div class="ask-acts">${usBtn(asked, 'See the ' + shortLabel(asked).toLowerCase() + ' chart')}${asked !== 'mtg_rate' ? usBtn('mtg_rate', 'Mortgage rate chart') : locked('rstar_gap') ? usBtn('fed_funds', 'Fed funds rate chart') : usBtn('rstar_gap', 'Fed vs. neutral rate chart')}</div><p class="ask-note">Rates are nationwide: the same for every place. Sources: Freddie Mac, Federal Reserve, Cleveland Fed.</p>`, k: asked };
 }
 
 // ----- the panel -----
@@ -610,6 +667,8 @@ const css = `
 .ask-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .ask-act { border: 1px solid var(--accent); color: var(--accent); background: var(--panel); border-radius: 999px; padding: 5px 11px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .ask-act:hover { background: var(--accent-soft); }
+a.ask-act { text-decoration: none; display: inline-flex; align-items: center; }
+.ask-link { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .ask-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .ask-chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 11px; font-size: 12.5px; cursor: pointer; text-align: left; color: var(--text); }
 .ask-chip:hover { border-color: var(--accent); color: var(--accent); }
@@ -679,6 +738,10 @@ async function ask(q) {
 async function onClick(e) {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.q) { ask(t.dataset.q); return; }
+  if ('signin' in t.dataset) { // the same sign-up / sign-in window as the corner button (no trip to the Premium page)
+    if (window.OHA_ACCOUNT && OHA_ACCOUNT.openSignin) OHA_ACCOUNT.openSignin(); else location.href = '/premium/?signin';
+    return;
+  }
   if (t.dataset.l) {
     const level = t.dataset.l, id = t.dataset.i, k = t.dataset.k;
     if (level === 'zip' && !D.zip[id]) { await loadZipIndex(); const z = index.find(x => x.level === 'zip' && x.id === id); if (z) await loadZipState(z.st); }

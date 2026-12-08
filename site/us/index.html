@@ -895,6 +895,7 @@ const M = {
   mtg_rate:      { l: 'Mortgage rate (30-year fixed)', f: 'pct2', src: 'freddie', national: 1, i: "The average 30-year fixed mortgage rate across the country, from Freddie Mac's weekly survey of lenders (monthly averages since April 1971; today's value is the latest week). The same for every place." },
   t10:           { l: '10-year Treasury yield', f: 'pct2', src: 'fed', national: 1, i: "The interest rate on 10-year US government bonds (constant maturity), the benchmark that mortgage rates follow. Federal Reserve data, monthly averages since January 1962; today's value is the latest day. The same for every place." },
   fed_funds:     { l: 'Fed funds rate', f: 'pct2', src: 'fedfunds', national: 1, i: "The interest rate banks charge each other overnight, which the Federal Reserve steers to speed the economy up or slow it down. Every other rate, mortgages included, moves with it or with what markets expect it to do. Monthly averages since July 1954; today's value is the latest day. The dashed line shows the average. The same for every place." },
+  real_fed:      { l: 'Real Fed funds rate (after inflation)', f: 'pct2', d: 1, src: 'fedreal', national: 1, i: "The Fed funds rate minus inflation over the past year (CPI), monthly since 1975. It shows how tight or loose the Federal Reserve really is once rising prices are taken out: above zero, borrowing costs more than prices rise and the economy (and home buying) is held back; below zero, money is cheap and tends to push asset prices, homes included, up. Deeply negative in the 1970s and 2021–22, very high in the early 1980s. The dashed line shows the average since 1975. The same for every place." },
   curve_spread:  { l: 'Yield curve: 10-year minus Fed funds', f: 'pct2', d: 1, src: 'curve', national: 1, i: "How far the 10-year Treasury yield sits above the Fed funds rate (monthly since 1962). Normally long-term rates are higher, so the spread is positive. When it turns negative (an 'inverted yield curve'), markets expect the Fed to cut rates, and that has come before most US recessions since the 1960s. The dashed line shows the average. The same for every place." },
   rstar_gap:     { l: 'Real Fed rate vs. R* (neutral rate)', f: 'pct2', d: 1, src: 'rstar', custom: 'rstar', national: 1, i: "Is the Fed pressing the brake or the gas? The real Fed rate (the Fed funds rate minus the inflation people expect over the next 12 months) compared with R*, the neutral rate that neither speeds the economy up nor slows it down. Nobody can measure R* directly, so the chart shows four independent estimates as a band. Below the whole band = accommodative (easy money); above it = restrictive (tight money). Today's value is the real rate minus the middle R* estimate. The same for every place." },
   real_rate:     { l: 'Real mortgage rate (after inflation)', f: 'pct2', d: 1, src: 'freddie', national: 1, i: "The 30-year fixed mortgage rate minus inflation over the past year (CPI). It shows what borrowing really costs once rising prices are taken out: when it is low or below zero, inflation is doing part of the paying. The dashed line shows the average since 1975." },
@@ -956,7 +957,7 @@ const GROUPS = [
   ['Affordability', ['salary_needed', 'mtg_pmt', 'mtg_pct_income', 'hv_income', 'buy_vs_rent', 'prop_tax', 'prop_tax_rate', 'mtg_long', 'mtg_real'], 'dollar'],
   ['Value and outlook', ['fair_value', 'overvalued', 'rent_overvalued', 'fc_1y', 'growth_score', 'market_heat'], 'target'],
   ['Market activity', ['inv', 'inv_yoy', 'inv_mom', 'inv_vs_2019', 'sfr_inv', 'sfr_inv_yoy', 'newl', 'newl_yoy', 'sales', 'sales_yoy', 'sales_vs_2019', 'days_to_pending', 'dom', 'dom_yoy', 'pending_ratio', 'months_supply', 'sale_to_list', 'pct_above_list', 'cut', 'price_up', 'lp', 'lp_yoy', 'ppsf', 'med_sqft', 'inv_pct_houses'], 'activity'],
-  ['Markets, mortgages and home equity', ['mtg_rate', 'real_rate', 'rate_spread', 'rate_mix', 'cash_share', 'equity_share', 't10', 'curve_spread', 'fed_funds', 'rstar_gap'], 'percent'],
+  ['Markets, mortgages and home equity', ['mtg_rate', 'real_rate', 'rate_spread', 'rate_mix', 'cash_share', 'equity_share', 't10', 'curve_spread', 'fed_funds', 'real_fed', 'rstar_gap'], 'percent'],
   ['Mortgage lending', ['apps', 'origs', 'denial', 'avg_rate', 'hmda_real_rate', 'hmda_spread', 'loan_amt', 'price_med', 'buyer_income', 'ltv', 'dti', 'dti43', 'conv_pct', 'govt_pct', 'fha_pct', 'va_pct', 'usda_pct', 'second_pct', 'investor_pct', 'si_pct'], 'bank'],
   ['Jobs and income', ['income', 'income_growth', 'income_today', 'income_m2', 'income_gold', 'income_real', 'poverty', 'rpp_all', 'rpp_housing', 'jobs', 'job_growth', 'unemployment', 'avg_pay', 'pay_growth', 'college', 'remote', 'commute'], 'briefcase'],
   ['Population and migration', ['pop', 'pop_growth', 'pop_growth_5y', 'density', 'mig_net', 'mig_net_pct', 'mig_in', 'mig_out', 'mig_in_income', 'mig_out_income', 'dom_mig', 'dom_mig_pct', 'intl_mig', 'intl_mig_pct', 'births', 'births_pct', 'deaths', 'deaths_pct', 'birth_death', 'natural', 'natural_pct'], 'people'],
@@ -1081,16 +1082,22 @@ function renderGroups() {
       `<li><label class="metric ${ui.metric === k ? 'on' : ''}"><input type="radio" name="metric-saved" value="${k}" ${ui.metric === k ? 'checked' : ''}><span>${esc(M[k].l)}${lockMark(k)}</span>${dpStar(k)}<button class="info" type="button" data-info="${k}" aria-label="About ${esc(M[k].l)}">i</button></label></li>`).join('')}</ul>${svAway ? `<p class="sdp-n">${svAway} more saved ${svAway > 1 ? 'aren’t' : 'isn’t'} available for ${levelWord}.</p>` : ''}</div>`;
   // Each section has its own radio group, so a data point listed in two sections (e.g. Typical rent under
   // For investors and in Start here) shows as selected everywhere.
-  document.getElementById('groups').innerHTML = start + (GROUPS.map(([name, keys, ic], gi) => {
-    const best = q ? Math.max(0, ...GROUPS.flatMap(([g, ks]) => ks.filter(k => levelHas(k)).map(k => dpScore(k, q, g)))) : 0;
-    const list = keys.filter(k => levelHas(k) && (!q || dpScore(k, q, name) >= Math.max(1, best * 0.45)))
-      .sort((a, b) => q ? dpScore(b, q, name) - dpScore(a, q, name) : 0);
-    if (!list.length) return '';
+  // Searching: the sections with the best match come first (and within each, the best matches first).
+  const best = q ? Math.max(0, ...GROUPS.flatMap(([g, ks]) => ks.filter(k => levelHas(k)).map(k => dpScore(k, q, g)))) : 0;
+  const shown = GROUPS.map(([name, keys, ic], gi) => {
+    const sc = {};
+    const list = keys.filter(k => levelHas(k) && (!q || (sc[k] = dpScore(k, q, name)) >= Math.max(1, best * 0.45)))
+      .sort((a, b) => q ? sc[b] - sc[a] : 0);
+    return { name, ic, gi, list, top: q && list.length ? sc[list[0]] : 0 };
+  }).filter(g => g.list.length);
+  if (q) shown.sort((a, b) => b.top - a.top);
+  const missing = q ? dpMissing(q) : '';
+  document.getElementById('groups').innerHTML = start + (missing ? `<p class="note" style="padding:8px 8px 0">${esc(missing)}${shown.length ? ' Closest matches:' : ' Try "home value", "rent", "income", "schools" or "risk".'}</p>` : '') + (shown.map(({ name, ic, gi, list }) => {
     const open = q || ui.open.has(name);
     const here = list.includes(ui.metric) ? ' <i class="dot" aria-label="selected here"></i>' : '';
     return `<div class="group ${open ? 'open' : ''}"><button type="button" data-group="${esc(name)}"><span>${icon(ic)}${esc(name)}${here}</span></button><ul>${list.map(k =>
       `<li><label class="metric ${ui.metric === k ? 'on' : ''}"><input type="radio" name="metric-${gi}" value="${k}" ${ui.metric === k ? 'checked' : ''}><span>${esc(M[k].l)}${lockMark(k)}</span>${dpStar(k)}<button class="info" type="button" data-info="${k}" aria-label="About ${esc(M[k].l)}">i</button></label></li>`).join('')}</ul></div>`;
-  }).join('') || '<p class="note" style="padding:8px">No data points match.</p>');
+  }).join('') || (missing ? '' : '<p class="note" style="padding:8px">No data points match. Try a simpler word, like "rent", "afford", "schools" or "jobs".</p>'));
   if (window.svReady) renderSaved(); // the saved places show the selected data point's value
 }
 document.getElementById('groups').addEventListener('click', e => {
@@ -1228,6 +1235,7 @@ function sourceLine(k, meta, yr) {
   if (s === 'z1') { const q = Object.keys(meta.equity || {}).sort().pop(); return `Federal Reserve Z.1${q ? ', ' + ymLabel(q) : ''}`; }
   if (s === 'curve') return `Federal Reserve, ${(meta.rates || {}).t10_date || ''}`;
   if (s === 'fedfunds') return `Federal Reserve, ${(meta.fed_funds || {}).date || ''}`;
+  if (s === 'fedreal') return `Federal Reserve, ${(meta.fed_funds || {}).date || ''}; inflation (BLS) to ${ymLabel(Object.keys(meta.cpi || {}).sort().pop())}`;
   if (s === 'rstar') { const r = rstarRows(), d = r[r.length - 1]; return `Cleveland Fed, NY Fed, Richmond Fed, FOMC, TIPS${d ? ', ' + d.label : ''}`; }
   if (s === 'fed') return `Federal Reserve (${(meta.rates || {}).t10_date || ''}) and Freddie Mac (${(meta.mortgage || {}).date || ''})`;
   if (s === 'schools') return `State tests ${yr.schools ? `${yr.schools - 1}–${String(yr.schools).slice(2)}` : ''} (U.S. Dept. of Education)`;
@@ -1538,6 +1546,7 @@ function prepData() {
     if (mr != null && t != null) nationalNow.rate_spread = Math.round((mr - t) * 100) / 100;
     const cpiLast = Object.keys(D.meta.cpi || {}).sort().pop();
     if (mr != null && cpiLast) nationalNow.real_rate = Math.round((mr - D.meta.cpi[cpiLast]) * 100) / 100;
+    if ((D.meta.fed_funds || {}).now != null && cpiLast) nationalNow.real_fed = Math.round((D.meta.fed_funds.now - D.meta.cpi[cpiLast]) * 100) / 100;
     const eq = D.meta.equity || {}, eqLast = Object.keys(eq).sort().pop();
     if (eqLast) nationalNow.equity_share = Math.round((1 - eq[eqLast][1] / eq[eqLast][0]) * 1000) / 10;
     const cs = D.meta.cash || {}, csLast = Object.keys(cs).sort().pop();
@@ -2066,10 +2075,10 @@ const REF_CPI = new Set(['hv_yoy', 'sfr_yoy', 'condo_yoy', 'rent_yoy', 'sale_pri
 const REF_TREND = { hv: 60, sfr: 60, condo: 60, rent: 48 };
 let showRef = true;
 function refFor(k, h, p) {
-  if (k === 'rate_spread' || k === 'real_rate' || k === 'fed_funds' || k === 'curve_spread') { // a flat line at the average over the whole history
+  if (k === 'rate_spread' || k === 'real_rate' || k === 'fed_funds' || k === 'curve_spread' || k === 'real_fed') { // a flat line at the average over the whole history
     const s = seriesFor(k, h, p); if (!s) return null;
     const ks = Object.keys(s), avg = ks.reduce((a, x) => a + s[x], 0) / ks.length;
-    return { s: Object.fromEntries(ks.map(x => [x, avg])), l: `Average since ${ks.sort()[0].slice(0, 4)}: ${avg.toFixed(2)}%`, short: k === 'real_rate' ? 'Show average real rate' : k === 'fed_funds' ? 'Show average Fed funds rate' : k === 'curve_spread' ? 'Show average spread' : 'Show average spread', avg: 1 };
+    return { s: Object.fromEntries(ks.map(x => [x, avg])), l: `Average since ${ks.sort()[0].slice(0, 4)}: ${avg.toFixed(2)}%`, short: k === 'real_rate' || k === 'real_fed' ? 'Show average real rate' : k === 'fed_funds' ? 'Show average Fed funds rate' : k === 'curve_spread' ? 'Show average spread' : 'Show average spread', avg: 1 };
   }
   if (k === 'hv_m2' || k === 'hv_gold' || k === 'income_m2' || k === 'income_gold') { // same flat average line, for home value / income in money supply / gold (not Bitcoin: owner's choice)
     const s = seriesFor(k, h, p); if (!s) return null;
@@ -2168,6 +2177,7 @@ function seriesFor(key, h, p) {
     case 'mtg_rate': return (D.meta.rates || {}).mortgage || null;
     case 't10': return (D.meta.rates || {}).t10 || null;
     case 'fed_funds': return (D.meta.fed_funds || {}).monthly || null;
+    case 'real_fed': { const F = (D.meta.fed_funds || {}).monthly, C = D.meta.cpi || {}; if (!F) return null; const s = {}; for (const k in F) if (C[k] != null) s[k] = Math.round((F[k] - C[k]) * 100) / 100; return Object.keys(s).length ? s : null; }
     case 'curve_spread': { const t = (D.meta.rates || {}).t10, f = (D.meta.fed_funds || {}).monthly; return t && f ? mapSeries(t, (x, k) => f[k] != null ? Math.round((x - f[k]) * 100) / 100 : null) : null; }
     case 'rstar_gap': { const r = rstarRows(); return r.length ? Object.fromEntries(r.map(d => [d.key, Math.round((d.real - d.rs) * 100) / 100])) : null; }
     case 'real_rate': { const R = D.meta.rates || {}, C = D.meta.cpi || {}; return R.mortgage ? mapSeries(R.mortgage, (x, k) => C[k] != null ? Math.round((x - C[k]) * 100) / 100 : null) : null; }
@@ -2439,7 +2449,7 @@ const INTENT = {
   inv: 'inventory supply listings sale available', dom: 'days market slow fast selling sell time', sale_to_list: 'bidding war over asking competition hot',
   cut: 'cuts price reductions discount dropping', market_heat: 'hot cold competitive demand market', newl: 'new listings supply', sales: 'sales demand buyers',
   mtg_rate: 'interest rate rates mortgage borrowing loan', real_rate: 'inflation adjusted real mortgage rate', t10: 'bond bonds treasury yield yields',
-  fed_funds: 'fed federal reserve policy interest rate', rstar_gap: 'neutral rate star fed policy tight loose easy', curve_spread: 'yield curve recession inversion',
+  fed_funds: 'fed federal reserve policy interest rate', real_fed: 'real fed funds federal reserve inflation adjusted policy tight loose easy',rstar_gap: 'neutral rate star fed policy tight loose easy', curve_spread: 'yield curve recession inversion',
   rate_spread: 'spread mortgage treasury', hmda_real_rate: 'real interest rate inflation local hmda', hmda_spread: 'spread mortgage treasury local hmda',rate_mix: 'locked rates lock in', equity_share: 'equity homeowners wealth debt owe', cash_share: 'cash all-cash buyers financed financing mortgage paid',
   income: 'income salary salaries wages earnings rich money', income_today: 'income inflation adjusted real', income_m2: 'income money supply m2 printing adjusted salary', income_gold: 'income gold ounces precious metal salary', unemployment: 'jobs jobless unemployment work',
   jobs: 'employment jobs labor work', job_growth: 'jobs growth economy hiring', avg_pay: 'pay wages salary', rpp_all: 'cost living expensive cheap prices',
@@ -2463,9 +2473,85 @@ const RELATED = {
   rent: ['income', 'hv', 'rent_pct_income', 'price_rent'], income: ['hv', 'rent', 'salary_needed', 'rpp_all'],
   mtg_rate: ['t10', 'fed_funds', 'real_rate', 'rate_spread'], mtg_pmt: ['income', 'mtg_rate', 'rent', 'salary_needed'],
   inv: ['dom', 'sales', 'newl', 'hv_yoy'], dom: ['inv', 'sale_to_list', 'cut'], pop: ['jobs', 'units', 'mig_net', 'hv'],
-  fed_funds: ['t10', 'mtg_rate', 'curve_spread', 'rstar_gap'], t10: ['mtg_rate', 'fed_funds', 'rate_spread'],
+  fed_funds: ['real_fed', 't10', 'mtg_rate', 'curve_spread', 'rstar_gap'], real_fed: ['fed_funds', 'real_rate', 'rstar_gap', 'mtg_rate'], t10: ['mtg_rate', 'fed_funds', 'rate_spread'],
 };
-const STOP = new Set('a an the is are was be to of in on for and or my me i we it its at by with what whats which how much many do does can should would will there their this that than good best time right now place places area areas live living near'.split(' '));
+const STOP = new Set('a an the is are was be to of in on for and or my me i we it its at by with what whats which how much many do does can should would will there their this that than good best time right now place places area areas live living near where who why when show see find get me about any most lot lots very really least highest lowest biggest largest smallest greatest top fastest slowest more less go goes city cities town towns county counties state states zip zips neighborhood neighborhoods'.split(' '));
+// Everyday words -> words or phrases our data points use (each is tried as an alternative for that word).
+const SYN = {
+  house: ['home'], housing: ['home'], property: ['home'], properties: ['home'], real: ['real'],
+  price: ['value', 'price'], cost: ['value', 'cost'], worth: ['value'], valuation: ['value'],
+  cheap: ['afford', 'home value', 'cost of living'], inexpensive: ['afford', 'home value', 'cost of living'], affordable: ['afford'], affordability: ['afford'],
+  expensive: ['home value', 'cost of living'], pricey: ['home value', 'cost of living'], costly: ['home value', 'cost of living'],
+  earn: ['income'], make: ['income'], salary: ['income'], wage: ['income', 'pay'], paycheck: ['income', 'pay'], rich: ['income'], poor: ['poverty', 'income'], wealthy: ['income'],
+  apartment: ['rent'], rental: ['rent'], lease: ['rent'], tenant: ['rent', 'renters'], landlord: ['rental yield', 'cap rate', 'rent'],
+  retire: ['seniors 65', 'cost of living', 'average temperature'], retirement: ['seniors 65', 'cost of living', 'average temperature'], retiree: ['seniors 65'],
+  young: ['adults 25', 'renters aged 25', 'young adults'], millennial: ['adults 25', 'renters aged 25'], youth: ['adults 25', 'children'],
+  density: ['people per square mile'], dense: ['people per square mile'], crowded: ['people per square mile'], rural: ['people per square mile'], urban: ['people per square mile'],
+  walkscore: ['walkability'], walkable: ['walkability'], transit: ['walkability', 'commute'], traffic: ['commute'],
+  climate: ['average temperature', 'heat wave', 'natural hazard', 'flood'], warming: ['average temperature', 'heat wave'], weather: ['average temperature'], storm: ['hurricane', 'tornado', 'flood'],
+  safe: ['natural hazard'], safety: ['natural hazard'], dangerous: ['natural hazard'], disaster: ['natural hazard'],
+  bubble: ['overvalued'], overpriced: ['overvalued'], undervalued: ['overvalued', 'fair home value'], crash: ['drop in the 2007', 'overvalued', 'since the 2022 peak'],
+  predict: ['forecast', 'outlook'], prediction: ['forecast', 'outlook'], future: ['forecast', 'outlook'], next: ['forecast'],
+  appreciation: ['price change'], growing: ['change', 'growth'], rising: ['change'], falling: ['change'], dropping: ['change', 'price cut'],
+  supply: ['inventory', 'homes for sale'], listing: ['inventory', 'listings'], available: ['inventory'], sale: ['for sale', 'sale price'],
+  demand: ['market heat', 'under contract', 'sale-to-list'], competition: ['sale-to-list', 'above asking'], competitive: ['sale-to-list', 'market heat'], hot: ['market heat'],
+  kid: ['children', 'school rating'], family: ['children', 'family households'], families: ['children', 'family households'], school: ['school rating'], education: ['school rating', 'college'],
+  jobless: ['unemployment'], layoff: ['unemployment'], economy: ['job growth', 'unemployment', 'jobs'], work: ['jobs', 'working from home', 'unemployment'], remote: ['working from home'],
+  btc: ['bitcoin'], crypto: ['bitcoin'], printing: ['money supply'], m2: ['money supply'], inflation: ['real', 'after inflation', 'today’s dollars'],
+  fed: ['fed funds'], rate: ['rate'], interest: ['rate'], borrowing: ['rate', 'mortgage'], loan: ['mortgage', 'loan'],
+  sqft: ['sq ft'], footage: ['sq ft'], size: ['home size', 'sq ft'], big: ['home size', 'population'],
+  old: ['median age', 'year built', 'seniors'], older: ['median age', 'year built', 'seniors'], age: ['median age'], new: ['new'],
+  pollution: ['air quality'], smog: ['air quality'], loud: ['noise'], quiet: ['noise'],
+  vacant: ['vacancy', 'empty homes'], empty: ['vacancy', 'empty homes'], investor: ['investor', 'rental yield', 'cap rate'], investment: ['rental yield', 'cap rate', 'investor'],
+  buy: ['afford', 'income needed to buy', 'owning vs renting'], buyer: ['buyer', 'afford'], owner: ['homeownership', 'owners'], ownership: ['homeownership'],
+  migration: ['moving'], move: ['moving'], moving: ['moving'], leaving: ['moving out'], arriving: ['moving in'],
+  population: ['population'], people: ['population', 'people'], politics: ['vote share'], political: ['vote share'], republican: ['republican'], democrat: ['democratic'],
+  build: ['permitted', 'construction'], building: ['permitted'], construction: ['permitted'], builder: ['permitted'],
+};
+// Things people ask for that this map doesn't have (yet): said plainly instead of "nothing matches".
+const NOPE = [
+  [/^crim|^violen|^theft|^burglar/, 'crime rates'], [/^hoa$|^hoas$/, 'HOA fees'], [/^closing$/, 'closing costs'],
+  [/^insurance$|^insur/, 'home insurance costs (only flood insurance)'], [/^airbnb|^vrbo|^short$/, 'short-term rental (Airbnb) data'],
+  [/^foreclos/, 'foreclosures'], [/^evict/, 'evictions'], [/^homeless/, 'homelessness'],
+  [/^race$|^racial|^ethnic|^divers|^hispanic|^latino|^black$|^white$|^asian$/, 'race and ethnicity'],
+  [/^snow|^rainfall|^rain$/, 'snow and rainfall'], [/^townho/, 'townhouse prices (only all homes, single-family homes and condos)'],
+  [/^restaurant|^shop|^grocer|^park$|^parks$/, 'shops, restaurants and parks'], [/^broadband|^internet/, 'internet access'],
+];
+function dpMissing(q) {
+  const words = q.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const hit = NOPE.find(([re]) => words.some(w => re.test(w)));
+  return hit ? `This map doesn’t have ${hit[1]} yet.` : '';
+}
+// Plain stem, used on both sides: "schools" = "school", "cheapest" = "cheap", "moving" = "mov", "families" = "family".
+function dpStem(s) {
+  if (s.length > 4 && s.endsWith('ies')) return s.slice(0, -3) + 'y';
+  if (s.length > 5 && s.endsWith('est') && !/(inter|for|hon|earn|harv|requ|sugg|inv|prot|cont|mod|we)est$/.test(s)) return s.slice(0, -3);
+  if (s.length > 5 && s.endsWith('ing')) return s.slice(0, -3);
+  if (s.length > 4 && s.endsWith('ed')) return s.slice(0, -2);
+  if (s.length > 4 && s.endsWith('er') && !s.endsWith('eer')) return s.slice(0, -2);
+  if (s.length > 3 && s.endsWith('s') && !s.endsWith('ss')) return s.slice(0, -1);
+  return s;
+}
+// The most-used data points win a tie ("salary": household income before income needed to buy).
+const DP_POP = { hv: 6, rent: 6, income: 6, hv_yoy: 5, mtg_rate: 5, inv: 4, pop: 4, school_score: 4, rpp_all: 4, unemployment: 3, fc_1y: 3, overvalued: 3, salary_needed: 3, risk: 3, dom: 3, jobs: 2, fed_funds: 2 };
+// The best answers to the most common questions (the meaningful words, stemmed), listed first in this order.
+const DP_BEST = {
+  'house': ['hv'], 'home': ['hv'], 'home price': ['hv', 'hv_yoy'], 'house price': ['hv', 'hv_yoy'], 'home value': ['hv'], 'price': ['hv', 'hv_yoy'],
+  'rent': ['rent', 'rent_yoy'], 'rent price': ['rent', 'rent_yoy'], 'rental price': ['rent', 'rent_yoy'], 'apartment': ['rent'],
+  'earn': ['income', 'avg_pay'], 'people earn': ['income', 'avg_pay'], 'people make': ['income', 'avg_pay'], 'salary': ['income', 'avg_pay'], 'wage': ['income', 'avg_pay'], 'rich': ['income'],
+  'cheap': ['hv', 'rpp_all', 'salary_needed'], 'afford': ['salary_needed', 'mtg_pct_income', 'hv_income'], 'affordable': ['salary_needed', 'mtg_pct_income', 'hv_income'], 'expensive': ['hv', 'rpp_all'],
+  'interest rate': ['mtg_rate', 'fed_funds', 'real_rate'], 'rate': ['mtg_rate', 'fed_funds'],
+  'young people': ['a2544_pct'], 'young': ['a2544_pct'], 'retire': ['a65_pct', 'rpp_all', 'temp', 'risk'], 'retirement': ['a65_pct', 'rpp_all', 'temp', 'risk'],
+  'walk score': ['walk'], 'climate change': ['heat_risk', 'temp', 'risk', 'flood_risk'], 'climate': ['temp', 'heat_risk', 'risk'],
+  'first buy': ['salary_needed', 'hv_low', 'fha_pct'], 'first home buy': ['salary_needed', 'hv_low', 'fha_pct'],
+  'recession': ['curve_spread', 'unemployment', 'crash_2007'], 'price down': ['hv_yoy', 'fc_1y', 'overvalued', 'cut'], 'home price down': ['hv_yoy', 'fc_1y', 'overvalued', 'cut'],
+  'price up': ['hv_yoy', 'fc_1y'], 'home price up': ['hv_yoy', 'fc_1y'], 'buy': ['buy_vs_rent', 'salary_needed', 'fc_1y'],
+  'school': ['school_score'], 'safe': ['risk'], 'density': ['density'], 'population density': ['density'],
+};
+const dpBestKey = q => q.toLowerCase().split(/[^a-z0-9%*]+/).filter(w => w && !STOP.has(w)).map(dpStem).join(' ');
+let dpBestCache = null; // (DP_BEST with its questions shortened the same way as what's typed)
+const dpBestN = () => dpBestCache ||= Object.fromEntries(Object.entries(DP_BEST).map(([q, v]) => [dpBestKey(q), v]));
+const wordStart = (text, phrase) => new RegExp('(^|[^a-z0-9])' + phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(text);
 function editDist(a, b) { // (small words only; for typo tolerance)
   if (Math.abs(a.length - b.length) > 2) return 9;
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
@@ -2484,32 +2570,43 @@ function dpWords(k, group) {
 }
 function wordHit(w, list, typos = true) { // 3: exact, 2: starts with, 1: close spelling
   let best = 0;
-  const stem = s => s.length > 3 && s.endsWith('s') ? s.slice(0, -1) : s; // "jobs" = "job", "schools" = "school"
+  const sw = dpStem(w);
   for (const x of list) {
-    if (x === w || stem(x) === stem(w)) return 3;
+    if (x === w || dpStem(x) === sw) return 3;
     if (w.length >= 3 && x.startsWith(w)) best = Math.max(best, 2);
-    else if (typos && w.length >= 4 && x.length >= 4 && editDist(w, x) <= (w.length >= 7 ? 2 : 1)) best = Math.max(best, 1);
+    // typos only for longer words ("morgage", "scools"), so short real words ("race", "snow") don't turn into others
+    else if (typos && w.length >= 5 && x.length >= 5 && editDist(w, x) <= (w.length >= 7 ? 2 : 1)) best = Math.max(best, 1);
   }
   return best;
 }
 // Score of data point k for what was typed (0 = no match).
 function dpScore(k, q, group) {
-  const raw = q.toLowerCase().trim();
+  const raw = q.toLowerCase().trim().replace(/\s+/g, ' ');
   if (!raw) return 1;
   const label = M[k].l.toLowerCase();
   const main = (INTENT[k] || '').split(' ')[0]; // each data point's main everyday word ("rent" for Typical rent)
-  // the exact name: high (two words or more, like "mortgage rate", go first), but close cousins still show
-  if (label.includes(raw)) return (/\s/.test(raw) ? 70 : 45) + (label.startsWith(raw) ? 10 : 0) + (main === raw ? 15 : 0);
+  const pop = DP_POP[k] || 0;
+  const bi = (dpBestN()[dpBestKey(raw)] || []).indexOf(k);
+  if (bi >= 0) return 120 - bi * 5; // a common question: its best answers first
+  // the exact name, from the start of a word ("mortgage rate", "gold"; but "age" isn't found inside "mortgage"):
+  // high (two words or more go first), but close cousins still show
+  if (raw.length >= 2 && wordStart(label, raw)) return (/\s/.test(raw) ? 70 : 45) + (label.startsWith(raw) ? 10 : 0) + (main === raw ? 15 : 0) + pop;
   const words = raw.split(/[^a-z0-9%*]+/).filter(w => w && !STOP.has(w));
   if (!words.length) return 0;
   const W = dpWords(k, group);
   let score = 0, hit = 0;
   for (const w of words) {
-    const s = Math.max(wordHit(w, W.label) * 10, wordHit(w, W.intent) * 8, wordHit(w, W.group, false) * 2, wordHit(w, W.info, false) * 2);
-    if (s) { hit++; score += s + (w === main ? 25 : 0); }
+    let s = Math.max(wordHit(w, W.label) * 10, wordHit(w, W.intent) * 8, wordHit(w, W.group, false) * 2, wordHit(w, W.info, false) * 2);
+    if (s && w === main) s += 25;
+    // everyday words: try what our data points call it (a phrase must appear in the name, from the start of a word)
+    for (const alt of SYN[w] || SYN[dpStem(w)] || []) {
+      const a = alt.includes(' ') ? (wordStart(label, alt) ? 27 : 0) : Math.max(wordHit(alt, W.label, false) * 9, wordHit(alt, W.intent, false) * 7);
+      s = Math.max(s, a + (alt === main ? 20 : 0));
+    }
+    if (s) { hit++; score += s; }
   }
   // most of the meaningful words must match somewhere (so "rent burden" finds rent as % of income, not every rent)
-  return hit >= Math.ceil(words.length * 0.6) ? score + hit * 5 : 0;
+  return hit >= Math.ceil(words.length * 0.6) ? score + hit * 5 + pop : 0;
 }
 const dpOpt = (x, cur, note) => `<button type="button" class="dp-o ${x === cur ? 'on' : ''}" data-pick-k="${x}" role="option">${esc(M[x].l)}${lockMark(x)}${note ? `<small class="dp-n">${esc(note)}</small>` : ''}</button>`;
 function fillPicker(q) {
@@ -2527,7 +2624,10 @@ function fillPicker(q) {
     // nothing here, but a nationwide match exists: say where to find it
     const usOnly = !ranked.length && (cmp ? Object.keys(groupOf).some(k => M[k] && M[k].national && dpScore(k, q, groupOf[k]) >= 20)
       : lvl !== 'us' && Object.keys(groupOf).some(k => M[k] && levelHas(k, 'us') && !levelHas(k, lvl) && dpScore(k, q, groupOf[k]) >= 20));
-    html = ranked.length ? `<div class="dp-g">Best matches</div>` + ranked.map(([k]) => dpOpt(k, sel, groupOf[k])).join('')
+    const missing = dpMissing(q);
+    if (missing) html = `<p class="dp-none">${esc(missing)}${ranked.length ? ' Closest matches:' : ''}</p>`;
+    html += ranked.length ? `<div class="dp-g">Best matches</div>` + ranked.map(([k]) => dpOpt(k, sel, groupOf[k])).join('')
+      : missing ? ''
       : usOnly ? (cmp ? '<p class="dp-none">That’s a nationwide figure (like interest rates or the Fed): it’s the same for every place, so there’s nothing to compare. Open the <b>US</b> level on the map to see its chart.</p>'
         : '<p class="dp-none">That’s a nationwide figure (like interest rates or the Fed): switch the map to the <b>US</b> level to see it.</p>')
       : '<p class="dp-none">Nothing matches yet. Try a simpler word, like "rent", "afford", "schools" or "jobs".</p>';
@@ -2580,6 +2680,7 @@ const SRC = {
   z1: ['Federal Reserve, Financial Accounts of the United States (Z.1), table B.101', 'https://www.federalreserve.gov/releases/z1/'],
   curve: ['Federal Reserve (H.15: 10-year Treasury yield; effective Fed funds rate)', 'https://www.federalreserve.gov/releases/h15/'],
   fedfunds: ['Federal Reserve (effective Fed funds rate)', 'https://fred.stlouisfed.org/series/FEDFUNDS'],
+  fedreal: ['Federal Reserve (effective Fed funds rate)', 'https://fred.stlouisfed.org/series/FEDFUNDS'],
   rstar: ['Federal Reserve (Fed funds rate); Cleveland Fed (expected inflation); New York Fed and Richmond Fed (R* models); FOMC projections; U.S. Treasury (TIPS yields)', 'https://www.clevelandfed.org/indicators-and-data/inflation-expectations'],
   fed: ['Federal Reserve (H.15 interest rates); Freddie Mac (mortgage rates)', 'https://www.federalreserve.gov/releases/h15/'],
   fhfa: ['FHFA House Price Index (scaled to Zillow’s typical value)', 'https://www.fhfa.gov/data/hpi'],
@@ -2608,7 +2709,7 @@ const RELEASE = {
   hmda: { every: 'year', m: 3 },
   cash: { every: 'year', m: 4, note: 'a new year once the mortgage data comes out each spring; the existing-home sales total is added by hand each January' },
   nmdb: { every: 'year', m: 3, note: 'FHFA adds a quarter about every three months' }, z1: { every: 'year', m: 3, note: 'the Federal Reserve adds a quarter about every three months' },
-  fedfunds: { every: 'week', note: 'the Federal Reserve publishes it daily' }, curve: { every: 'week', note: 'the Federal Reserve publishes both rates daily' }, rstar: { every: 'week', note: 'expected inflation monthly; R* models quarterly' },
+  fedfunds: { every: 'week', note: 'the Federal Reserve publishes it daily' }, fedreal: { every: 'month', note: 'inflation (CPI) comes out monthly' }, curve: { every: 'week', note: 'the Federal Reserve publishes both rates daily' }, rstar: { every: 'week', note: 'expected inflation monthly; R* models quarterly' },
   freddie: { every: 'week' }, fed: { every: 'week', note: 'the Federal Reserve publishes Treasury yields daily' },
   fhfa: { every: 'year', m: 3 }, bea: { every: 'year', m: 12, note: 'usually December to February' }, hud: { every: 'year', m: 9, note: 'for the year starting in October' },
 };
@@ -2633,7 +2734,7 @@ const EXTRA_SRC = {
   mtg_long: 'Freddie Mac (mortgage rates)', mtg_real: 'Freddie Mac (mortgage rates); U.S. Bureau of Labor Statistics (CPI)',
   hmda_real_rate: 'U.S. Bureau of Labor Statistics (CPI)', hmda_spread: 'Federal Reserve (10-year Treasury)',
   hv_m2: 'Federal Reserve (M2 money supply)', hv_gold: 'World Bank (gold price)', income_m2: 'Federal Reserve (M2 money supply); U.S. Bureau of Labor Statistics (pay growth, for recent years)', income_gold: 'World Bank (gold price); U.S. Bureau of Labor Statistics (pay growth, for recent years)', hv_btc: 'Blockchain.com and Coinbase via FRED (Bitcoin price)',
-  hv_real: 'U.S. Bureau of Labor Statistics (CPI)', real_rate: 'U.S. Bureau of Labor Statistics (CPI)', income_today: 'U.S. Bureau of Labor Statistics (CPI)', inv_pct_houses: 'U.S. Census Bureau (housing units)',
+  hv_real: 'U.S. Bureau of Labor Statistics (CPI)', real_rate: 'U.S. Bureau of Labor Statistics (CPI)', real_fed: 'U.S. Bureau of Labor Statistics (CPI)', income_today: 'U.S. Bureau of Labor Statistics (CPI)', inv_pct_houses: 'U.S. Census Bureau (housing units)',
 };
 function sourceParts(k, keys) {
   let [name, url] = SRC[M[k].src] || SRC.zillow;
