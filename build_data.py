@@ -1631,11 +1631,16 @@ def insurance_and_land(A, metro_counties):
         price = ix["now"] / ix["base"]
         today = lambda p, st: int(round(p * price * trend.get(st, 1) ** yrs / 10) * 10)
         est_year = ix["date"][:4]
+        # the full years between 2022 and this year (2023, 2024, 2025...): the 2022 premium moved with that year's
+        # average of the index and the state's trend, so the chart has no gap between 2022 and today
+        mid = [y for y in sorted(ix.get("years") or {}) if "2022" < y < est_year]
+        between = lambda p, st: {y: int(round(p * ix["years"][y] / ix["base"] * trend.get(st, 1) ** (int(y) - 2022) / 10) * 10)
+                                 for y in mid}
         ZIP_INS = {}
         for z, s in ins.items():
             st = (zc.get(z) or "")[:2]
             if s.get("2022") and st:
-                ZIP_INS[z] = {"ins_prem": dict(s), "ins_est": {**s, est_year: today(s["2022"], st)}}
+                ZIP_INS[z] = {"ins_prem": dict(s), "ins_est": {**s, **between(s["2022"], st), est_year: today(s["2022"], st)}}
         by_county = {}
         for z, s in ins.items():
             if s.get("2022") and zc.get(z):
@@ -1648,7 +1653,7 @@ def insurance_and_land(A, metro_counties):
                 if vals:
                     prem[y] = vals[len(vals) // 2]
             a["ins_prem"] = prem
-            a["ins_est"] = {**prem, est_year: today(prem["2022"], c[:2])}
+            a["ins_est"] = {**prem, **between(prem["2022"], c[:2]), est_year: today(prem["2022"], c[:2])}
         st_groups = {}
         for c in by_county:
             st_groups.setdefault(c[:2], []).append(c)
@@ -1662,11 +1667,12 @@ def insurance_and_land(A, metro_counties):
                 a = A[lvl].setdefault(pid, {})
                 a["ins_prem"] = {y: int(round(sum(x["ins_prem"].get(y, x["ins_prem"]["2022"]) * w for x, w in acc) / tw))
                                  for y in ("2018", "2019", "2020", "2021", "2022")}
-                a["ins_est"] = {**a["ins_prem"], est_year: int(round(sum(x["ins_est"][est_year] * w for x, w in acc) / tw / 10) * 10)}
+                a["ins_est"] = {**a["ins_prem"], **{y: int(round(sum(x["ins_est"][y] * w for x, w in acc) / tw / 10) * 10)
+                                                    for y in mid + [est_year]}}
         us = {y: int(round(sum(s[y] for s in ins.values() if s.get(y)) / max(1, sum(1 for s in ins.values() if s.get(y)))))
               for y in ("2018", "2019", "2020", "2021", "2022")}
         A["us"]["US"]["ins_prem"] = us
-        A["us"]["US"]["ins_est"] = {**us, est_year: int(round(us["2022"] * price / 10) * 10)}
+        A["us"]["US"]["ins_est"] = {**us, **between(us["2022"], ""), est_year: int(round(us["2022"] * price / 10) * 10)}
         print(f"  home insurance today ({ix['date']}): index x{price:.3f}, {len(ZIP_INS):,} ZIPs, "
               f"{len(by_county):,} counties, US ${A['us']['US']['ins_est'][est_year]:,}")
     if land:
