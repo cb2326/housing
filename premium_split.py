@@ -23,7 +23,7 @@ PRIVATE = os.path.join(HERE, "premium_out")
 MAP = os.path.join(HERE, "site", "us", "index.html")
 
 # Sources that are government only: their data points are Premium.
-PREMIUM_SRC = {"acs", "age", "bea", "bls", "epa", "epa_air", "fema", "fhfa", "hmda", "hud", "income", "irs", "nfip",
+PREMIUM_SRC = {"acs", "age", "bea", "bls", "epa", "epa_air", "fema", "fhfa", "hmda", "hud", "income", "ins", "irs", "nfip",
                "nmdb", "permits", "pop", "rstar", "curve", "fedreal", "schools", "temp", "units", "z1"}
 # Government, but free by the owner's choice (or needed by a free tool).
 FREE_ANYWAY = {"t10", "fed_funds",
@@ -34,11 +34,14 @@ FREE_ANYWAY = {"t10", "fed_funds",
                "hv_m2", "hv_gold", "hv_btc"}
 # Government data points that aren't map layers themselves, kept with their layers.
 PREMIUM_EXTRA = {"mig_out_income", "flood_zone_pct", "flood_claims_rate", "hurricane_risk",
-                 "apps_yoy", "fmr_yoy"}  # (yearly change in HMDA applications and HUD rent: inputs to the outlook scores)
+                 "apps_yoy", "fmr_yoy",  # (yearly change in HMDA applications and HUD rent: inputs to the outlook scores)
+                 "ins_prem", "ins_est", "land_share",  # (Treasury home insurance, FHFA land share: "Buy now or wait a year?")
+                 "hpi_fc", "hpi_fc_lo", "hpi_fc_hi",  # (our own price forecast for ZIP codes and counties, FHFA-based)
+                 "rent_idx"}  # (HUD's Fair Market Rent history as a local rent index: "Buy, or rent and invest the difference?")
 # Pieces of a place's history bundle that are government-only (besides its yearly "a" figures).
 PREMIUM_HIST_PARTS = {"mig", "sch"}
 # Nationwide Premium series in meta.json.
-PREMIUM_META = {"rstar", "equity", "rate_mix"}  # ("assets", the M2 / gold / Bitcoin prices for the home-value-in-… charts, stays public)
+PREMIUM_META = {"rstar", "equity", "rate_mix", "ins_index", "stocks"}  # ("assets", the M2 / gold / Bitcoin prices for the home-value-in-… charts, stays public)
 # ZIP rankings lists built on government data.
 PREMIUM_RANKINGS = {"schools_under_500k", "walkable", "low_risk"}
 

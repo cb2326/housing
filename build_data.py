@@ -1391,6 +1391,298 @@ def flood_metrics(claims_by_year, homes, last_year):
     return out
 
 
+# ---------- home insurance (Treasury's Federal Insurance Office, ZIP codes 2018-2022) ----------
+FIO_URL = ("https://home.treasury.gov/system/files/311/"
+           "Supporting_Underlying_Metrics_and_Disclaimer_for_Analyses_of_US_Homeowners_Insurance_Markets_2018-2022.xlsx")
+
+
+def home_insurance():
+    """Average yearly homeowners insurance premium per policy, by ZIP code and year (written premium / policies in
+    force, most common owner-occupied policies; ZIPs with 10+ insurers and 50+ policies). {zip: {"YYYY": dollars}}.
+    It's a one-time release, so it's read once and saved (data_cache/home_insurance.json). The map brings these
+    up to today with BLS's homeowners-insurance price index (meta "ins_index")."""
+    cached = load_dcache("home_insurance.json")
+    if cached:
+        return cached
+    try:
+        with open(fetch_file(FIO_URL, "fio_homeowners.xlsx"), "rb") as f:
+            book = f.read()
+        out, head = {}, None
+        for r in xlsx_rows(book, 3):
+            if head is None:
+                if "ZIP Code" in r:
+                    head = {h: i for i, h in enumerate(r)}
+                continue
+            try:
+                z, y, prem = r[head["ZIP Code"]].zfill(5), r[head["Year"]], float(r[head["Premiums Per Policy"]])
+            except (ValueError, IndexError, KeyError):
+                continue
+            if 100 <= prem <= 50000 and re.fullmatch(r"20\d\d", y):
+                out.setdefault(z, {})[y] = int(round(prem))
+        if len(out) < 10000:
+            raise ValueError(f"only {len(out)} ZIP codes")
+        save_dcache("home_insurance.json", out)
+        print(f"  Treasury home insurance: {len(out):,} ZIP codes")
+        return out
+    except Exception as e:
+        print(f"  (Treasury home insurance unavailable: {e})")
+        return {}
+
+
+def insurance_index():
+    """BLS producer price index for homeowners insurance (FRED PCU5241265241262): its 2022 average (the year of the
+    Treasury premiums) and its latest month, so premiums can be brought up to date."""
+    s = fred_series("PCU5241265241262", 100)
+    base = [v for d, v in s.items() if d.startswith("2022")]
+    if not s or len(base) < 12:
+        return None
+    last = max(s)
+    years = {}
+    for d, v in s.items():
+        years.setdefault(d[:4], []).append(v)
+    return {"base_year": "2022", "base": round(sum(base) / len(base), 3), "now": s[last], "date": last[:7],
+            # yearly averages since 1998: the map's "What did owning here really earn?" scales today's premium back with them
+            "years": {y: round(sum(v) / len(v), 2) for y, v in sorted(years.items()) if len(v) >= 6 or y == last[:4]}}
+
+
+def rent_index():
+    """BLS consumer price index for rent of primary residence (FRED CUUR0000SEHA, since 1914), yearly averages since
+    1975 + latest month. The map uses it to estimate a place's rent before Zillow's rent data starts there."""
+    s = fred_series("CUUR0000SEHA", 500)
+    if not s:
+        return None
+    years = {}
+    for d, v in s.items():
+        if d >= "1975":
+            years.setdefault(d[:4], []).append(v)
+    last = max(s)
+    return {"years": {y: round(sum(v) / len(v), 2) for y, v in sorted(years.items())}, "now": s[last], "date": last[:7]}
+
+
+HUD_FMR_HIST_URL = "https://www.huduser.gov/portal/datasets/FMR/FMR_2Bed_1983_2027.csv"
+
+
+def fmr_history(us_rent_years):
+    """HUD's Fair Market Rent history (2 bedrooms, every county, FY1983 to the latest) as a rent index for each county:
+    {fips: {"YYYY": index}}, the year being the calendar year before the fiscal year (FY2027 rents are set in 2026).
+    Years when HUD changed which percentile it uses (45th to 40th in 1995, 50th in some areas) aren't rent changes:
+    those years move with the BLS US rent index instead. New England counties average their towns. The file name
+    has the latest year in it; the newest one found is used (up to next year's)."""
+    text = None
+    for last in range(THIS_YEAR + 1, THIS_YEAR - 3, -1):
+        url = HUD_FMR_HIST_URL.replace("2027", str(last))
+        try:
+            text = fetch(url, f"fmr_2bed_1983_{last}.csv", PLAIN, timeout=120, tries=2)
+            if text and text[:4] == b"fips":
+                break
+            text = None
+        except Exception:
+            continue
+    if not text:
+        print("  (HUD FMR history unavailable)")
+        return {}
+    rs = list(rows(text))
+    head = {h: i for i, h in enumerate(rs[0])}
+    fy = sorted({int(h[3:5]) for h in head if re.fullmatch(r"fmr\d\d_2", h)}, key=lambda x: x + (1900 if x >= 80 else 2000))
+    full = lambda x: x + (1900 if x >= 80 else 2000)
+    usr = {int(y): v for y, v in (us_rent_years or {}).items()}
+    towns = {}  # county -> list of {year: (rent, percentile)}
+    for r in rs[1:]:
+        if len(r) < len(head):
+            continue
+        f = r[head["fips"]][:5]
+        if f[:2] not in STATES:
+            continue
+        s = {}
+        for x in fy:
+            v, p = num(r[head[f"fmr{x:02d}_2"]]), num(r[head[f"fmr{x:02d}"]])
+            if v and v > 0:
+                s[full(x) - 1] = (v, p)
+        if s:
+            towns.setdefault(f, []).append(s)
+    out = {}
+    for f, lst in towns.items():
+        years = sorted({y for s in lst for y in s})
+        idx, val = {}, 100.0
+        idx[str(years[0])] = val
+        for a, b in zip(years, years[1:]):
+            ch = []
+            for s in lst:
+                if a in s and b in s:
+                    (va, pa), (vb, pb) = s[a], s[b]
+                    if pa == pb or pa is None or pb is None:
+                        ch.append(math.log(vb / va))
+                    elif usr.get(a) and usr.get(b):  # HUD changed its percentile: use the national rent change
+                        ch.append(math.log(usr[b] / usr[a]))
+            if not ch:
+                continue
+            val *= math.exp(sum(ch) / len(ch))
+            idx[str(b)] = round(val, 2)
+        if len(idx) >= 15:
+            out[f] = idx
+    print(f"  HUD FMR history: {len(out):,} counties, {full(fy[0]) - 1}-{full(fy[-1]) - 1}")
+    return out
+
+
+def weighted_index(series, weights):
+    """Joins several yearly indexes into one: each year's change is the weighted average of the members' changes."""
+    years = sorted({y for s in series for y in s})
+    out, val = {}, 100.0
+    for a, b in zip(years, years[1:]):
+        acc = [(math.log(s[b] / s[a]), w) for s, w in zip(series, weights) if a in s and b in s and w]
+        tw = sum(w for _, w in acc)
+        if not tw:
+            continue
+        if not out:
+            out[a] = 100.0
+        val *= math.exp(sum(c * w for c, w in acc) / tw)
+        out[b] = round(val, 2)
+    return out
+
+
+# ---------- land share of home values (FHFA Working Paper 19-01, "Land Prices", June 2024) ----------
+FHFA_LAND_URL = "https://fhfa.gov/document/land-prices_2024_20_june.xlsx"
+
+
+def land_shares():
+    """Share of a single-family home's value that is the land, latest year (2022), for ZIP codes, counties, metros,
+    states and the US: {"year": "2022", "zip": {...}, "county": {...}, "metro": {...}, "state": {...}, "us": x}.
+    Saved once (data_cache/land_share.json); FHFA updates it rarely."""
+    cached = load_dcache("land_share.json")
+    if cached:
+        return cached
+    try:
+        with open(fetch_file(FHFA_LAND_URL, "fhfa_land.xlsx"), "rb") as f:
+            path = f.read()
+        # panel sheets: 3 ZIP codes, 4 counties, 5 metros (CBSAs), 6 states, 7 nation
+        specs = {"zip": (3, "ZIP Code", 5), "county": (4, "FIPS", 5), "metro": (5, "CBSA Code", 5), "state": (6, "State FIPS", 2)}
+        res = {}
+        for lvl, (sheet, idcol, width) in specs.items():
+            best, head = {}, None
+            for r in xlsx_rows(path, sheet):
+                if head is None:
+                    if idcol in r:
+                        head = {h.split("\r")[0].split("\n")[0]: i for i, h in enumerate(r)}
+                    continue
+                try:
+                    pid, y, sh = r[head[idcol]].split(".")[0].zfill(width), int(r[head["Year"]]), float(r[head["Land Share of Property Value"]])
+                except (ValueError, IndexError, KeyError):
+                    continue
+                if 0 < sh < 1 and (pid not in best or y > best[pid][0]):
+                    best[pid] = (y, sh)
+            res[lvl] = {pid: round(sh, 3) for pid, (y, sh) in best.items()}
+            res.setdefault("_years", set()).update(y for y, _ in best.values())
+        nat, head = None, None
+        for r in xlsx_rows(path, 7):
+            if head is None:
+                if "Year" in r:
+                    head = {h.split("\r")[0].split("\n")[0]: i for i, h in enumerate(r)}
+                continue
+            try:
+                y, sh = int(r[head["Year"]]), float(r[head["Land Share of Property Value"]])
+            except (ValueError, IndexError, KeyError):
+                continue
+            if nat is None or y > nat[0]:
+                nat = (y, sh)
+        years = res.pop("_years")
+        if len(res.get("zip", {})) < 5000 or not nat:
+            raise ValueError(f"only {len(res.get('zip', {}))} ZIP codes")
+        res["us"], res["year"] = round(nat[1], 3), str(max(years))
+        save_dcache("land_share.json", res)
+        print(f"  FHFA land share: {len(res['zip']):,} ZIPs, {len(res['county']):,} counties ({res['year']}), US {res['us']}")
+        return res
+    except Exception as e:
+        print(f"  (FHFA land share unavailable: {e})")
+        return {}
+
+
+# ZIP-level insurance and land share, filled in by insurance_and_land() and read by build_zips()
+ZIP_INS, ZIP_LAND, COUNTY_FALLBACK = {}, {}, {}
+
+
+def insurance_and_land(A, metro_counties):
+    """Home insurance and land share for every place (Premium; used by "Buy now or wait a year?").
+    ins_prem: the average yearly premium per policy, 2018-2022 (Treasury). Counties = the median of their ZIP codes;
+    metros and states = averages of their counties weighted by homes; the US = the average of all ZIP codes.
+    ins_est: the same 2018-2022 premiums, plus today's estimate (the map's "Home insurance per year"). The 2022 premium is brought up to date with BLS's homeowners-insurance price index
+    (which matched the national premium change in 2018-2022: +7.0% vs +6.5%), plus the state's own extra yearly
+    trend over 2018-2022 (premiums in California rose 21% while the index rose 7%), kept within -3% and +5% a year.
+    land_share: FHFA's share of a single-family home's value that is the land (ZIP, else county, metro, state)."""
+    global ZIP_INS, ZIP_LAND
+    ins, ix, land = home_insurance(), insurance_index(), land_shares()
+    try:
+        zc = zcta_counties()
+    except Exception:
+        zc = {}
+    if ins and ix:
+        idx = {d: v for d, v in load_dcache("fred_PCU5241265241262.json").items()}
+        pyear = lambda y: sum(v for d, v in idx.items() if d.startswith(y)) / max(1, sum(1 for d in idx if d.startswith(y)))
+        ppi_4y = pyear("2022") / pyear("2018")
+        by_st = {}
+        for z, s in ins.items():
+            if s.get("2018") and s.get("2022") and zc.get(z):
+                by_st.setdefault(zc[z][:2], []).append(s["2022"] / s["2018"])
+        trend = {}
+        for st, g in by_st.items():
+            g.sort()
+            if len(g) >= 20:
+                trend[st] = min(1.05, max(0.97, (g[len(g) // 2] / ppi_4y) ** 0.25))
+        yrs = (int(ix["date"][:4]) + (int(ix["date"][5:7]) - 0.5) / 12) - 2022.5  # mid-2022 to the latest month
+        price = ix["now"] / ix["base"]
+        today = lambda p, st: int(round(p * price * trend.get(st, 1) ** yrs / 10) * 10)
+        est_year = ix["date"][:4]
+        ZIP_INS = {}
+        for z, s in ins.items():
+            st = (zc.get(z) or "")[:2]
+            if s.get("2022") and st:
+                ZIP_INS[z] = {"ins_prem": dict(s), "ins_est": {**s, est_year: today(s["2022"], st)}}
+        by_county = {}
+        for z, s in ins.items():
+            if s.get("2022") and zc.get(z):
+                by_county.setdefault(zc[z], []).append(s)
+        for c, lst in by_county.items():
+            a = A["county"].setdefault(c, {})
+            prem = {}
+            for y in ("2018", "2019", "2020", "2021", "2022"):
+                vals = sorted(s[y] for s in lst if s.get(y))
+                if vals:
+                    prem[y] = vals[len(vals) // 2]
+            a["ins_prem"] = prem
+            a["ins_est"] = {**prem, est_year: today(prem["2022"], c[:2])}
+        st_groups = {}
+        for c in by_county:
+            st_groups.setdefault(c[:2], []).append(c)
+        for lvl, groups in (("metro", metro_counties), ("state", st_groups)):
+            for pid, members in groups.items():
+                acc = [(A["county"][c], latest_annual(A["county"][c]).get("units") or 1) for c in members
+                       if c in A["county"] and A["county"][c].get("ins_prem")]
+                if not acc:
+                    continue
+                tw = sum(w for _, w in acc)
+                a = A[lvl].setdefault(pid, {})
+                a["ins_prem"] = {y: int(round(sum(x["ins_prem"].get(y, x["ins_prem"]["2022"]) * w for x, w in acc) / tw))
+                                 for y in ("2018", "2019", "2020", "2021", "2022")}
+                a["ins_est"] = {**a["ins_prem"], est_year: int(round(sum(x["ins_est"][est_year] * w for x, w in acc) / tw / 10) * 10)}
+        us = {y: int(round(sum(s[y] for s in ins.values() if s.get(y)) / max(1, sum(1 for s in ins.values() if s.get(y)))))
+              for y in ("2018", "2019", "2020", "2021", "2022")}
+        A["us"]["US"]["ins_prem"] = us
+        A["us"]["US"]["ins_est"] = {**us, est_year: int(round(us["2022"] * price / 10) * 10)}
+        print(f"  home insurance today ({ix['date']}): index x{price:.3f}, {len(ZIP_INS):,} ZIPs, "
+              f"{len(by_county):,} counties, US ${A['us']['US']['ins_est'][est_year]:,}")
+    if land:
+        ly = land.get("year") or "2022"
+        for lvl in ("county", "metro", "state"):
+            for pid, sh in (land.get(lvl) or {}).items():
+                A[lvl].setdefault(pid, {})["land_share"] = {ly: sh}
+        if land.get("us"):
+            A["us"]["US"]["land_share"] = {ly: land["us"]}
+        ZIP_LAND = {z: {ly: sh} for z, sh in (land.get("zip") or {}).items()}
+    # ZIP codes without their own figures use their county's (kept here for build_zips)
+    for c, a in A["county"].items():
+        COUNTY_FALLBACK[c] = {k: a[k] for k in ("ins_prem", "ins_est", "land_share") if a.get(k)}
+    return {"ins_index": ix} if ix else {}
+
+
 # ---------- transportation noise (BTS National Transportation Noise Map, by census tract) ----------
 def read_dbf(data, wanted):
     """Yield {field: text} for each record of a .dbf table (the attribute table of a shapefile)."""
@@ -1564,6 +1856,46 @@ def home_equity():
     except Exception as e:
         print(f"  (Fed Z.1 not available: {e}); using the saved copy")
         return cached
+
+
+def stock_market():
+    """The market value of all US corporate stocks (Federal Reserve Financial Accounts, Z.1, series LM893064105, all
+    sectors' corporate equities, $ millions), as yearly averages of its quarters since 1945 plus the latest quarter.
+    A government yardstick for the stock market ("In US stocks" in the Premium "What did owning here really earn?").
+    It also grows when new shares are issued, so it is a rough stand-in for a stock index, not a fund's return."""
+    cached = load_dcache("stocks.json") or {}
+    try:
+        data = fetch("https://www.federalreserve.gov/releases/z1/current/z1_csv_files.zip", "fed_z1.zip", PLAIN, timeout=180, tries=2)
+        zf = zipfile.ZipFile(io.BytesIO(data))
+        q = {}
+        for name in zf.namelist():
+            if not name.endswith(".csv"):
+                continue
+            r = csv.reader(io.StringIO(zf.read(name).decode("utf-8", "replace")))
+            head = next(r)
+            col = next((i for i, h in enumerate(head) if h == "LM893064105.Q"), None)
+            if col is None:
+                continue
+            for row in r:
+                m = re.match(r"(\d{4}):Q([1-4])$", row[0] if row else "")
+                v = num(row[col]) if m and len(row) > col else None
+                if v:
+                    q[(int(m.group(1)), int(m.group(2)))] = v
+            break
+        if len(q) < 200:
+            raise ValueError(f"only {len(q)} quarters")
+        by = {}
+        for (y, _), v in q.items():
+            by.setdefault(y, []).append(v)
+        last = max(q)
+        out = {"y": {str(y): round(sum(v) / len(v)) for y, v in sorted(by.items()) if len(v) == 4},
+               "now": round(q[last]), "now_q": f"{last[0]}-Q{last[1]}"}
+        save_dcache("stocks.json", out)
+        print(f"  US stocks (Fed Z.1): {min(out['y'])} to {out['now_q']}")
+        return out
+    except Exception as e:
+        print(f"  (Fed Z.1 stocks not available: {e}); using the saved copy")
+        return cached or None
 
 
 RATE_MIX_KEYS = ("PCT_INTRATE_LT_3", "PCT_INTRATE_3_4", "PCT_INTRATE_4_5", "PCT_INTRATE_5_6", "PCT_INTRATE_GE_6", "AVE_INTRATE")
@@ -1960,6 +2292,103 @@ def hpi_long(hpi, z):
 
 def hpi_change(hpi):
     return {y: round((v / hpi[str(int(y) - 1)] - 1) * 100, 2) for y, v in hpi.items() if hpi.get(str(int(y) - 1))}
+
+
+# Our own home price forecast (Premium), for ZIP codes and counties only: next year's FHFA price change, from last year's
+# change and an adjustment learned from every place's history since 1976 (the two years before, the US's change, the
+# change in the 10-year Treasury yield, and the 5-year run-up above inflation and above the US). Government data only.
+# Back-tested on every year 1978-2025 without peeking ahead (drafts/forecast_backtest.py, version v5): average miss
+# 4.1 points for counties (5.4 for ZIP codes) vs 4.8 (6.3) for "last year's change repeats", better in every decade.
+# For metros, states and the US it did not beat that rule, so they get no forecast (the Premium page shows last year's
+# change and its range instead). The likely range is the forecast's own past misses, 8 years out of 10 (10th-90th %).
+FC_RANGE = {"county": (-5.8, 6.7), "zip": (-8.3, 8.4)}
+FC_KEYS_A = ("h1", "h2", "us1", "dt10")
+FC_KEYS_B = FC_KEYS_A + ("real5", "rel5", "h35")
+FC = {"county": {}, "zip": {}}  # level -> {id: (forecast year, forecast %, low %, high %)}
+
+
+def _fc_feats(H, y, USH, T10, CPI):
+    """A place's inputs at the end of year y (ints), and whether the 5-year ones exist."""
+    if y not in H or (y - 1) not in H or y not in USH or y not in T10 or (y - 1) not in T10:
+        return None, False
+    f = {"h1": H[y], "h2": H[y - 1], "us1": USH[y], "dt10": T10[y] - T10[y - 1]}
+    if all(t in H and t in USH for t in range(y - 4, y + 1)) and y in CPI and (y - 5) in CPI:
+        lg = lambda x: math.log(1 + x / 100)
+        run = sum(lg(H[t]) for t in range(y - 4, y + 1))
+        f["real5"] = 100 * (run - math.log(CPI[y] / CPI[y - 5]))
+        f["rel5"] = 100 * (run - sum(lg(USH[t]) for t in range(y - 4, y + 1)))
+        f["h35"] = sum(H[t] for t in range(y - 4, y - 1)) / 3
+        return f, True
+    return f, False
+
+
+def _fc_fit(rows, keys):
+    """Least squares (a light ridge brake, as in the back-test) of (next year's change - last year's) on the inputs."""
+    k = len(keys) + 1
+    A = [[0.0] * k for _ in range(k)]
+    b = [0.0] * k
+    for f, t in rows:
+        x = [1.0] + [f[q] for q in keys]
+        for i in range(k):
+            b[i] += x[i] * t
+            for j in range(k):
+                A[i][j] += x[i] * x[j]
+    for i in range(1, k):
+        A[i][i] += len(rows) / 100
+    M = [A[i] + [b[i]] for i in range(k)]
+    for c in range(k):
+        p = max(range(c, k), key=lambda r: abs(M[r][c]))
+        M[c], M[p] = M[p], M[c]
+        if abs(M[c][c]) < 1e-12:
+            continue
+        for r in range(k):
+            if r != c:
+                fct = M[r][c] / M[c][c]
+                for j in range(c, k + 1):
+                    M[r][j] -= fct * M[c][j]
+    return [M[i][k] / M[i][i] if abs(M[i][i]) > 1e-12 else 0 for i in range(k)]
+
+
+def price_forecast(lvl, series, us_index, t10_monthly, cpi_yearly):
+    """Fills FC[lvl]: {id: (year, forecast %, low %, high %)} for next year, from FHFA indexes ({id: {"YYYY": index}})."""
+    USH = {int(y): v for y, v in hpi_change(us_index or {}).items()}
+    T = {}
+    for m, x in (t10_monthly or {}).items():
+        if x is not None:
+            T.setdefault(int(m[:4]), []).append(x)
+    T10 = {y: sum(v) / len(v) for y, v in T.items() if len(v) >= 6}
+    CPI = {int(y): v for y, v in (cpi_yearly or {}).items() if v}
+    places = {pid: {int(y): v for y, v in hpi_change(s).items()} for pid, s in (series or {}).items()}
+    rows_a, rows_b = [], []
+    for H in places.values():
+        for y in H:
+            if (y + 1) in H:
+                f, five = _fc_feats(H, y, USH, T10, CPI)
+                if f:
+                    t = H[y + 1] - H[y]
+                    rows_a.append((f, t))
+                    if five:
+                        rows_b.append((f, t))
+    if len(rows_a) < 1000:
+        print(f"  (price forecast {lvl}: too little history, {len(rows_a)} rows; none made)")
+        return
+    ca, cb = _fc_fit(rows_a, FC_KEYS_A), _fc_fit(rows_b, FC_KEYS_B) if len(rows_b) >= 1000 else None
+    lo, hi = FC_RANGE[lvl]
+    for pid, H in places.items():
+        y = max(H) if H else None
+        f, five = _fc_feats(H, y, USH, T10, CPI) if y else (None, False)
+        if not f:
+            continue
+        keys, c = (FC_KEYS_B, cb) if five and cb else (FC_KEYS_A, ca)
+        p = f["h1"] + c[0] + sum(ci * f[q] for ci, q in zip(c[1:], keys))
+        FC[lvl][pid] = (str(y + 1), round(p, 1), round(p + lo, 1), round(p + hi, 1))
+    print(f"  price forecast {lvl}: {len(FC[lvl])} places, for {max((v[0] for v in FC[lvl].values()), default='-')}")
+
+
+def fc_series(lvl, pid):
+    """The forecast as yearly series for a place's history bundle: hpi_fc, hpi_fc_lo, hpi_fc_hi (Premium)."""
+    x = FC[lvl].get(pid)
+    return {} if not x else {"hpi_fc": {x[0]: x[1]}, "hpi_fc_lo": {x[0]: x[2]}, "hpi_fc_hi": {x[0]: x[3]}}
 
 
 HUD_TOKEN = os.environ.get("HUD_API_TOKEN", "").strip()
@@ -2438,6 +2867,8 @@ US_SUM = {"pop", "births", "deaths", "natural", "intl_mig", "permits", "units", 
 # Mortgage-lending rates and medians: combined weighted by each state's loans (not its population).
 US_BY_LOANS = {"avg_rate", "conv_pct", "govt_pct", "fha_pct", "va_pct", "usda_pct", "ltv", "dti", "dti43", "buyer_income", "loan_amt",
                "price_med", "second_pct", "investor_pct", "si_pct"}
+# ...except medians, which come from the counties (see us_yearly).
+US_MEDIANS = {"price_med", "loan_amt", "buyer_income", "ltv", "dti"}
 US_SKIP = {"dom_mig", "dom_mig_pct", "growth_score", "density", "income", "poverty", "income_growth", "income_real", "pop_growth",
            "pop_growth_5y", "job_growth", "pay_growth", "avg_pay", "hv_long", "hpi_change", "prop_tax", "rpp_all", "rpp_housing"}
 
@@ -2466,6 +2897,24 @@ def us_yearly(A, R, hpi):
                 tw = sum(w for _, w in vals)
                 if tw:
                     us.setdefault(k, {})[y] = tidy(sum(v * w for v, w in vals) / tw)
+    # Mortgage medians (price, loan, buyer income, LTV, DTI): an average of the states' medians leans toward the
+    # expensive big states (2025: about $401,000-422,000 for the price, against a national middle near $375,000).
+    # Instead: the middle of all counties' medians, each weighted by its number of mortgages, close to the median of
+    # every loan in the country.
+    counties = A.get("county") or {}
+    for k in US_MEDIANS:
+        for y in {y for a in counties.values() for y in (a.get(k) if isinstance(a.get(k), dict) else {})}:
+            vals = sorted((a[k][y], (a.get("origs") or {}).get(y) or 0) for a in counties.values()
+                          if isinstance(a.get(k), dict) and a[k].get(y) is not None)
+            tot = sum(w for _, w in vals)
+            if len(vals) < 1000 or not tot:
+                continue
+            acc = 0
+            for v, w in vals:
+                acc += w
+                if acc >= tot / 2:
+                    us.setdefault(k, {})[y] = tidy(v)
+                    break
     for k in ("income", "poverty"):
         if (R.get("US") or {}).get(k):
             us[k] = {str(y): v for y, v in R["US"][k].items()}
@@ -2612,6 +3061,7 @@ def metrics_for(z, zr, rt, income, rate, forecast=None, sfr=None, condo=None, re
     k, v = latest(rent_sfr or {})
     if v:
         m["rent_sfr"] = rnd(v, 0)
+        m["rent_sfr_yoy"] = rnd(change(rent_sfr, 12), 1)  # (for the monthly watchlist email)
     if rt:
         for k in ("inv", "dom", "newl", "lp"):
             kk, v = latest(rt[k])
@@ -3072,6 +3522,12 @@ def main():
         for pid, s in (hpi.get(lvl) or {}).items():
             if lvl != "county" or pid[:2] in STATES:
                 A[lvl].setdefault(pid, {})["hpi_change"] = hpi_change(s)
+    # our own price forecast for next year (Premium): counties here, ZIP codes in the ZIP step
+    for lvl in ("county", "zip"):
+        price_forecast(lvl, hpi.get(lvl), (hpi.get("us") or {}).get("US"), (t10 or {}).get("monthly"), LONG.get("cpi"))
+    for f in FC["county"]:
+        if f in A["county"]:
+            A["county"][f].update(fc_series("county", f))
     hud = hud_fmr()
     for y, d in (hud.get("years") or {}).items():
         for f, vals in d.items():
@@ -3088,6 +3544,20 @@ def main():
                     a = A[lvl].setdefault(pid, {})
                     for i, k in enumerate(FMR_KEYS):
                         a.setdefault(k, {})[y] = round(sum(v[i] * w for v, w in acc) / tw)
+    # HUD's rent history since 1982 as a rent index for every county, and (weighted by population) every metro and
+    # state: the local rent growth in "Buy, or rent and invest the difference?" (Premium)
+    rent_us = rent_index()
+    fh = fmr_history((rent_us or {}).get("years"))
+    for f, s in fh.items():
+        A["county"].setdefault(f, {})["rent_idx"] = s
+    hpop = {f: latest_annual(A["county"].get(f, {})).get("pop") or 0 for f in fh}
+    for lvl, groups in (("metro", metro_counties), ("state", {s: [f for f in fh if f[:2] == s] for s in STATES})):
+        for pid, members in groups.items():
+            ms = [f for f in members if f in fh and hpop.get(f)]
+            if ms:
+                s = weighted_index([fh[f] for f in ms], [hpop[f] for f in ms])
+                if len(s) >= 15:
+                    A[lvl].setdefault(pid, {})["rent_idx"] = s
     # Year-over-year changes for the outlook scores: home-purchase mortgage applications (HMDA) and HUD's 2-bedroom rent
     for lvl in ("state", "metro", "county"):
         for a in A[lvl].values():
@@ -3169,6 +3639,8 @@ def main():
         ch = yoy_series(A["us"]["US"].get(src))
         if ch:
             A["us"]["US"][key] = ch
+    print("Home insurance (Treasury, BLS) and land share (FHFA)")
+    ins_meta = insurance_and_land(A, metro_counties)
     for lvl in ("us", "state", "metro", "county"):
         for a in A[lvl].values():
             outlook_series(a)
@@ -3349,8 +3821,14 @@ def main():
         # homes' value and mortgage debt ($ trillions, quarterly since 1945) and the rate mix of outstanding mortgages
         # (% in each rate band + average rate, quarterly since 2013, for the US and each state)
         "equity": equity, "rate_mix": rmix, "fed_funds": fed_funds, "rstar": rstar,
+        # the market value of all US stocks (Fed Z.1), yearly + latest quarter: a yardstick in "What did owning earn?" (Premium)
+        "stocks": stock_market(),
         # how the country's home purchases were paid for, each year: cash vs. mortgage by loan type (see cash_vs_mortgage)
         "cash": cash,
+        # BLS homeowners-insurance price index: 2022 average and latest month (how "ins_est" was brought up to date)
+        **ins_meta,
+        # BLS rent index by year (public): rent before Zillow's rent data starts, for "What did owning here really earn?"
+        "rent_cpi": rent_us,
         "counts": {k: len(v) for k, v in places.items()},
     }
     # A small list of place names for the homepage search (the full place files are megabytes): [[id, name], ...]
@@ -4294,6 +4772,7 @@ def build_zips(county_to_cbsa, county_income, rate, fc_hist, zillow_month, acs_z
             a["income_real"] = {y: round(v / a["rpp_all"][y] * 100) for y, v in a["income"].items() if a["rpp_all"].get(y)}
         if zip_hpi.get(z):
             a["hpi_change"] = hpi_change(zip_hpi[z])
+            a.update(fc_series("zip", z))  # our price forecast for next year (Premium)
             hl = hpi_long(zip_hpi[z], hv_d)
             if hl:
                 a["hv_long"] = hl
@@ -4311,6 +4790,12 @@ def build_zips(county_to_cbsa, county_income, rate, fc_hist, zillow_month, acs_z
         if zip_claims.get(z):
             zu = latest_annual(a).get("units")
             a.update(flood_metrics(zip_claims[z], zu, THIS_YEAR - 1))
+        # home insurance (Treasury, brought up to date) and land share (FHFA): the ZIP's own, else its county's
+        cf = COUNTY_FALLBACK.get(county) or {}
+        for k, v in (ZIP_INS.get(z) or {k: cf[k] for k in ("ins_prem", "ins_est") if k in cf}).items():
+            a[k] = dict(v)
+        if ZIP_LAND.get(z) or cf.get("land_share"):
+            a["land_share"] = dict(ZIP_LAND.get(z) or cf["land_share"])
         zx_d = {key: to_dict(zxz[key].get(z)) for key in ZILLOW_EXTRA}
         own_fc, metro_fc = zfc_hist.get(z, {}), fc_hist.get(county_to_cbsa.get(county), {})
         fc_now = own_fc.get(zillow_month, metro_fc.get(zillow_month))
