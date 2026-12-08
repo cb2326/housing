@@ -353,6 +353,172 @@ if (!/^https?:$/.test(location.protocol)) {
     .paper .who [contenteditable] { outline: 0; }
     @page { size: letter; margin: 14mm; }
   }
+  /* ---------- 🏠 Buy or rent (buyrent.js) ---------- */
+  .br-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+  .br-box { display: flex; flex-direction: column; gap: 6px; text-align: left; font: inherit; color: var(--text); background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; cursor: pointer; }
+  .br-box:hover { border-color: var(--accent); }
+  .br-box.on { border-color: #172b6b; box-shadow: inset 0 0 0 1px #172b6b; background: #f5f7ff; }
+  .br-box-q { font: 700 15px/1.25 var(--slab); color: #172b6b; }
+  .br-box-a { font-size: 14px; line-height: 1.4; }
+  .br-box-go { margin-top: auto; font-size: 12.5px; color: var(--accent); font-weight: 600; }
+  .br-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; border-bottom: 1px solid var(--line); scroll-margin-top: 12px; }
+  .br-tabs button { font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 12px; margin-bottom: -1px; cursor: pointer; }
+  .br-tabs button:hover { color: var(--text); }
+  .br-tabs button.on { color: #172b6b; border-bottom-color: #172b6b; }
+  .br-panel { max-width: 860px; }
+  .br-fold { margin: 10px 0; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .br-fold > summary { cursor: pointer; font-weight: 600; font-size: 13.5px; color: var(--accent); }
+  .br-fold[open] > summary { margin-bottom: 8px; }
+  @media (max-width: 760px) { .br-sum { grid-template-columns: 1fr; } .br-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0; } .br-tabs button { padding: 11px 6px; } }
+  .snap-h { margin: 0 0 8px; font: 700 18px/1.25 var(--slab); color: #172b6b; }
+  .br-place { margin: 0 0 12px; font-size: 13px; color: var(--muted); } .br-place b { color: var(--text); }
+  .like-box { font-size: 14px; }
+  .linkish { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; text-align: left; cursor: pointer; } .linkish:hover { text-decoration: underline; }
+  .lk-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+  .lk-row small { color: var(--muted); font-size: 12px; } .lk-row .linkish { flex: 1; text-align: left; }
+  .lk-row em { font-style: normal; font-size: 12px; } .lk-row em.up { color: var(--good); } .lk-row em.dn { color: var(--bad); }
+  .oc-note { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+  .bw-q { margin: 0 0 2px; color: var(--muted); font-size: 13px; } .bw-q b { color: var(--text); }
+  .bw-verdict { margin: 0 0 10px; font-size: 15px; } .bw-verdict b { font-weight: 600; }
+  .bw-cols h5 { margin: 0 0 2px; font: 600 14px var(--sans); } .bw-cols > div.win h5::after { content: " ✓ cheaper"; color: var(--good); font-size: 12px; }
+  .bw-l { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; padding: 3px 0; border-top: 1px solid var(--line); } .bw-l span { color: var(--muted); } .bw-l b { font-weight: 600; white-space: nowrap; }
+  .bw-l.tot { font-size: 13.5px; border-top: 1.5px solid var(--text); margin-top: 2px; } .bw-l.tot span { color: var(--text); font-weight: 600; }
+  .bw-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+  .bw-cols > div { background: var(--panel-2); border-radius: 10px; padding: 8px 10px; border: 1px solid transparent; }
+  .bw-cols > div.win { border-color: #10b981; background: #ecfdf5; }
+  .bw-cols b { display: block; font: 600 17px var(--sans); margin: 2px 0; }
+  .bw-cols small { display: block; font-size: 11.5px; color: var(--muted); line-height: 1.4; margin-bottom: 4px; }
+  .bw-rate { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+  .bw-src { display: block; font-style: normal; font-size: 11px; line-height: 1.35; color: var(--muted); opacity: .85; margin-top: 1px; }
+  .bw-l > span { min-width: 0; }
+  .bw-own { margin-top: 10px; font-size: 12.5px; } .bw-own summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  .bw-in { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 8px 0; }
+  .bw-in label { display: flex; flex-direction: column; gap: 3px; color: var(--muted); font-size: 11.5px; }
+  .bw-in label span { display: flex; align-items: center; gap: 3px; color: var(--text); }
+  .bw-in input { width: 100%; min-width: 0; font: 500 13px var(--sans); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); }
+  .bw-own small { color: var(--muted); }
+  .inv .vr-row.win .vr-top span::after, .ahead .vr-row.win .vr-top span::after { content: " ✓ ahead"; }
+  .inv { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line, #e5e7eb); } .inv .lk-opts { margin: 6px 0 10px; }
+  .bw-range { margin: 10px 0 0; padding: 9px 11px; border-radius: 10px; background: #fff8e6; border: 1px solid #f3dfa8; font-size: 12.5px; line-height: 1.5; }
+  .bw-pay { margin: 8px 0 0; font-size: 13.5px; } .bw-pay em { font-style: normal; font-weight: 600; } .bw-pay em.up { color: var(--good); } .bw-pay em.dn { color: var(--bad); }
+  .lk-opts { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+  .lk-opt { font: 500 12px var(--sans); padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .lk-opt.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .lk-sum { margin: 6px 0 2px; font-size: 12.5px; color: var(--muted); } .lk-sum b { color: var(--text); font-weight: 600; }
+  .earn-cmp { margin: 8px 0 2px; font-size: 13px; color: var(--muted); }
+  .earn-base { margin-top: 14px; font-size: 13px; }
+  .eb-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 6px; }
+  .eb-opt { text-align: left; font: inherit; color: var(--text); background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 9px 11px; cursor: pointer; opacity: .7; }
+  .eb-opt:hover { opacity: 1; } .eb-opt.on { opacity: 1; border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .eb-t { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  .eb-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #9ca3af; flex: none; } .eb-opt.on .eb-dot { border: 4px solid var(--accent); }
+  .eb-opt .ep-bar { height: 10px; }
+  .eb-k { display: block; margin-top: 5px; font-size: 11.5px; color: var(--muted); }
+  .eb-k i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin: 0 3px 0 1px; }
+  .eb-opt b { display: block; margin-top: 3px; font: 700 18px var(--sans); }
+  .vr { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .vr-h { margin: 0; font: 700 16px var(--sans); } .vr-q { margin: 2px 0 8px; font-size: 12.5px; color: var(--muted); }
+  .vr-row { background: var(--panel-2); border-radius: 10px; padding: 10px 12px; margin-top: 8px; border: 1px solid transparent; }
+  .vr-row.win { border-color: #10b981; background: #ecfdf5; }
+  .vr-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font: 600 14px var(--sans); }
+  .vr-top b { font: 700 22px var(--sans); } .vr-row.win .vr-top span::after { content: " ✓ cheaper"; color: var(--good); font-size: 12px; }
+  .vr-bar { height: 12px; border-radius: 6px; background: rgba(0,0,0,.06); margin: 6px 0; overflow: hidden; }
+  .vr-bar i { display: block; height: 100%; border-radius: 6px; background: #94a3b8; } .vr-row.win .vr-bar i { background: #10b981; }
+  .vr-eq { margin: 0; font-size: 12.5px; color: var(--muted); } .vr-eq b { color: var(--text); font-weight: 600; }
+  .vr-det { margin: 4px 0 0; font-size: 12px; } .vr-det summary { cursor: pointer; color: var(--accent); }
+  .vr-det p { margin: 4px 0 0; color: var(--muted); }
+  .vr-verdict { margin: 10px 0 0; font-size: 15px; }
+  .vr-how { margin-top: 6px; font-size: 13px; } .vr-how summary { cursor: pointer; color: var(--accent); }
+  .vr-how p { margin: 6px 0 0; line-height: 1.45; }
+  .ep { margin: 8px 0 4px; }
+  .ep-bar { display: flex; height: 14px; border-radius: 4px; overflow: hidden; margin-top: 6px; background: var(--panel-2); }
+  .ep-bar i { display: block; height: 100%; }
+  .ep-d { background: #1e3a8a; } .ep-p { background: #60a5fa; } .ep-x { background: #f59e0b; } .ep-o { background: #e5e7eb; }
+  .ep-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; margin-top: 8px; }
+  .ep-g { border-radius: 10px; padding: 8px 10px; border: 1px solid; } .ep-g.mine p { white-space: nowrap; }
+  .ep-g.mine { background: #eff6ff; border-color: #bfdbfe; } .ep-g.cost { background: #fffbeb; border-color: #fde68a; }
+  .ep-g > span { display: block; font-size: 12px; color: var(--muted); } .ep-g > b { display: block; font: 600 18px var(--sans); margin: 1px 0 4px; }
+  .ep-g p { margin: 2px 0; font-size: 12.5px; display: flex; align-items: center; gap: 6px; } .ep-g p em { margin-left: auto; font-style: normal; font-weight: 600; }
+  .ep-g p i { width: 10px; height: 10px; border-radius: 2px; flex: 0 0 auto; }
+  .ep-g small { display: block; margin-top: 4px; font-size: 11.5px; color: var(--muted); }
+  .ep-big { margin-top: 4px; } .ep-big span { display: block; font-size: 12.5px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .ep-big b { display: block; font: 700 26px/1.15 var(--sans); } .ep-big em { display: block; font-style: normal; font-size: 12.5px; color: var(--muted); }
+  .ep-loan-h { margin-top: 16px; } .ep-loan-h b { font-size: 22px; } .ep-loan { height: 12px; margin-top: 6px; }
+  .ep-loan-k { display: flex; justify-content: space-between; gap: 8px; margin-top: 5px; font-size: 12.5px; color: var(--muted); }
+  .ep-loan-k b { color: var(--text); } .ep-loan-k i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 5px; vertical-align: -1px; }
+  .ep-eq { margin: 16px 0 6px; padding: 12px 14px; border-radius: 12px; background: #ecfdf5; border: 1.5px solid #10b981; }
+  .ep-eq > span { display: block; font-size: 12.5px; font-weight: 600; color: var(--good); text-transform: uppercase; letter-spacing: .03em; }
+  .ep-eq > b { display: block; font: 700 30px/1.15 var(--sans); color: #065f46; }
+  .ep-eq-m { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 4px; font-size: 12.5px; color: var(--muted); }
+  .ep-eq-m b { color: var(--text); } .ep-eq-m i { font-style: normal; font-weight: 700; }
+  .earn-y { font: 600 13px var(--sans); border: 1px solid var(--line); border-radius: 8px; padding: 1px 6px; background: var(--panel); color: var(--accent); cursor: pointer; }
+  .ey-wrap { position: relative; display: inline-block; }
+  .ey-list { position: absolute; z-index: 30; left: 0; top: calc(100% + 4px); display: flex; flex-direction: column; width: 84px; max-height: 260px; overflow-y: auto;
+             background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.15); padding: 4px; }
+  .ey-list[hidden] { display: none; }
+  .ey-list button { font: 500 13px var(--sans); text-align: left; padding: 4px 8px; border: 0; border-radius: 5px; background: none; color: var(--text); cursor: pointer; }
+  .ey-list button:hover, .ey-list button:focus-visible { background: var(--panel-2); outline: none; }
+  .ey-list button.on { background: var(--accent); color: #fff; font-weight: 700; }
+  .earn-row { display: grid; grid-template-columns: 1fr auto 3.4em; align-items: center; column-gap: 8px; row-gap: 4px; padding: 6px 0; font-size: 13px; border-top: 1px solid var(--line); }
+  .earn-row i { grid-column: 1 / -1; display: block; height: 8px; border-radius: 4px; background: #c7d2fe; } .earn-row.home i { background: var(--accent); }
+  .earn-row span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .earn-row.home span { color: var(--text); font-weight: 600; }
+  .earn-row b { font-weight: 600; font-variant-numeric: tabular-nums; } .earn-row em { font-style: normal; color: var(--muted); font-size: 12px; text-align: right; }
+  /* Buy or rent, modern look (same as Top markets): navy pill tabs with the orange "on", white cards with a purple
+     top edge and a soft shadow, purple chips, light inputs, roomier rows */
+  #tab-buyrent .br-sum { gap: 14px; margin-bottom: 18px; }
+  #tab-buyrent .br-box { position: relative; gap: 8px; border: 1px solid #e8ecf3; border-radius: 16px; padding: 16px 18px 14px; box-shadow: 0 1px 2px rgba(15,23,42,.04); transition: transform .12s, box-shadow .12s, border-color .12s; }
+  #tab-buyrent .br-box:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(15,23,42,.08); border-color: #c4b5fd; }
+  #tab-buyrent .br-box.on { background: #fff; border-color: #c4b5fd; box-shadow: 0 0 0 2px #ede9fe, 0 8px 22px rgba(76,29,149,.10); }
+  #tab-buyrent .br-box.on::before { content: ""; position: absolute; left: 14px; right: 14px; top: -1px; height: 3px; border-radius: 0 0 3px 3px; background: var(--gold); }
+  #tab-buyrent .br-box-q { display: flex; align-items: center; gap: 8px; font: 600 12px var(--sans); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  #tab-buyrent .br-box-q i { font-style: normal; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: #f1f5f9; font-size: 15px; letter-spacing: 0; flex: none; }
+  #tab-buyrent .br-box.on .br-box-q i { background: var(--gold-soft); }
+  #tab-buyrent .br-box-a { font-size: 15px; line-height: 1.45; color: #0f172a; }
+  #tab-buyrent .br-box-a b { color: #172b6b; font-weight: 700; }
+  #tab-buyrent .br-box-go { font-size: 13px; color: var(--gold); }
+  #tab-buyrent .br-tabs { display: inline-flex; flex-wrap: wrap; gap: 2px; border: 0; margin: 0 0 14px; padding: 5px; border-radius: 999px;
+    background: radial-gradient(400px 120px at 85% -40%, #1e40af, transparent 70%), #0f1f4d; box-shadow: 0 10px 24px -12px rgba(15, 31, 77, .6); }
+  #tab-buyrent .br-tabs button { border: 0; margin: 0; border-radius: 999px; padding: 9px 16px; font: 600 14px var(--sans); color: #c7d4f5; }
+  #tab-buyrent .br-tabs button:hover { color: #fff; }
+  #tab-buyrent .br-tabs button.on { background: #e76f51; color: #fff; box-shadow: 0 4px 12px -4px rgba(231, 111, 81, .7); }
+  #tab-buyrent .br-panel { max-width: 900px; border-color: #e8ecf3; border-top: 3px solid var(--gold); border-radius: 16px; padding: 20px 22px; box-shadow: 0 4px 16px rgba(15, 23, 42, .05); }
+  #tab-buyrent .br-panel .snap-h { font-size: 21px; margin-bottom: 10px; }
+  #tab-buyrent .lk-opts { gap: 6px; margin-bottom: 8px; align-items: center; }
+  #tab-buyrent .lk-opt { font: 600 12.5px var(--sans); padding: 6px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; color: #334155; transition: border-color .12s, background .12s; }
+  #tab-buyrent .lk-opt:hover { border-color: #c4b5fd; }
+  #tab-buyrent .lk-opt.on { background: var(--gold-soft); border-color: #c4b5fd; color: #4c1d95; }
+  #tab-buyrent .bw-in input { font: 500 14px var(--sans); padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; }
+  #tab-buyrent .bw-in input:hover { border-color: #cbd5e1; } #tab-buyrent .bw-in input:focus { outline: 2px solid var(--gold); outline-offset: -1px; background: #fff; }
+  #tab-buyrent .bw-cols { gap: 12px; }
+  #tab-buyrent .bw-cols > div { background: #f8fafc; border: 1px solid #edf0f5; border-radius: 14px; padding: 12px 14px; }
+  #tab-buyrent .bw-cols > div.win, #tab-buyrent .vr-row.win { background: linear-gradient(135deg, #f0fdf4, #ecfdf5); border-color: #86efac; }
+  #tab-buyrent .vr-row { background: #f8fafc; border: 1px solid #edf0f5; border-radius: 14px; padding: 12px 14px; margin-top: 10px; }
+  #tab-buyrent .vr-bar { height: 10px; border-radius: 999px; background: #e2e8f0; } #tab-buyrent .vr-bar i { border-radius: 999px; }
+  #tab-buyrent .bw-verdict, #tab-buyrent .vr-verdict { padding: 11px 14px; border-radius: 12px; background: #eef2ff; color: #172b6b; font-size: 15px; }
+  #tab-buyrent .bw-verdict b, #tab-buyrent .vr-verdict b { font-weight: 700; }
+  #tab-buyrent .bw-verdict .earn-y { vertical-align: 1px; }
+  #tab-buyrent .bw-range { border-radius: 12px; padding: 11px 14px; background: linear-gradient(135deg, #fffbeb, #fff7ed); border-color: #fde68a; }
+  #tab-buyrent .br-fold, #tab-buyrent .bw-own, #tab-buyrent .vr-how { margin: 12px 0 0; border: 1px solid #edf0f5; border-radius: 12px; padding: 10px 14px; background: #fbfcfe; }
+  #tab-buyrent .br-fold > summary, #tab-buyrent .bw-own > summary, #tab-buyrent .vr-how > summary { list-style: none; display: flex; align-items: center; gap: 8px; cursor: pointer; font: 600 13.5px var(--sans); color: #172b6b; }
+  #tab-buyrent .br-fold > summary::-webkit-details-marker, #tab-buyrent .bw-own > summary::-webkit-details-marker, #tab-buyrent .vr-how > summary::-webkit-details-marker { display: none; }
+  #tab-buyrent .br-fold > summary::before, #tab-buyrent .bw-own > summary::before, #tab-buyrent .vr-how > summary::before { content: "›"; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: var(--gold-soft); color: var(--gold); font-size: 15px; transition: transform .15s; }
+  #tab-buyrent details[open] > summary::before { transform: rotate(90deg); }
+  #tab-buyrent .br-show-h { margin: 0 0 8px; font: 600 14px var(--sans); color: #172b6b; }
+  #tab-buyrent .br-avg p { margin: 6px 0 0; font-size: 13px; line-height: 1.5; } #tab-buyrent .br-avg p:first-of-type { margin-top: 0; }
+  #tab-buyrent .ep-eq { border-radius: 14px; border: 1px solid #86efac; background: linear-gradient(135deg, #f0fdf4, #ecfdf5); }
+  #tab-buyrent .ep-g { border-radius: 12px; padding: 10px 12px; }
+  #tab-buyrent .eb-opt { border-radius: 14px; padding: 11px 13px; border-color: #e2e8f0; }
+  #tab-buyrent .eb-opt.on { border-color: #c4b5fd; box-shadow: 0 0 0 2px #ede9fe; }
+  #tab-buyrent .eb-opt.on .eb-dot { border-color: var(--gold); }
+  #tab-buyrent .earn-y { border-radius: 8px; border-color: #c4b5fd; background: var(--gold-soft); color: #4c1d95; padding: 2px 8px; }
+  #tab-buyrent .earn-row i { background: #ddd6fe; } #tab-buyrent .earn-row.home i { background: var(--gold); }
+  #tab-buyrent .lk-row { padding: 9px 4px; border-top-color: #edf0f5; }
+  #tab-buyrent .lk-row:hover { background: #fafaff; }
+  @media (max-width: 760px) {
+    #tab-buyrent .br-tabs { display: grid; grid-template-columns: 1fr 1fr; border-radius: 18px; width: 100%; box-sizing: border-box; }
+    #tab-buyrent .br-tabs button { padding: 10px 6px; font-size: 13px; border-radius: 14px; }
+    #tab-buyrent .br-panel { padding: 16px; }
+  }
 </style>
 </head>
 <body>
@@ -365,6 +531,7 @@ if (!/^https?:$/.test(location.protocol)) {
 <nav class="tabs" role="tablist">
   <button type="button" class="on" data-tab="top">🏆 Top markets</button>
   <button type="button" data-tab="score">📈 Outlook scores</button>
+  <button type="button" data-tab="buyrent">🏠 Buy or rent</button>
   <button type="button" data-tab="report">🖨️ Printable report</button>
   <button type="button" data-tab="watch">⭐ Watchlist <span class="wcount" id="wCount"></span></button>
 </nav></header>
@@ -378,6 +545,7 @@ if (!/^https?:$/.test(location.protocol)) {
     <div class="locked-grid">
       <div><b>🏆 Top markets</b>Rank every metro area, county or ZIP code by growth, price or rent outlook, in the whole US or one state. Download the full list.</div>
       <div><b>📈 Outlook scores</b>Three scores from 1 to 10 for any place, with every measure behind them and how reliable each score proved in back-tests.</div>
+      <div><b>🏠 Buy or rent</b>For any place: buy now or wait a year, what owning since any year really earned, whether it beat renting, and similar places, all on government data.</div>
       <div><b>🖨️ Printable reports</b>A clean two-page report for home buyers or investors, with your name on it, ready to print or save as PDF.</div>
       <div><b>⭐ Watchlist</b>Save the places you're watching and see how their scores change after each data update.</div>
     </div>
@@ -411,6 +579,13 @@ if (!/^https?:$/.test(location.protocol)) {
         <div class="card"><h3>🔴 Weakest <span class="kname">growth outlook</span></h3><ol id="topOver"></ol></div>
       </div>
     </div>
+  </section>
+
+  <section id="tab-buyrent" hidden>
+    <h1>Buy or rent</h1>
+    <p class="lead">For the typical home in any ZIP code, county, metro area, state or the US: is it cheaper to buy now or wait a year, what owning since any year really earned, whether renting and investing the difference would do better, and places like it. Built only from government data: mortgage records (HMDA), FHFA prices, HUD rents, Census, Treasury and the Federal Reserve.</p>
+    <div class="pick"><input id="brPick" list="countyList" placeholder="🔍 A ZIP code, county, metro area, state or United States" aria-label="Pick a ZIP code, county, metro area, state or the United States"></div>
+    <div id="brOut"><p class="note">Pick a place above.</p></div>
   </section>
 
   <section id="tab-watch" hidden>
@@ -787,9 +962,10 @@ function money(x) { return x == null || isNaN(x) ? '—' : (x < 0 ? '−$' : '$'
 const LIVE = 'https://openhousingatlas.com';
 let META = {}, HUDY = 'FY', ACSY = 'ACS'; // data years, from the site's meta.json
 // numbers the government publishes for ZIP codes themselves (Census survey, HUD rents, FEMA, schools, FHFA)
-const ZIP_OWN = ['pop', 'pop_growth', 'income', 'income_growth', 'unemployment', 'fmr_0br', 'fmr_1br', 'fmr_2br', 'fmr_3br', 'fmr_4br', 'rent_3br', 'rent_4br', 'rent_census',
+const ZIP_OWN = ['hpi_fc', 'hpi_fc_lo', 'hpi_fc_hi', 'pop','pop_growth', 'income', 'income_growth', 'unemployment', 'fmr_0br', 'fmr_1br', 'fmr_2br', 'fmr_3br', 'fmr_4br', 'rent_3br', 'rent_4br', 'rent_census',
   'vacancy', 'rent_burden', 'owner_burden', 'homeown', 'prop_tax_rate', 'risk', 'flood_claims_rate', 'school_score', 'r_rent2544_own65', 'remote', 'year_built', 'shadow', 'hpi_change', 'units', 'college', 'commute',
-  'a2544_pct', 'a65_pct', 'u18_pct', 'med_age', 'r_2544_65', 'own_2544_pct', 'rent_2544_pct', 'mortgaged', 'density', 'family_hh', 'single_hh', 'income_real'];
+  'a2544_pct', 'a65_pct', 'u18_pct', 'med_age', 'r_2544_65', 'own_2544_pct', 'rent_2544_pct', 'mortgaged', 'density', 'family_hh', 'single_hh', 'income_real',
+  'ins_est', 'land_share']; // (home insurance, Treasury; land share of the price, FHFA: for Buy or rent)
 const DERIVED = ['own_cost', 'own_gap', 'buyer_mult', 'mig_gap', 'pti', ...[0, 1, 2, 3, 4].flatMap(b => ['yield' + b, 'flow' + b, 'cap' + b])];
 let ZIPIDX = null, ZHMDA = null; const ZIPST = {}, CBYID = {};
 const ZIP_HMDA = ['price_med', 'loan_amt', 'buyer_income', 'avg_rate', 'ltv', 'denial', 'investor_pct', 'si_pct', 'fha_pct', 'va_pct', 'usda_pct', 'dti43', 'origs'];
@@ -1226,7 +1402,8 @@ document.querySelector('.tabs').addEventListener('click', e => { const b = e.tar
   const travis = C.find(c => c.id === '48453');
   renderScore(travis); renderReport(travis);
   wBadge();
-  showTab(['top', 'score', 'report', 'watch'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'top');
+  showTab(['top', 'score', 'buyrent', 'report', 'watch'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'top');
+  if (typeof brStart === 'function') brStart(travis); // 🏠 Buy or rent (buyrent.js): a place from the map's link, else Travis County
 })();
 </script>
 
@@ -1245,6 +1422,7 @@ document.querySelector('.tabs').addEventListener('click', e => { const b = e.tar
   </form>
 </dialog>
 
+<script src="/premium/buyrent.js"></script>
 <script src="/premium/config.js"></script>
 <script type="module">
 // ---------- accounts (Supabase email-link sign-in) ----------
