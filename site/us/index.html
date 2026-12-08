@@ -481,6 +481,7 @@
   /* ---------- table view ---------- */
   .table-view { position: absolute; inset: 72px 14px 14px; z-index: 650; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); display: none; flex-direction: column; overflow: hidden; }
   .table-view.show { display: flex; }
+  .tv-head .csv-btn { margin-left: auto; } .tv-head .csv-btn + .x { margin-left: 0; }
   .tv-head { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .tv-head h3 { margin: 0; font: 600 17px var(--serif); flex: 1; }
   .tv-head input { padding: 7px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); width: 220px; max-width: 100%; }
@@ -573,6 +574,8 @@
   .group > button { font-family: var(--display); font-weight: 600; font-size: 14.5px; }
   .zip-hint b, .zip-banner b, .timebar b, .pc-result b { font-family: var(--display); }
   /* Plain-English summary in the place panel */
+  .oc-note { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+  .prem-tag { font: 600 11px var(--sans); color: #7c5a00; background: #fdf3d4; border-radius: 999px; padding: 2px 8px; vertical-align: 2px; margin-left: 4px; }
   .plain { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 14px 0 4px; font-size: 14px; line-height: 1.55; }
   .plain p { margin: 0; }
   .plain p + p { margin-top: 6px; }
@@ -629,6 +632,13 @@
   .prem-teaser .pt-row span { background: rgba(255,255,255,.1); border-radius: 999px; padding: 3px 10px; font-size: 12.5px; color: #fff; }
   .prem-teaser .pt-cta { display: inline-block; font-size: 12.5px; font-weight: 700; color: #fff; border-bottom: 1px solid #e76f51; }
   .prem-teaser:hover .pt-cta { color: #ffd2c4; }
+  .prem-block .pt-h { font-size: 15.5px; margin-bottom: 8px; }
+  .prem-block .pt-sub { display: block; font-size: 12px; font-weight: 700; color: #aebde6; margin: 4px 0 5px; }
+  .prem-block .pt-list { list-style: none; margin: 0 0 10px; padding: 0; columns: 2; column-gap: 14px; font-size: 12.5px; color: #dbe4fb; }
+  .prem-block .pt-list li { break-inside: avoid; margin: 2px 0; }
+  .prem-block .pt-btn { display: block; width: 100%; margin-top: 6px; border: 0; background: #e76f51; color: #fff; border-radius: 999px; padding: 9px 14px; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+  .prem-block .pt-btn:hover { background: #d65a3c; }
+  .prem-block .pt-fine { display: block; text-align: center; font-size: 11.5px; color: #aebde6; margin-top: 6px; }
   html.embed .prem-lock, html.embed .prem-h, html.embed .prem-teaser { display: none !important; }
 </style>
 <script>if (/[?&]embed\b/.test(location.search)) document.documentElement.classList.add('embed');</script>
@@ -687,14 +697,14 @@
     <div class="zip-loading" id="locateMsg"></div>
     <div class="tip" id="tip"></div>
     <section class="table-view" id="rankView" aria-label="Rankings">
-      <div class="tv-head"><h3 id="rankTitle">Rankings</h3><select id="rankPick" aria-label="Ranking"></select><button class="x" id="rankClose" type="button" aria-label="Close rankings">✕</button></div>
+      <div class="tv-head"><h3 id="rankTitle">Rankings</h3><select id="rankPick" aria-label="Ranking"></select><button type="button" class="dl-btn csv-btn" data-csv="rank" title="Download as a spreadsheet (CSV, opens in Excel or Google Sheets)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg><span>CSV</span></button><button class="x" id="rankClose" type="button" aria-label="Close rankings">✕</button></div>
       <div class="tv-scroll" id="rankScroll"></div>
       <div class="tv-foot" id="rankFoot"></div>
     </section>
     <section class="table-view" id="cmpView" aria-label="Compare places">
       <div class="tv-head"><h3>Compare places</h3>
         <div class="cmp-find"><input id="cmpSearch" type="search" placeholder="Add a place: type a ZIP, city, county…" autocomplete="off" aria-label="Add a place to compare"><div class="results" id="cmpResults"></div></div>
-        <button type="button" class="cmp-dp" id="cmpPick" data-picker="cmp" aria-haspopup="listbox" title="Choose what to compare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg><span id="cmpPickL">Home value</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><button class="x" id="cmpClose" type="button" aria-label="Close compare">✕</button></div>
+        <button type="button" class="cmp-dp" id="cmpPick" data-picker="cmp" aria-haspopup="listbox" title="Choose what to compare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg><span id="cmpPickL">Home value</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><button type="button" class="dl-btn csv-btn" data-csv="cmp" title="Download as a spreadsheet (CSV, opens in Excel or Google Sheets)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg><span>CSV</span></button><button class="x" id="cmpClose" type="button" aria-label="Close compare">✕</button></div>
       <div class="tv-scroll" id="cmpBody"></div>
     </section>
     <div class="timebar" id="timeBar" role="group" aria-label="Map over time">
@@ -704,7 +714,7 @@
       <button class="x" id="timeClose" type="button" aria-label="Close the time slider">✕</button>
     </div>
     <section class="table-view" id="tableView" aria-label="Table view">
-      <div class="tv-head"><h3 id="tvTitle"></h3><input id="tvFilter" type="search" placeholder="Filter places"><button class="x" id="tvClose" type="button" aria-label="Close table">✕</button></div>
+      <div class="tv-head"><h3 id="tvTitle"></h3><input id="tvFilter" type="search" placeholder="Filter places"><button type="button" class="dl-btn csv-btn" data-csv="table" title="Download as a spreadsheet (CSV, opens in Excel or Google Sheets)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg><span>CSV</span></button><button class="x" id="tvClose" type="button" aria-label="Close table">✕</button></div>
       <div class="tv-scroll" id="tvScroll"></div>
       <div class="tv-foot" id="tvFoot"></div>
     </section>
@@ -726,6 +736,7 @@
     <ul>
       <li>All government data on the map: incomes, jobs, population, schools, permits, flood and disaster risk, and more</li>
       <li>Price, rent and growth outlook scores for every place</li>
+      <li>Buy or rent? Buy now or wait, what owning really earned, owning vs renting, and places like this</li>
       <li>Full history charts for every Premium data point</li>
     </ul>
     <p class="pb-price">$12 a month or $99 a year. Cancel anytime.</p>
@@ -770,6 +781,7 @@ const M = {
   salary_needed: { l: 'Income needed to buy', f: 'usd', src: 'zillow', i: 'Yearly income at which the mortgage payment above is 30% of gross pay.' },
   prop_tax:      { l: 'Property tax per year', f: 'usd', src: 'acs', i: 'Yearly property tax on the typical home: the local tax rate below times the typical home value.' },
   prop_tax_rate: { l: 'Property tax rate', f: 'pct2', src: 'acs', i: 'Median property tax paid by homeowners divided by the median home value they report (Census American Community Survey).' },
+  ins_est:       { l: 'Home insurance per year', f: 'usd', src: 'ins', warm: 1, i: 'Average yearly homeowners insurance premium per policy. 2018–2022: what policies here actually cost (U.S. Treasury, from insurers’ reports). Latest year: the 2022 figure brought up to date with the BLS homeowners-insurance price index and the state’s own 2018–2022 trend. Counties show the middle of their ZIP codes; metros and states an average weighted by homes. Leaves out state “last resort” (FAIR plan) policies.' },
   buy_vs_rent:   { l: 'Owning vs renting: monthly gap', f: 'usd', d: 1, src: 'zillow', i: 'Mortgage payment minus typical rent, per month. Positive means owning costs more than renting.' },
   // market trends (Realtor.com)
   inv:           { l: 'Homes for sale / inventory', f: 'num', src: 'realtor', i: 'Active listings for sale (Realtor.com).' },
@@ -954,7 +966,7 @@ const START_HERE = [['afford', 'What can I afford?'], ['hv', 'Home value'], ['hv
 const GROUPS = [
   ['Home prices', ['hv', 'hv_yoy', 'hv_mom', 'hv_5y', 'sale_price', 'sale_price_yoy', 'hv_low', 'hv_high', 'sfr', 'sfr_yoy', 'condo', 'condo_yoy', 'from_2022_peak', 'crash_2007', 'hpi_change', 'hv_long', 'hv_real', 'hv_m2', 'hv_gold', 'hv_btc'], 'home'],
   ['Rents', ['rent', 'rent_yoy', 'rent_sfr', 'rent_3br', 'rent_4br', 'rent_census', 'fmr_0br', 'fmr_1br', 'fmr_2br', 'fmr_3br', 'fmr_4br', 'rent_pct_income'], 'key'],
-  ['Affordability', ['salary_needed', 'mtg_pmt', 'mtg_pct_income', 'hv_income', 'buy_vs_rent', 'prop_tax', 'prop_tax_rate', 'mtg_long', 'mtg_real'], 'dollar'],
+  ['Affordability', ['salary_needed', 'mtg_pmt', 'mtg_pct_income', 'hv_income', 'buy_vs_rent', 'prop_tax', 'prop_tax_rate', 'ins_est', 'mtg_long', 'mtg_real'], 'dollar'],
   ['Value and outlook', ['fair_value', 'overvalued', 'rent_overvalued', 'fc_1y', 'growth_score', 'market_heat'], 'target'],
   ['Market activity', ['inv', 'inv_yoy', 'inv_mom', 'inv_vs_2019', 'sfr_inv', 'sfr_inv_yoy', 'newl', 'newl_yoy', 'sales', 'sales_yoy', 'sales_vs_2019', 'days_to_pending', 'dom', 'dom_yoy', 'pending_ratio', 'months_supply', 'sale_to_list', 'pct_above_list', 'cut', 'price_up', 'lp', 'lp_yoy', 'ppsf', 'med_sqft', 'inv_pct_houses'], 'activity'],
   ['Markets, mortgages and home equity', ['mtg_rate', 'real_rate', 'rate_spread', 'rate_mix', 'cash_share', 'equity_share', 't10', 'curve_spread', 'fed_funds', 'real_fed', 'rstar_gap'], 'percent'],
@@ -1225,6 +1237,7 @@ function sourceLine(k, meta, yr) {
   if (s === 'votes') return `Presidential election, ${yr.votes || ''}`;
   if (s === 'bls') return `BLS jobs and wages, ${yr.jobs || ''}`;
   if (s === 'nfip') return 'FEMA National Flood Insurance Program';
+  if (s === 'ins') { const d = (meta.ins_index || {}).date; return `U.S. Treasury, 2018–2022${d ? `; estimate to ${ymLabel(d.slice(0, 7))} with the BLS insurance price index` : ''}`; }
   if (s === 'noise') return 'US DOT transportation noise map';
   if (s === 'fema') return `FEMA National Risk Index, ${yr.hazards || ''}`;
   if (s === 'epa') return 'EPA National Walkability Index, 2021';
@@ -2243,12 +2256,10 @@ function renderDrawer() {
   const tile = x => `<button type="button" class="kpi ${x === k ? 'on' : ''}" data-metric="${x}"><span>${esc(M[x].l)}</span><b>${isLocked(x) ? '🔒' : fmtV(x, v[x])}</b></button>`;
   // Visitors: the Premium data points this place has, listed by name in menu order (numbers stay locked).
   const lockedHere = PREM.on ? [] : [...new Set(GROUPS.flatMap(g => g[1]))].filter(x => isLocked(x) && M[x] && (PREM.levels[level] || []).includes(x));
-  const premLock = lockedHere.length ? `<h4 class="snap-h prem-h">More with Premium <small>(${lockedHere.length} data points)</small></h4>
-    <div class="prem-lock"><ul>${lockedHere.slice(0, 12).map(x => `<li>🔒 ${esc(M[x].l)}</li>`).join('')}${lockedHere.length > 12 ? `<li>…and ${lockedHere.length - 12} more</li>` : ''}</ul>
-    <button type="button" data-prem>Unlock with Premium</button></div>` : '';
   // Yearly data points (Census, mortgages…) have one value a year, so the Yearly/Monthly switch only shows for monthly data.
   const toggles = `<div class="chart-ctrl">${def.custom === 'rstar' ? '<span class="note" style="margin:0">Quarterly, then monthly</span>' : annual ? '<span class="note" style="margin:0">One value per year</span>' : `<div class="seg-sm">${[['yearly', 'By year'], ['monthly', 'By month']].map(([m, l]) => `<button type="button" class="${chartMode === m ? 'on' : ''}" data-cmode="${m}">${l}</button>`).join('')}</div>`}
     <div class="ctrl-right"><div class="seg-sm">${[['5', '5Y'], ['10', '10Y'], ['20', '20Y'], ['all', 'All']].map(([r, l]) => `<button type="button" class="${chartRange === r ? 'on' : ''}" data-range="${r}">${l}</button>`).join('')}</div>
+    ${skeys.length > 1 ? `<button type="button" class="dl-btn" data-csv="chart" title="Download this chart's numbers as a spreadsheet (CSV)" aria-label="Download chart data as CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg><span>CSV</span></button>` : ''}
     ${skeys.length > 1 ? `<button type="button" class="dl-btn" data-export title="Download this chart as a PNG image" aria-label="Download chart as PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg><span>PNG</span></button>` : ''}
     <button type="button" class="dl-btn" data-share title="Share a link to this chart" aria-label="Share a link to this chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>Share</span></button>
     ${skeys.length > 1 && level !== 'zip' && embedOk(k) ? `<button type="button" class="dl-btn ${embedOpen ? 'on' : ''}" data-embed title="Put this chart on your own website or blog" aria-label="Embed this chart on a website" aria-expanded="${embedOpen}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><span>Embed</span></button>` : ''}</div></div>`;
@@ -2273,11 +2284,10 @@ function renderDrawer() {
     ${chart}
     <div class="emb-foot"><span><b>Open Housing Atlas</b> · free US housing data</span><a href="/us/#${level}/${id}/${k}" target="_blank" rel="noopener">See ${esc(placeName(level, p))} on the full map ↗</a></div>
     ${plainSummary(level, p)}
-    ${premTeaser(level, p)}
     <h4 class="snap-h">At a glance</h4>
     <div class="kpis">${['hv', 'rent', 'school_score', 'dom', 'income', 'growth_score'].map(tile).join('')}</div>
-    ${level === 'zip' ? schoolList() : ''}${level === 'county' ? migList() : ''}
-    ${premLock}`;
+    ${PREM.on ? buyRentLink(level, openPlace && openPlace.id) : premBlock(level, p, lockedHere)}
+    ${level === 'zip' ? schoolList() : ''}${level === 'county' ? migList() : ''}`;
 }
 // Counties: the places people moved here from, and moved to, in the latest IRS year.
 function migList() {
@@ -2290,6 +2300,14 @@ function migList() {
   return `<h4 class="snap-h">Where people move from and to${yr ? ` <small>(${yr - 1}–${String(yr).slice(2)})</small>` : ''}</h4>
     <div class="mig-grid">${table('Moved here from', m.in)}${table('Moved away to', m.out)}</div>
     <p class="note">Top counties by number of people, from IRS tax returns filed in consecutive years. Avg. income = average adjusted gross income per household that moved.</p>`;
+}
+// "Buy or rent" tools (buy now or wait a year, what owning really earned, vs renting, places like this) live on the
+// Premium page, built on government data only; the place report links there with this place picked.
+function buyRentLink(level, id) {
+  if (EMBED || !id) return '';
+  return `<a class="prem-teaser" href="/premium/?l=${encodeURIComponent(level)}&id=${encodeURIComponent(id)}#buyrent" data-goal="premium-buyrent"><span class="pt-h">🏠 Buy or rent? <span class="prem-tag">★ Premium</span></span>
+    <span class="pt-row"><span>Buy now or wait a year</span><span>What owning really earned</span><span>Rent and invest the difference</span><span>Places like this</span></span>
+    <span class="pt-cta">${PREM.on ? 'Open them for this place →' : 'See them for this place, built on government data →'}</span></a>`;
 }
 // ZIP codes: their public schools, best rated first (rating 1–10 from state tests, ranked within the state).
 function schoolList() {
@@ -2314,6 +2332,7 @@ document.getElementById('dBody').addEventListener('click', e => {
   if (e.target.closest('[data-prem]')) { showUpsell(); return; }
   const m = e.target.closest('[data-metric]'); if (m) { setMetric(m.dataset.metric); return; }
   const g = e.target.closest('[data-goto]'); if (g) { openDetail('county', g.dataset.goto); return; }
+  const gl = e.target.closest('[data-goto-l]'); if (gl) { openDetail(gl.dataset.gotoL, gl.dataset.gotoI); return; }
   const c = e.target.closest('[data-cmode]'); if (c) { chartMode = c.dataset.cmode; renderDrawer(); return; }
   const r = e.target.closest('[data-range]'); if (r) { chartRange = r.dataset.range; renderDrawer(); return; }
   if (e.target.closest('[data-ov-clear]')) { overlayKey = ''; renderDrawer(); return; }
@@ -2340,12 +2359,22 @@ function embedCode(level, id, k) {
   const title = `${M[k].l} · ${placeName(level, D[level][id])} (Open Housing Atlas)`;
   return `<iframe src="${embedUrl(level, id, k)}" title="${title.replace(/"/g, '&quot;')}" width="100%" height="560" style="border:1px solid #e7e2d8;border-radius:12px;max-width:760px" loading="lazy"></iframe>`;
 }
-// Visitors (once Premium is on): the place's three outlook scores, locked, with a link to sign up.
-function premTeaser(level, p) {
-  if (!PREM.keys.size || PREM.on || level === 'us' || EMBED) return '';
-  return `<a class="prem-teaser" href="/premium/" data-goal="premium-teaser"><span class="pt-h">★ Premium outlook for ${esc(placeName(level, p))}</span>
-    <span class="pt-row"><span>📈 Market growth <b>🔒</b></span><span>🏠 Price appreciation <b>🔒</b></span><span>🔑 Rent growth <b>🔒</b></span></span>
-    <span class="pt-cta">Sign up for Premium to see the scores, back-tested on past years →</span></a>`;
+// Visitors: everything Premium has for this place in one box (the Buy or rent tools, the outlook scores, the locked
+// data points), with a single sign-up button, so there is one place to get Premium, not several.
+function premBlock(level, p, lockedHere) {
+  if (EMBED) return '';
+  if (!PREM.keys.size) return buyRentLink(level, openPlace && openPlace.id); // (Premium not open yet)
+  const name = level === 'us' ? 'the United States' : placeName(level, p);
+  const list = lockedHere.length ? `<span class="pt-sub">${lockedHere.length} more data points</span>
+    <ul class="pt-list">${lockedHere.slice(0, 8).map(x => `<li>🔒 ${esc(M[x].l)}</li>`).join('')}${lockedHere.length > 8 ? `<li>…and ${lockedHere.length - 8} more</li>` : ''}</ul>` : '';
+  return `<div class="prem-teaser prem-block"><span class="pt-h">★ Premium for ${esc(name)}</span>
+    <span class="pt-sub">🏠 Buy or rent?</span>
+    <span class="pt-row"><span>Buy now or wait a year</span><span>What owning really earned</span><span>Rent and invest the difference</span>${level === 'us' ? '' : '<span>Places like this</span>'}</span>
+    ${level === 'us' ? '' : `<span class="pt-sub">Outlook scores, back-tested on past years</span>
+    <span class="pt-row"><span>📈 Market growth <b>🔒</b></span><span>🏠 Price appreciation <b>🔒</b></span><span>🔑 Rent growth <b>🔒</b></span></span>`}
+    ${list}
+    <button type="button" class="pt-btn" data-prem data-goal="premium-block">Get Premium: $12 / month or $99 / year</button>
+    <span class="pt-fine">Built only on government data. Cancel any time.</span></div>`;
 }
 // A few plain-English sentences about the place, written from its numbers (a fixed template, the same one the
 // report pages use; no AI). Leaves out anything the place has no data for.
@@ -2374,7 +2403,7 @@ function plainSummary(level, p) {
   if (!s.length) return '';
   const used = ['Zillow', v.cut != null || v.inv_yoy != null ? 'Realtor.com' : '', v.income || (v.overvalued != null && v.fair_value) ? 'Census' : '', v.mtg_rate != null ? 'Freddie Mac' : '', v.mig_net != null && level !== 'zip' ? 'IRS' : ''].filter(Boolean);
   const half = Math.ceil(s.length / 2);
-  return `<h4 class="snap-h">In plain English</h4><div class="plain"><p>${esc(s.slice(0, half).join(' '))}</p>${s.length > 1 ? `<p>${esc(s.slice(half).join(' '))}</p>` : ''}<small>Written from the numbers on this page: ${used.length > 1 ? used.slice(0, -1).join(', ') + ' and ' + used[used.length - 1] : used[0]} data.</small></div>`;
+  return `<h4 class="snap-h">What this means</h4><div class="plain"><p>${esc(s.slice(0, half).join(' '))}</p>${s.length > 1 ? `<p>${esc(s.slice(half).join(' '))}</p>` : ''}<small>Written from the numbers on this page: ${used.length > 1 ? used.slice(0, -1).join(', ') + ' and ' + used[used.length - 1] : used[0]} data.</small></div>`;
 }
 // Share: a link that opens this place with this chart. Phones get their own share menu; computers copy the link.
 async function shareChart(btn) {
@@ -2695,6 +2724,7 @@ const SRC = {
   irs: ['IRS Statistics of Income (U.S. migration data)', 'https://www.irs.gov/statistics/soi-tax-stats-migration-data'],
   epa_air: ['EPA (Air Quality System, annual AQI by county)', 'https://aqs.epa.gov/aqsweb/airdata/download_files.html'],
   nfip: ['FEMA (National Flood Insurance Program)', 'https://www.fema.gov/about/openfema/data-sets'],
+  ins: ['U.S. Treasury Federal Insurance Office (homeowners insurance premiums by ZIP code, 2018–2022); BLS homeowners-insurance price index', 'https://home.treasury.gov/system/files/311/Supporting_Underlying_Metrics_and_Disclaimer_for_Analyses_of_US_Homeowners_Insurance_Markets_2018-2022.xlsx'],
   noise: ['US DOT National Transportation Noise Map (tract figures: Seto & Huang, University of Washington)', 'https://www.bts.gov/geospatial/national-transportation-noise-map'],
   afford: ['Zillow Research, Freddie Mac (mortgage rates) and your budget', 'https://www.zillow.com/research/data/'],
 };
@@ -2707,6 +2737,7 @@ const RELEASE = {
   permits: { every: 'year', m: 5 }, units: { every: 'year', m: 5 }, bls: { every: 'year', m: 9 }, irs: { every: 'year', m: 6 },
   epa_air: { every: 'year', m: 6 }, fema: { every: 'year', m: 12, note: 'FEMA updates it about once a year' },
   nfip: { every: 'half', note: 'FEMA adds new claims monthly' },
+  ins: { every: 'month', day: 15, note: 'the estimate moves with the monthly BLS price index; Treasury has not announced premiums after 2022' },
   votes: { every: 'years', next: 'December 2028', note: 'after the next presidential election', manual: 1 },
   schools: { every: 'none', note: 'the Department of Education publishes these irregularly', manual: 1 },
   epa: { every: 'none', note: 'EPA has not announced a newer edition' },
@@ -3083,6 +3114,45 @@ function customChart(k, level, id, p) {
 }
 
 // Download the chart as a PNG: the place and data point on top, the chart, then the source and this site's name.
+// ---------- Download as a spreadsheet (CSV) ----------
+// Every table, ranking, comparison and chart can be saved as a CSV file (opens in Excel, Numbers or Google Sheets).
+// Visitors get the free data; ★ Premium columns are left out (and named at the bottom of the file) until they join.
+let tvRows = null, cmpLines = null;
+const csvCell = x => { x = x == null ? '' : String(x); return /[",\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+function saveCsv(name, rows) {
+  const blob = new Blob(['\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'open-housing-atlas-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+const csvFoot = (left) => [[], [`Source: Open Housing Atlas (openhousingatlas.com), downloaded ${new Date().toISOString().slice(0, 10)}. Data: Zillow Research, Realtor.com and U.S. government sources.`]]
+  .concat(left.length ? [[`★ Premium columns not included: ${left.map(k => M[k].l).join('; ')}. Join Premium to download them: openhousingatlas.com/premium/`]] : []);
+const rawV = (k, v) => v == null ? '' : typeof v === 'number' ? +v.toFixed(4) : v;
+function csvDownload(kind) {
+  if (kind === 'table' && tvRows) {
+    const left = tvRows.cols.filter(isLocked), cols = tvRows.cols.filter(c => !isLocked(c));
+    const lvl = ui.level === 'zip' ? 'zip-codes' : ui.level === 'county' ? 'counties' : ui.level === 'metro' ? 'metros' : 'states';
+    saveCsv(`${lvl}-${M[ui.metric].l}`, [['Place', 'State', ...cols.map(c => M[c].l)],
+      ...tvRows.list.map(r => [r.name, r.p.s || '', ...cols.map(c => rawV(c, r.p.v[c]))]), ...csvFoot(left)]);
+  } else if (kind === 'rank' || kind === 'cmp') {
+    const el = document.querySelector(kind === 'rank' ? '#rankScroll table' : '#cmpBody .cmp-table'); if (!el) return;
+    const rows = [...el.querySelectorAll('tr')].map(tr => [...tr.children].map(td => td.textContent.replace(/\s+/g, ' ').replace('🔒', '★ Premium').trim()));
+    if (kind === 'cmp' && cmpLines && cmpLines.lines.length) { // the chart's yearly numbers too
+      const years = [...new Set(cmpLines.lines.flatMap(l => l.pts.map(p => p[0])))].sort();
+      rows.push([], [`${M[cmpLines.k].l} by year`, ...cmpLines.lines.map(l => l.name)],
+        ...years.map(y => [y, ...cmpLines.lines.map(l => { const p = l.pts.find(q => q[0] === y); return p ? rawV(cmpLines.k, p[1]) : ''; })]));
+    }
+    const rp = document.getElementById('rankPick');
+    saveCsv(kind === 'rank' ? (rp.selectedOptions[0] ? rp.selectedOptions[0].text + ' ' : '') + document.getElementById('rankTitle').textContent : 'compare-' + (cmpLines ? M[cmpLines.k].l : 'places'), rows.concat(csvFoot([])));
+  } else if (kind === 'chart' && openPlace && hist) {
+    const { level, id } = openPlace, p = D[level][id], k = ui.metric, s = seriesFor(k, hist, p) || {};
+    const ov = overlayKey && overlayKey !== k && !isLocked(overlayKey) ? seriesFor(overlayKey, hist, p) || {} : null;
+    const ks = [...new Set([...Object.keys(s), ...Object.keys(ov || {})])].sort();
+    saveCsv(`${placeName(level, p)}-${M[k].l}`, [[ks[0] && ks[0].length === 4 ? 'Year' : 'Month', M[k].l, ...(ov ? [M[overlayKey].l] : [])],
+      ...ks.map(x => [x, rawV(k, s[x]), ...(ov ? [rawV(overlayKey, ov[x])] : [])]), [], [placeName(level, p)], ...csvFoot([])]);
+  }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-csv]'); if (b) { e.preventDefault(); csvDownload(b.dataset.csv); } });
 function exportChart() {
   const svg = document.querySelector('#chart svg');
   if (!svg || !openPlace) return;
@@ -3208,6 +3278,7 @@ function renderTable() {
     if (x == null) return 1; if (y == null) return -1;
     return (x - y) * sortDir;
   });
+  tvRows = { cols, list };
   const shown = list.slice(0, 400);
   document.getElementById('tvTitle').textContent = `${M[ui.metric].l} · ${ui.level === 'county' ? 'Counties' : ui.level === 'metro' ? 'Metros' : ui.level === 'zip' ? (zipFocus && D.county[zipFocus] ? `ZIP codes in ${D.county[zipFocus].n}, ${D.county[zipFocus].s}` : 'ZIP codes (pick a county first)') : 'States'}`;
   document.getElementById('tvScroll').innerHTML = `<table><thead><tr><th>Place</th>${cols.map(c => `<th data-sort="${c}" class="${c === k ? 'sorted' : ''}">${esc(M[c].l)}${c === k ? (sortDir < 0 ? ' ↓' : ' ↑') : ''}</th>`).join('')}</tr></thead><tbody>${
@@ -3494,6 +3565,7 @@ async function renderCompare() {
     }
     return { name: placeName(x.level, x.p), color: CMP_COLORS[i], pts: keys.map(kk => [+kk.slice(0, 4), s[kk]]) };
   });
+  cmpLines = { k, lines };
   const all = lines.flatMap(l => l.pts);
   let chart = '<p class="note">No history for this data point in these places.</p>', hover = null;
   if (all.length > 1) {
