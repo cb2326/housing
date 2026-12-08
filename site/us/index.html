@@ -729,7 +729,7 @@
       <li>Full history charts for every Premium data point</li>
     </ul>
     <p class="pb-price">$12 a month or $99 a year. Cancel anytime.</p>
-    <div class="pb-row"><a class="pb-go" href="/premium/">Get Premium</a><a class="pb-in-link" href="/premium/">Already a member? Sign in</a></div>
+    <div class="pb-row"><a class="pb-go" href="/premium/">Get Premium</a><a class="pb-in-link" href="/premium/?signin">Already a member? Sign in</a></div>
   </div>
 </dialog>
 
@@ -2305,6 +2305,11 @@ function schoolList() {
     <p class="note">Public schools only. Rating 1–10 = how the school's share of students proficient in math and reading${yr ? ` (${yr - 1}–${String(yr).slice(2)} state tests)` : ''} ranks against the other schools in the state. U.S. Department of Education data; this map's own rating, not GreatSchools'.</p>`;
 }
 document.getElementById('premBox').addEventListener('click', e => { if (e.target.id === 'premBox') e.target.close(); }); // click outside the box closes it
+// "Already a member? Sign in": the email sign-in box right here (the link brings them back to this page, signed in)
+document.querySelector('#premBox .pb-in-link').addEventListener('click', e => {
+  if (!(window.OHA_ACCOUNT && OHA_ACCOUNT.openSignin)) return; // (account script not loaded: the link opens the Premium page's sign-in)
+  e.preventDefault(); document.getElementById('premBox').close(); OHA_ACCOUNT.openSignin();
+});
 document.getElementById('dBody').addEventListener('click', e => {
   if (e.target.closest('[data-prem]')) { showUpsell(); return; }
   const m = e.target.closest('[data-metric]'); if (m) { setMetric(m.dataset.metric); return; }
