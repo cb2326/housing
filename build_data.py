@@ -2207,10 +2207,13 @@ def cpi_inflation():
     return yoy, index
 
 
-ASSET_KEYS = ("m2", "gold", "btc")  # yardsticks for home values (meta["assets"], public)
+ASSET_KEYS = ("m2", "gold", "btc", "wage")  # yardsticks for home values (meta["assets"], public)
+# ("wage": US average hourly earnings, BLS via FRED, monthly since 2006. A nationwide figure: the map uses its growth
+# to carry each place's latest Census income forward to this year, as an estimate, for the income-in-gold / -in-money
+# supply charts, until the Census publishes the real figure.)
 
 
-def long_view(rate_hist, cpi_index, m2=None, gold=None, btc=None):
+def long_view(rate_hist, cpi_index, m2=None, gold=None, btc=None, wage=None):
     """Yearly averages for the long-run charts: the 30-year mortgage rate (Freddie Mac, since 1971) and the CPI index,
     plus the latest CPI month, used to restate past prices and payments in today's dollars. Also three yardsticks for
     the charts, each as yearly averages + the latest value: the M2 money supply (Federal Reserve, $ billions,
@@ -2222,7 +2225,7 @@ def long_view(rate_hist, cpi_index, m2=None, gold=None, btc=None):
     out = {"rate": {y: round(v, 2) for y, v in by(rate_hist).items()}, "cpi": cpi_year,
            "cpi_now": cpi_index.get(now_k) if now_k else None, "cpi_now_month": now_k,
            "rate_now": rate_hist[max(rate_hist)] if rate_hist else None}  # (latest monthly rate: this year's payment)
-    for name, s, digits in (("m2", m2, 1), ("gold", gold, 2), ("btc", btc, 4)):
+    for name, s, digits in (("m2", m2, 1), ("gold", gold, 2), ("btc", btc, 4), ("wage", wage, 3)):
         if not s:
             continue
         months = {}
@@ -2871,7 +2874,8 @@ def main():
     print("Inflation (CPI)")
     cpi, cpi_index = cpi_inflation()
     # yardsticks for the home-value-in-… charts: M2 money supply (Federal Reserve H.6), gold (World Bank), Bitcoin (Coinbase via FRED)
-    LONG = long_view(rate_hist, cpi_index, fred_series("M2SL", min_rows=500), gold_prices(), btc_prices())
+    LONG = long_view(rate_hist, cpi_index, fred_series("M2SL", min_rows=500), gold_prices(), btc_prices(),
+                     fred_series("CES0500000003", min_rows=200))
 
     print("Zillow")
     LV = (("county", "County"), ("metro", "Metro"), ("state", "State"))

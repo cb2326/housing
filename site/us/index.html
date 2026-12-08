@@ -903,6 +903,8 @@ const M = {
   cash_share:    { l: 'Homes bought with cash vs. a mortgage (nationwide)', f: 'pct', src: 'cash', custom: 'cash', national: 1, i: "How the country's home purchases were paid for each year, new and existing homes together (estimate). All homes sold = new homes (Census) + existing homes (National Association of REALTORS®). Homes bought with a mortgage = home-purchase mortgages made that year (HMDA), split into conventional, FHA, VA and USDA loans. The rest were bought with cash. Today's figure is the cash share for the latest full year. The dotted line shows new homes alone (Census survey of how new homes were financed). A few small lenders don't report mortgages, so cash may be slightly overstated. The same for every place." },
   equity_share:  { l: 'Home equity: value, debt and equity (nationwide)', f: 'pct', src: 'z1', custom: 'equity', national: 1, i: "The value of all homes owned by US households, split into what is still owed on mortgages and what owners own outright (equity), every quarter since 1945. Today's figure is the equity share: owners' equity as a percentage of home value. Federal Reserve Financial Accounts (Z.1), table B.101. The same for every place." },
   income_today:  { l: 'Real household income (today’s dollars)', f: 'usd', src: 'income', i: "Median household income restated in today's dollars using consumer price inflation (BLS CPI), so years can be compared fairly: the chart shows whether incomes have really grown, or only kept up with prices. ZIP codes use the Census survey's income." },
+  income_m2:     { l: 'Household income in today’s money supply', f: 'usd', src: 'income', i: "Median household income each year, restated in today's money supply: each year's income × (M2 money supply now ÷ M2 that year), using the Federal Reserve's M2. A past value above today's means incomes then were bigger relative to all the money in the economy; below means smaller. Like 'today's dollars', but adjusted for money growth instead of consumer prices. Compare with Home value in today's money supply to see whether pay kept up with home prices. The Census publishes local income about a year and a half late, so the years after its latest one (and the map, which shows this year) are estimates: the latest Census income grown by US average hourly earnings since then (BLS). ZIP codes use the Census survey's income." },
+  income_gold:   { l: 'Household income in gold (ounces)', f: 'num1', src: 'income', i: "How many troy ounces of gold the median household income bought each year: that year's income ÷ that year's average gold price (World Bank, London fixing). More ounces = incomes got bigger measured in gold. The Census publishes local income about a year and a half late, so the years after its latest one (and the map, which shows this year) are estimates: the latest Census income grown by US average hourly earnings since then (BLS), ÷ that year's average gold price so far. ZIP codes use the Census survey's income." },
   rpp_all:       { l: 'Cost of living (US = 100)', f: 'num1', src: 'bea', i: "How expensive everyday life is compared with the US average (100): 110 means prices are 10% higher. BEA Regional Price Parities, covering goods, rents, utilities and services. Counties and ZIP codes show their metro area's figure (or their state's figure for areas outside metros)." },
   rpp_housing:   { l: 'Housing costs (US = 100)', f: 'num1', src: 'bea', i: "Rents and housing costs compared with the US average (100), from BEA Regional Price Parities. Counties and ZIP codes show their metro area's figure (or their state's outside metros)." },
   income_real:   { l: 'Income adjusted for cost of living', f: 'usd', src: 'bea', i: "Median household income divided by the cost of living, so places can be compared fairly: what the income is worth at average US prices. $90,000 where prices are 20% above average counts as $75,000." },
@@ -956,7 +958,7 @@ const GROUPS = [
   ['Market activity', ['inv', 'inv_yoy', 'inv_mom', 'inv_vs_2019', 'sfr_inv', 'sfr_inv_yoy', 'newl', 'newl_yoy', 'sales', 'sales_yoy', 'sales_vs_2019', 'days_to_pending', 'dom', 'dom_yoy', 'pending_ratio', 'months_supply', 'sale_to_list', 'pct_above_list', 'cut', 'price_up', 'lp', 'lp_yoy', 'ppsf', 'med_sqft', 'inv_pct_houses'], 'activity'],
   ['Markets, mortgages and home equity', ['mtg_rate', 'real_rate', 'rate_spread', 'rate_mix', 'cash_share', 'equity_share', 't10', 'curve_spread', 'fed_funds', 'rstar_gap'], 'percent'],
   ['Mortgage lending', ['apps', 'origs', 'denial', 'avg_rate', 'hmda_real_rate', 'hmda_spread', 'loan_amt', 'price_med', 'buyer_income', 'ltv', 'dti', 'dti43', 'conv_pct', 'govt_pct', 'fha_pct', 'va_pct', 'usda_pct', 'second_pct', 'investor_pct', 'si_pct'], 'bank'],
-  ['Jobs and income', ['income', 'income_growth', 'income_today', 'income_real', 'rpp_all', 'rpp_housing', 'unemployment', 'jobs', 'job_growth', 'avg_pay', 'pay_growth', 'poverty', 'college', 'remote', 'commute'], 'briefcase'],
+  ['Jobs and income', ['income', 'income_growth', 'income_today', 'income_m2', 'income_gold', 'income_real', 'poverty', 'rpp_all', 'rpp_housing', 'jobs', 'job_growth', 'unemployment', 'avg_pay', 'pay_growth', 'college', 'remote', 'commute'], 'briefcase'],
   ['Population and migration', ['pop', 'pop_growth', 'pop_growth_5y', 'density', 'mig_net', 'mig_net_pct', 'mig_in', 'mig_out', 'mig_in_income', 'mig_out_income', 'dom_mig', 'dom_mig_pct', 'intl_mig', 'intl_mig_pct', 'births', 'births_pct', 'deaths', 'deaths_pct', 'birth_death', 'natural', 'natural_pct'], 'people'],
   ['Neighborhood: schools, climate and risk', ['school_score', 'walk', 'noise_db', 'noise_loud', 'aqi_median', 'aqi_bad_days', 'temp', 'risk', 'flood_risk', 'flood_zone_pct', 'flood_ins_pct', 'flood_claims', 'flood_claims_rate', 'flood_paid', 'fire_risk', 'hurricane_risk', 'tornado_risk', 'heat_risk', 'quake_risk'], 'leaf'],
   ['Who lives here', ['med_age', 'u18_pct', 'a2544_pct', 'a65_pct', 'a75_pct', 'family_hh', 'single_hh', 'homeown', 'mortgaged', 'owner_burden', 'rent_burden', 'year_built', 'own_2544_pct', 'own_65_pct', 'own_75_pct', 'rent_2544_pct', 'r_rent2544_own65', 'r_rent2544_own75', 'r_u18_65', 'r_u18_75', 'r_2544_65', 'r_2544_75', 'vote_r', 'vote_d'], 'building'],
@@ -1204,6 +1206,7 @@ function sourceLine(k, meta, yr) {
   if (s === 'realtor') return `Realtor.com, ${ymLabel(meta.months.realtor)}`;
   if (s === 'redfin') return meta.months.redfin ? `Redfin, ${ymLabel(meta.months.redfin)}` : 'Redfin';
   if (s === 'forecast') return `Zillow forecast from ${ymLabel(meta.months.zillow)}`;
+  if ((k === 'income_m2' || k === 'income_gold') && incomeEstYear && incomeEstYear > String(yr.income)) return `${incomeEstYear} estimate: Census income for ${yr.income} + US pay growth`;
   if (s === 'income') return `Census income estimates, ${yr.income || meta.months.income}`;
   if (s === 'pop') return `Census population estimates, ${yr.pop || meta.months.population}`;
   if (s === 'age') return `Census population estimates, ${yr.age || ''}`;
@@ -1416,7 +1419,7 @@ async function loadZipState(st) {
     try {
       const [recs, shapes] = await Promise.all([fetch(`/data/zip/${st}.json`).then(r => r.json()), fetch(`/data/zip/shapes/${st}.json`).then(r => r.json())]);
       await premiumZipState(st, recs);
-      for (const [z, rec] of Object.entries(recs)) { rec.s = st; rec.z = z; rec._id = z; D.zip[z] = rec; if (incomeToday && rec.v.income) rec.v.income_today = Math.round(rec.v.income * incomeToday); Object.assign(rec.v, nationalNow || {}); setRateMix('zip', z, rec); }
+      for (const [z, rec] of Object.entries(recs)) { rec.s = st; rec.z = z; rec._id = z; D.zip[z] = rec; if (rec.v.income) for (const k in incomeFx) if (incomeFx[k]) rec.v[k] = incomeAdj(k, rec.v.income); Object.assign(rec.v, nationalNow || {}); setRateMix('zip', z, rec); }
       if (HAS.has('afford')) computeAfford(Object.values(recs));
       zipFeats[st] = Object.entries(shapes).map(([z, polys]) => ({ type: 'Feature', id: z, properties: {}, geometry: decodeShape(polys) }));
       return true;
@@ -1506,10 +1509,21 @@ function prepData() {
   {
     const L = D.meta.long || {}, y = String((D.meta.years || {}).income || '');
     incomeToday = L.cpi && L.cpi_now && L.cpi[y] ? L.cpi_now / L.cpi[y] : null;
-    if (incomeToday) {
-      for (const level of ['us', 'state', 'metro', 'county']) for (const p of Object.values(D[level] || {})) if (p.v.income) p.v.income_today = Math.round(p.v.income * incomeToday);
-      const zb = (D.meta.zipBreaks || {}).income;
-      if (zb) D.meta.zipBreaks.income_today = zb.map(b => b * incomeToday);
+    // the same for income in today's money supply and in ounces of gold. These are for this year (an estimate):
+    // the latest Census income carried forward by US pay growth (see incomeEst), in this year's M2 / gold price.
+    const Q = D.meta.assets || {}, W = Q.wage || {};
+    const cur = Object.keys(W).sort().pop(), g = cur > y && W[y] ? W[cur] / W[y] : 1, ey = g !== 1 ? cur : y;
+    incomeFx = {
+      income_today: incomeToday,
+      income_m2: Q.m2 && Q.m2_now && Q.m2[ey] ? g * Q.m2_now / Q.m2[ey] : null,
+      income_gold: Q.gold && Q.gold[ey] ? g / Q.gold[ey] : null,
+    };
+    incomeEstYear = ey;
+    const zb = (D.meta.zipBreaks || {}).income;
+    for (const [k, f] of Object.entries(incomeFx)) {
+      if (!f) continue;
+      for (const level of ['us', 'state', 'metro', 'county']) for (const p of Object.values(D[level] || {})) if (p.v.income) p.v[k] = incomeAdj(k, p.v.income);
+      if (zb) D.meta.zipBreaks[k] = zb.map(b => b * f);
     }
   }
   // Nationwide rates: the same latest value for every place
@@ -1556,6 +1570,8 @@ async function premiumCheck() {
     const list = await fetch('/data/premium_keys.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null);
     if (!list || !Array.isArray(list.keys)) return; // Premium isn't switched on: everything stays as it was
     PREM.keys = new Set(list.keys); PREM.levels = list.levels || {};
+    // worked out here from income (not in the data files): listed, with a 🔒, wherever income is
+    for (const ks of Object.values(PREM.levels)) if (Array.isArray(ks) && ks.includes('income')) for (const k of ['income_today', 'income_m2', 'income_gold']) if (PREM.keys.has(k) && !ks.includes(k)) ks.push(k);
     // Only visitors who have signed in before load the sign-in library.
     if (!Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) { showAccount(null); return; }
     if (!window.OHA_SUPABASE) await loadScript(SB_CFG_URL);
@@ -2055,7 +2071,7 @@ function refFor(k, h, p) {
     const ks = Object.keys(s), avg = ks.reduce((a, x) => a + s[x], 0) / ks.length;
     return { s: Object.fromEntries(ks.map(x => [x, avg])), l: `Average since ${ks.sort()[0].slice(0, 4)}: ${avg.toFixed(2)}%`, short: k === 'real_rate' ? 'Show average real rate' : k === 'fed_funds' ? 'Show average Fed funds rate' : k === 'curve_spread' ? 'Show average spread' : 'Show average spread', avg: 1 };
   }
-  if (k === 'hv_m2' || k === 'hv_gold') { // same flat average line, for the home value in money supply / gold (not Bitcoin: owner's choice)
+  if (k === 'hv_m2' || k === 'hv_gold' || k === 'income_m2' || k === 'income_gold') { // same flat average line, for home value / income in money supply / gold (not Bitcoin: owner's choice)
     const s = seriesFor(k, h, p); if (!s) return null;
     const ks = Object.keys(s).filter(x => s[x] != null); if (ks.length < 2) return null;
     const avg = ks.reduce((a, x) => a + s[x], 0) / ks.length;
@@ -2159,6 +2175,14 @@ function seriesFor(key, h, p) {
     case 'income_today': { // each year's income x (today's prices / that year's prices)
       const L = D.meta.long || {};
       return a.income && L.cpi && L.cpi_now ? mapSeries(a.income, (x, y) => L.cpi[y] ? x * L.cpi_now / L.cpi[y] : null) : null;
+    }
+    case 'income_m2': { // each year's income x (M2 now / M2 that year); years after the Census's latest: estimated
+      const Q = D.meta.assets || {};
+      return a.income && Q.m2 && Q.m2_now ? mapSeries(incomeEst(a.income), (x, y) => Q.m2[y] ? x * Q.m2_now / Q.m2[y] : null) : null;
+    }
+    case 'income_gold': { // each year's income / that year's average gold price; years after the Census's latest: estimated
+      const Q = D.meta.assets || {};
+      return a.income && Q.gold ? mapSeries(incomeEst(a.income), (x, y) => Q.gold[y] ? x / Q.gold[y] : null) : null;
     }
     case 'hv_long': case 'hv_real': case 'hv_m2': case 'hv_gold': case 'hv_btc': case 'mtg_long': case 'mtg_real': {
       // since 1975: FHFA value (scaled to Zillow) x that year's average 30-year rate, and CPI to restate in today's dollars
@@ -2417,7 +2441,7 @@ const INTENT = {
   mtg_rate: 'interest rate rates mortgage borrowing loan', real_rate: 'inflation adjusted real mortgage rate', t10: 'bond bonds treasury yield yields',
   fed_funds: 'fed federal reserve policy interest rate', rstar_gap: 'neutral rate star fed policy tight loose easy', curve_spread: 'yield curve recession inversion',
   rate_spread: 'spread mortgage treasury', hmda_real_rate: 'real interest rate inflation local hmda', hmda_spread: 'spread mortgage treasury local hmda',rate_mix: 'locked rates lock in', equity_share: 'equity homeowners wealth debt owe', cash_share: 'cash all-cash buyers financed financing mortgage paid',
-  income: 'income salary salaries wages earnings rich money', income_today: 'income inflation adjusted real', unemployment: 'jobs jobless unemployment work',
+  income: 'income salary salaries wages earnings rich money', income_today: 'income inflation adjusted real', income_m2: 'income money supply m2 printing adjusted salary', income_gold: 'income gold ounces precious metal salary', unemployment: 'jobs jobless unemployment work',
   jobs: 'employment jobs labor work', job_growth: 'jobs growth economy hiring', avg_pay: 'pay wages salary', rpp_all: 'cost living expensive cheap prices',
   pop: 'population people size big', pop_growth: 'growth growing shrinking population', growth_score: 'growth outlook future booming',
   mig_net: 'moving migration people move moving in out leaving arriving', mig_in: 'moving in arriving newcomers', mig_out: 'moving out leaving',
@@ -2608,7 +2632,7 @@ const EXTRA_SRC = {
   prop_tax: 'Zillow Research (home values)',
   mtg_long: 'Freddie Mac (mortgage rates)', mtg_real: 'Freddie Mac (mortgage rates); U.S. Bureau of Labor Statistics (CPI)',
   hmda_real_rate: 'U.S. Bureau of Labor Statistics (CPI)', hmda_spread: 'Federal Reserve (10-year Treasury)',
-  hv_m2: 'Federal Reserve (M2 money supply)', hv_gold: 'World Bank (gold price)', hv_btc: 'Blockchain.com and Coinbase via FRED (Bitcoin price)',
+  hv_m2: 'Federal Reserve (M2 money supply)', hv_gold: 'World Bank (gold price)', income_m2: 'Federal Reserve (M2 money supply); U.S. Bureau of Labor Statistics (pay growth, for recent years)', income_gold: 'World Bank (gold price); U.S. Bureau of Labor Statistics (pay growth, for recent years)', hv_btc: 'Blockchain.com and Coinbase via FRED (Bitcoin price)',
   hv_real: 'U.S. Bureau of Labor Statistics (CPI)', real_rate: 'U.S. Bureau of Labor Statistics (CPI)', income_today: 'U.S. Bureau of Labor Statistics (CPI)', inv_pct_houses: 'U.S. Census Bureau (housing units)',
 };
 function sourceParts(k, keys) {
@@ -3187,6 +3211,20 @@ document.getElementById('affordBox').addEventListener('click', e => {
 // The email starts with the page the visitor was looking at, so it's clear what the feedback is about.
 const FEEDBACK_EMAIL = 'contact@openhousingatlas.com';
 let incomeToday = null; // inflation factor from the latest income year to today (set once the data loads)
+let incomeFx = {}; // the latest income -> real income / income in today's money supply / in ounces of gold
+let incomeEstYear = null; // the year the map's income-in-gold / -in-money supply values are for (this year, estimated)
+// A place's yearly income carried forward past the Census's latest year, to this year, by US average hourly earnings
+// growth (BLS): an estimate, replaced by the real figure when the Census publishes it.
+function incomeEst(inc) {
+  const W = (D.meta.assets || {}).wage;
+  if (!inc || !W) return inc;
+  const Y = Object.keys(inc).sort().pop();
+  if (!W[Y] || inc[Y] == null) return inc;
+  const out = { ...inc };
+  for (const y of Object.keys(W)) if (y > Y) out[y] = inc[Y] * W[y] / W[Y];
+  return out;
+}
+const incomeAdj = (k, x) => k === 'income_gold' ? Math.round(x * incomeFx[k] * 10) / 10 : Math.round(x * incomeFx[k]);
 let nationalNow = null; // today's nationwide mortgage rate, 10-year Treasury yield and their spread
 // The rate mix is published for the US and each state: every other place uses its state's.
 function rateMixState(level, id, p) {
