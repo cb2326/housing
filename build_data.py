@@ -695,10 +695,27 @@ ACS_AGE = {"agepop": "B01001_001E", "medage": "B01002_001E", **{f"c{n}": f"B0100
 ACS_GEOS = {"state": "state:*", "county": "county:*", "metro": "metropolitan%20statistical%20area/micropolitan%20statistical%20area:*", "zip": "zip%20code%20tabulation%20area:*"}
 
 
-def acs_call(year, geo, varmap):
+def acs_call(year, geo, varmap, within=None):
     names = list(varmap)
-    url = f"https://api.census.gov/data/{year}/acs/acs5?get={','.join(varmap[n] for n in names)}&for={ACS_GEOS[geo]}&key={CENSUS_KEY}"
-    data = fetch(url, f"acs_{year}_{geo}_{len(names)}.json", PLAIN, timeout=240, tries=2)
+    if geo == "zip" and year < 2020 and within is None:
+        # before 2020 the Census may only give ZIP codes state by state: try the whole country first, else each state
+        try:
+            return acs_call(year, geo, varmap, within="")
+        except Exception:
+            out = {}
+            for st in STATES:
+                try:
+                    for pid, vals in acs_call(year, geo, varmap, within=st).items():
+                        if len(vals) > len(out.get(pid, {})):
+                            out[pid] = vals
+                except Exception:
+                    continue
+            if not out:
+                raise ValueError("no ZIP codes")
+            return out
+    inn = f"&in=state:{within}" if within else ""
+    url = f"https://api.census.gov/data/{year}/acs/acs5?get={','.join(varmap[n] for n in names)}&for={ACS_GEOS[geo]}{inn}&key={CENSUS_KEY}"
+    data = fetch(url, f"acs_{year}_{geo}{within or ''}_{len(names)}.json", PLAIN, timeout=240, tries=2)
     table = json.loads(data)
     head = table[0]
     out = {}
@@ -757,8 +774,35 @@ def acs_derive(v):
     return {k: round(x, 3) for k, x in m.items() if x is not None and math.isfinite(x)}
 
 
+ACS_ZIP_FROM = 2011  # the first 5-year survey (2007-2011) the Census gives for ZIP codes
+
+
+def _acs_geo(y, geo):
+    """One survey year for one kind of place: {id: data points}, or None if the Census doesn't have it."""
+    try:
+        base = acs_call(y, geo, ACS_VARS)
+    except Exception as e:
+        print(f"  (ACS {y} {geo} not available: {e})")
+        return None
+    try:
+        extra = acs_call(y, geo, ACS_EXTRA if y >= 2012 else {k: v for k, v in ACS_EXTRA.items() if k in ("tax", "value")})
+    except Exception:
+        extra = {}
+    try:
+        more = acs_call(y, geo, ACS_MORE)
+    except Exception:
+        more = {}
+    if geo == "zip":
+        try:
+            for pid, vals in acs_call(y, geo, ACS_AGE).items():
+                extra.setdefault(pid, {}).update(vals)
+        except Exception as e:
+            print(f"  (ACS {y} ZIP ages not available: {e})")
+    return {pid: d for pid, vals in base.items() if (d := {**acs_derive({**vals, **extra.get(pid, {})}), **acs_derive_more(more.get(pid, {}))})}
+
+
 def acs_years():
-    """Data points from the American Community Survey (5-year), for every year since 2010; ZIP codes since 2020.
+    """Data points from the American Community Survey (5-year), for every year since 2010; ZIP codes since 2011.
     Each year is saved in data_cache/acs/ so it is only downloaded once."""
     if not CENSUS_KEY:
         print("  (no CENSUS_API_KEY set: only American Community Survey years saved earlier are used)")
@@ -781,33 +825,23 @@ def acs_years():
                         recs[pid].update(d)
             cached["v"] = ACS_V
             save_dcache(f"acs/{y}.json", cached)
+        if cached is not None and "zip" not in cached and y >= ACS_ZIP_FROM and CENSUS_KEY:
+            # years saved before ZIP codes went back to 2011: add their ZIP codes once (tried again next build if it fails)
+            zd = _acs_geo(y, "zip")
+            if zd:
+                cached["zip"] = zd
+                print(f"  ACS {y}: added {len(zd):,} ZIP codes")
+                save_dcache(f"acs/{y}.json", cached)
         if cached is None:
             if not CENSUS_KEY:
                 continue
             res = {}
             for geo in ("state", "county", "metro", "zip"):
-                if geo == "zip" and y < 2020:
+                if geo == "zip" and y < ACS_ZIP_FROM:
                     continue
-                try:
-                    base = acs_call(y, geo, ACS_VARS)
-                except Exception as e:
-                    print(f"  (ACS {y} {geo} not available: {e})")
-                    continue
-                try:
-                    extra = acs_call(y, geo, ACS_EXTRA if y >= 2012 else {k: v for k, v in ACS_EXTRA.items() if k in ("tax", "value")})
-                except Exception:
-                    extra = {}
-                try:
-                    more = acs_call(y, geo, ACS_MORE)
-                except Exception:
-                    more = {}
-                if geo == "zip":
-                    try:
-                        for pid, vals in acs_call(y, geo, ACS_AGE).items():
-                            extra.setdefault(pid, {}).update(vals)
-                    except Exception as e:
-                        print(f"  (ACS {y} ZIP ages not available: {e})")
-                res[geo] = {pid: d for pid, vals in base.items() if (d := {**acs_derive({**vals, **extra.get(pid, {})}), **acs_derive_more(more.get(pid, {}))})}
+                d = _acs_geo(y, geo)
+                if d is not None:
+                    res[geo] = d
             if not res.get("county"):
                 continue  # not published yet
             res["v"] = ACS_V
