@@ -692,7 +692,7 @@ ACS_EXTRA = {"tax": "B25103_001E", "value": "B25077_001E", "edu": "B15003_001E",
 # Age groups for ZIP codes (counties and states get these from the yearly population estimates instead).
 _AGE_CELLS = [3, 4, 5, 6, 11, 12, 13, 14, 20, 21, 22, 23, 24, 25, 27, 28, 29, 30, 35, 36, 37, 38, 44, 45, 46, 47, 48, 49]
 ACS_AGE = {"agepop": "B01001_001E", "medage": "B01002_001E", **{f"c{n}": f"B01001_{n:03d}E" for n in _AGE_CELLS}}
-ACS_GEOS = {"state": "state:*", "county": "county:*", "metro": "metropolitan%20statistical%20area/micropolitan%20statistical%20area:*", "zip": "zip%20code%20tabulation%20area:*"}
+ACS_GEOS = {"state": "state:*", "county": "county:*", "tract": "tract:*", "metro": "metropolitan%20statistical%20area/micropolitan%20statistical%20area:*", "zip": "zip%20code%20tabulation%20area:*"}
 
 
 def acs_call(year, geo, varmap, within=None):
@@ -713,7 +713,7 @@ def acs_call(year, geo, varmap, within=None):
             if not out:
                 raise ValueError("no ZIP codes")
             return out
-    inn = f"&in=state:{within}" if within else ""
+    inn = (f"&in=state:{within}" + ("&in=county:*" if geo == "tract" else "")) if within else ""
     url = f"https://api.census.gov/data/{year}/acs/acs5?get={','.join(varmap[n] for n in names)}&for={ACS_GEOS[geo]}{inn}&key={CENSUS_KEY}"
     data = fetch(url, f"acs_{year}_{geo}{within or ''}_{len(names)}.json", PLAIN, timeout=240, tries=2)
     table = json.loads(data)
@@ -722,6 +722,8 @@ def acs_call(year, geo, varmap, within=None):
     for row in table[1:]:
         if geo == "county":
             pid = row[head.index("state")] + row[head.index("county")]
+        elif geo == "tract":
+            pid = row[head.index("state")] + row[head.index("county")] + row[head.index("tract")]
         else:
             pid = row[-1]
         vals = {}
@@ -1249,7 +1251,7 @@ def hazards():
     except Exception as e:
         print(f"  (FEMA risk index unavailable: {e})")
         return cached or {}
-    if cached and cached.get("ver") == ver:
+    if cached and cached.get("ver") == ver and "tract" in cached:
         return cached
     counties, ver = nri_layer("National_Risk_Index_Counties", "STCOFIPS")
     tracts, _ = nri_layer("National_Risk_Index_Census_Tracts", "TRACTFIPS")
@@ -1273,7 +1275,8 @@ def hazards():
                 s[0] += v * w
                 s[1] += w
     zips = {z: {k: round(s / w, 1) for k, (s, w) in d.items() if w} for z, d in acc.items()}
-    res = {"ver": ver, "county": counties, "zip": zips}
+    # census tracts themselves too: the map's neighborhood layer (Premium)
+    res = {"ver": ver, "county": counties, "zip": zips, "tract": {t: {k: v for k, v in rec.items() if k != "pop"} for t, rec in tracts.items()}}
     save_dcache("hazards.json", res)
     print(f"  FEMA risk index ({ver}): {len(counties):,} counties, {len(zips):,} ZIPs")
     return res
@@ -1283,7 +1286,7 @@ def walkability():
     """EPA National Walkability Index (1 = least walkable, 20 = most), averaged by population from neighbourhood block
     groups up to counties and (through census tracts) to ZIP codes. Kept in data_cache/ (the EPA file is from 2021)."""
     cached = load_dcache("walk.json")
-    if cached:
+    if cached and "tract" in cached:
         return cached
     path = fetch_file("https://edg.epa.gov/EPADataCommons/public/OA/EPA_SmartLocationDatabase_V3_Jan_2021_Final.csv", "epa_sld.csv")
     county, tract = {}, {}
@@ -1318,7 +1321,8 @@ def walkability():
             a = acc.setdefault(t[zi], [0.0, 0.0])
             a[0] += tract[t[gi]] * w
             a[1] += w
-    res = {"county": county, "zip": {z: round(s / w, 1) for z, (s, w) in acc.items() if w}}
+    res = {"county": county, "zip": {z: round(s / w, 1) for z, (s, w) in acc.items() if w},
+           "tract": {t: round(v, 1) for t, v in tract.items()}}  # (the map's neighborhood layer)
     save_dcache("walk.json", res)
     print(f"  walkability: {len(county):,} counties, {len(res['zip']):,} ZIPs")
     return res
@@ -1477,6 +1481,64 @@ def insurance_index():
     return {"base_year": "2022", "base": round(sum(base) / len(base), 3), "now": s[last], "date": last[:7],
             # yearly averages since 1998: the map's "What did owning here really earn?" scales today's premium back with them
             "years": {y: round(sum(v) / len(v), 2) for y, v in sorted(years.items()) if len(v) >= 6 or y == last[:4]}}
+
+
+MPT_URL = "https://files.consumerfinance.gov/data/mortgage-performance/downloads/{lvl}MortgagesPercent-{b}-thru-{ym}.csv"
+MPT_KEYS = {"30-89DaysLate": "mtg_late30", "90-plusDaysLate": "mtg_late90"}
+
+
+def mortgage_delinquency(A):
+    """Share of mortgages 30-89 days late and 90+ days late (not in foreclosure), every month since January 2008, for
+    the US, states, metro areas and counties (CFPB and FHFA Mortgage Performance Trends, from the National Mortgage
+    Database: a 5% sample of first mortgages; places with 1,000+ mortgages in the sample). Published about every three
+    months, months behind: the newest file is found by trying the months before today. Returns its last month."""
+    os.makedirs(os.path.join(CACHE, "cfpb_mpt"), exist_ok=True)
+    now = datetime.now(timezone.utc)
+    ym = None
+    for back in range(1, 25):
+        y, m = now.year, now.month - back
+        while m <= 0:
+            m, y = m + 12, y - 1
+        cand = f"{y:04d}-{m:02d}"
+        try:
+            fetch(MPT_URL.format(lvl="State", b="90-plusDaysLate", ym=cand), f"cfpb_mpt/StateMortgagesPercent-90-plusDaysLate-thru-{cand}.csv", PLAIN, timeout=60, tries=1)
+            ym = cand
+            break
+        except Exception:
+            continue
+    if not ym:
+        print("  (CFPB mortgage performance not available)")
+        return None
+    got = {}
+    for lvl, site_lvl in (("State", "state"), ("MetroArea", "metro"), ("County", "county")):
+        for b, key in MPT_KEYS.items():
+            name = f"{lvl}MortgagesPercent-{b}-thru-{ym}.csv"
+            try:
+                data = fetch(MPT_URL.format(lvl=lvl, b=b, ym=ym), f"cfpb_mpt/{name}", PLAIN, timeout=120, tries=2)
+            except Exception as e:
+                print(f"  (CFPB {name} not available: {e})")
+                continue
+            r = rows(data)
+            head = next(r, [])
+            months = [(i, h) for i, h in enumerate(head) if re.fullmatch(r"\d{4}-\d{2}", h)]
+            code_col = head.index("CBSACode") if "CBSACode" in head else head.index("FIPSCode") if "FIPSCode" in head else None
+            if code_col is None or not months:
+                continue
+            for row in r:
+                if len(row) <= months[-1][0]:
+                    continue
+                if row[0] == "National":
+                    lv, pid = "us", "US"
+                else:
+                    lv, pid = site_lvl, row[code_col].strip("'\" ")
+                    if not pid.isdigit():
+                        continue  # (non-metro parts of states have no code on the map)
+                s = {h: v for i, h in months if (v := num(row[i])) is not None}
+                if s:
+                    A[lv].setdefault(pid, {})[key] = s
+                    got.setdefault(lv, set()).add(pid)
+    print(f"  CFPB mortgages late, through {ym}: " + ", ".join(f"{len(n):,} {lv}" for lv, n in got.items()))
+    return ym if got else None
 
 
 def rent_index():
@@ -3681,6 +3743,8 @@ def main():
             A["us"]["US"][key] = ch
     print("Home insurance (Treasury, BLS) and land share (FHFA)")
     ins_meta = insurance_and_land(A, metro_counties)
+    print("Mortgages behind on payments (CFPB)")
+    mpt_month = mortgage_delinquency(A)
     for lvl in ("us", "state", "metro", "county"):
         for a in A[lvl].values():
             outlook_series(a)
@@ -3848,7 +3912,7 @@ def main():
                   "votes": vote_year, "acs": acs_year, "hmda": hmda_year_, "schools": max(sscores) if sscores else None,
                   "school_list": sdir_year, "hazards": haz.get("ver"), "walk": 2021, "jobs": max(qcew) if qcew else None,
                   "migration": max(mig_years) if mig_years else None, "air": max(aqi) if aqi else None,
-                  "hud": max(hud.get("years") or {"": 0}) or None},
+                  "hud": max(hud.get("years") or {"": 0}) or None, "mpt": mpt_month},
         "mortgage": {"rate": rate, "date": rate_day, "history": trim_series(rate_hist, "2000-01")},
         "cpi": {k: v for k, v in cpi.items() if k >= "1975-01"},  # (since 1975: the real mortgage rate chart)
         "long": {k: x for k, x in LONG.items() if not k.startswith(ASSET_KEYS)},
@@ -3923,6 +3987,10 @@ def main():
                                        hpi.get("zip") or {}, hud.get("zip") or {}, hud.get("zip_year"), LONG, zip_hmda)
     meta["counts"]["zip"] = zip_count
     meta["zipBreaks"] = zip_breaks
+    try:  # the neighborhood layer is extra: never let it stop the data update
+        meta["counts"]["tract"] = build_tracts(acs_year, haz.get("tract") or {}, walk.get("tract") or {})
+    except Exception as e:
+        print(f"  (neighborhoods skipped: {e})")
     write_json(os.path.join(OUT, "meta.json"), meta)
     print(f"ZIP codes: {zip_count}")
     data_check(meta, cpi, sscores)
@@ -4584,7 +4652,9 @@ def read_shapefile(zip_path):
         fields.append((name, off, flen))
         off += flen
         pos += 32
-    zf_ = next(f for f in fields if f[0].startswith("ZCTA5CE") or f[0].startswith("GEOID"))
+    # the ZIP column, else the plain GEOID (newer files also have GEOIDFQ, "1400000US..." - not that one)
+    zf_ = next((f for f in fields if f[0].startswith("ZCTA5CE")), None) or next((f for f in fields if f[0] == "GEOID"), None) \
+        or next(f for f in fields if f[0].startswith("GEOID"))
     zips = [dbf[hlen + i * rlen + zf_[1]: hlen + i * rlen + zf_[1] + zf_[2]].decode().strip() for i in range(nrec)]
     # geometry
     out, p, n = {}, 100, 0
@@ -4911,6 +4981,90 @@ def build_zips(county_to_cbsa, county_income, rate, fc_hist, zillow_month, acs_z
     write_json(os.path.join(OUT, "zip", "rankings.json"), rankings)
     breaks = {k: scale_breaks(vals, k in DIVERGING) for k, vals in all_vals.items()}
     return len(index), breaks
+
+
+# ---------- neighborhoods (census tracts): the map's Premium neighborhood layer ----------
+# Census survey figures kept for each tract (all from the American Community Survey 5-year estimates).
+TRACT_ACS = ("income", "pop", "homeown", "rent_census", "value_census","rent_burden", "owner_burden", "vacancy", "college",
+             "remote", "unemployment", "year_built", "commute", "mortgaged")
+
+
+def acs_tracts(year):
+    """{tract GEOID: {data point: value}} for one survey year, every state (needs the Census key). Saved once per year
+    in data_cache/acs_tract/ (the Census asks for tracts one state at a time)."""
+    if not year:
+        return {}
+    cached = load_dcache(f"acs_tract/{year}.json")
+    if cached:
+        return cached
+    if not CENSUS_KEY:
+        print("  (no CENSUS_API_KEY: no neighborhood survey data)")
+        return {}
+    out = {}
+    for st in STATES:
+        try:
+            base = acs_call(year, "tract", ACS_VARS, within=st)
+        except Exception as e:
+            print(f"  (ACS {year} tracts in {st} not available: {e})")
+            continue
+        try:
+            extra = acs_call(year, "tract", {k: v for k, v in ACS_EXTRA.items() if k in ("tax", "value", "edu", "ba", "ma", "prof", "phd")}, within=st)
+        except Exception:
+            extra = {}
+        try:
+            more = acs_call(year, "tract", ACS_MORE, within=st)
+        except Exception:
+            more = {}
+        for pid, vals in base.items():
+            x = extra.get(pid, {})
+            d = {**acs_derive({**vals, **x}), **acs_derive_more(more.get(pid, {}))}
+            d["income"], d["pop"] = d.pop("acs_income", None), d.pop("acs_pop", None)
+            hv = x.get("value")  # (median home value, owners' estimate; the Census marks "no figure" with negative numbers)
+            d["value_census"] = hv if isinstance(hv, (int, float)) and hv > 0 else None
+            rec = {k: (round(v, 1) if isinstance(v, float) else v) for k, v in d.items() if k in TRACT_ACS and v is not None}
+            if rec.get("pop"):
+                out[pid] = rec
+    if len(out) > 50000:
+        save_dcache(f"acs_tract/{year}.json", out)
+    print(f"  ACS {year}: {len(out):,} census tracts")
+    return out
+
+
+def build_tracts(acs_year, haz_tract, walk_tract):
+    """data/tract/{ST}.json ({tract: {k: county, v: {...}}}) and data/tract/shapes/{ST}.json, for the map's
+    neighborhood layer. Every figure is government data, so premium_split.py moves all of v to Premium storage."""
+    print("Neighborhoods (census tracts)")
+    acs = acs_tracts(acs_year)
+    shapes = None
+    for y in range(int(acs_year or THIS_YEAR), 2021, -1):  # the Census's simplified tract outlines (2020 tracts)
+        try:
+            shapes = read_shapefile(fetch_file(f"https://www2.census.gov/geo/tiger/GENZ{y}/shp/cb_{y}_us_tract_500k.zip", f"tract_shapes_{y}.zip"))
+            break
+        except Exception as e:
+            print(f"  (tract outlines {y} not available: {e})")
+    if not shapes:
+        return 0
+    by_state, n = {}, 0
+    for t, rings in shapes.items():
+        if len(t) != 11 or t[:2] not in STATES:
+            continue
+        v = dict(acs.get(t) or {})
+        for k, x in (haz_tract.get(t) or {}).items():
+            v[k] = x
+        if walk_tract.get(t) is not None:
+            v["walk"] = walk_tract[t]
+        if not v:
+            continue
+        st = STATES[t[:2]][0]
+        recs, shp = by_state.setdefault(st, ({}, {}))
+        recs[t] = {"k": t[:5], "v": v}
+        shp[t] = pack_shape(rings, tol=0.0002)
+        n += 1
+    for st, (recs, shp) in by_state.items():
+        write_json(os.path.join(OUT, "tract", f"{st}.json"), recs)
+        write_json(os.path.join(OUT, "tract", "shapes", f"{st}.json"), shp)
+    print(f"  {n:,} census tracts in {len(by_state)} states")
+    return n
 
 
 if __name__ == "__main__":

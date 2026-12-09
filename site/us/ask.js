@@ -30,7 +30,7 @@ const CHANGE = /\b(losing|gaining|growing|shrinking|rising|falling|dropping|decl
 // data points where a lower number is better (for "best" and "worst")
 const LOW_GOOD = new Set(['risk', 'flood_risk', 'fire_risk', 'hurricane_risk', 'tornado_risk', 'heat_risk', 'quake_risk', 'flood_zone_pct', 'flood_claims', 'flood_claims_rate', 'flood_paid',
   'aqi_bad_days', 'aqi_median', 'noise_db', 'noise_loud', 'unemployment', 'poverty', 'commute', 'denial', 'overvalued', 'rent_overvalued', 'prop_tax', 'prop_tax_rate', 'mtg_pct_income',
-  'rent_pct_income', 'rent_burden', 'owner_burden', 'salary_needed', 'hv_income', 'price_rent', 'mtg_pmt', 'rpp_all', 'rpp_housing', 'dti43']);
+  'rent_pct_income', 'rent_burden', 'owner_burden', 'salary_needed', 'hv_income', 'price_rent', 'mtg_pmt', 'rpp_all', 'rpp_housing', 'dti43', 'mtg_late90', 'mtg_late30']);
 // "losing population" means the change, not the size
 const CHANGE_OF = { hv: 'hv_yoy', pop: 'pop_growth', rent: 'rent_yoy', income: 'income_growth', jobs: 'job_growth', avg_pay: 'pay_growth', inv: 'inv_yoy', sales: 'sales_yoy',
   units: 'units_growth', sfr: 'sfr_yoy', condo: 'condo_yoy', lp: 'lp_yoy', sale_price: 'sale_price_yoy', dom: 'dom_yoy', newl: 'newl_yoy', sfr_inv: 'sfr_inv_yoy' };

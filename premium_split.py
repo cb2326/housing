@@ -24,7 +24,7 @@ MAP = os.path.join(HERE, "site", "us", "index.html")
 
 # Sources that are government only: their data points are Premium.
 PREMIUM_SRC = {"acs", "age", "bea", "bls", "epa", "epa_air", "fema", "fhfa", "hmda", "hud", "income", "ins", "irs", "nfip",
-               "nmdb", "permits", "pop", "rstar", "curve", "fedreal", "schools", "temp", "units", "z1"}
+               "nmdb", "mpt", "permits", "pop", "rstar", "curve", "fedreal", "schools", "temp", "units", "z1"}
 # Government, but free by the owner's choice (or needed by a free tool).
 FREE_ANYWAY = {"t10", "fed_funds",
                "prop_tax", "prop_tax_rate",  # the free "Can I afford it?" uses the local property-tax rate
@@ -174,6 +174,19 @@ def main():
             r = read_json(rk)
             write_json(os.path.join(PRIVATE, "zip", "rankings.json"), take(r, PREMIUM_RANKINGS))
             write_json(rk, r)
+    # 2b. neighborhoods (census tracts), one file per state: every figure is government data, so all of v is Premium
+    #     (the outlines in tract/shapes/ stay public)
+    tdir = os.path.join(PUBLIC, "tract")
+    if os.path.isdir(tdir):
+        n = 0
+        for name in sorted(os.listdir(tdir)):
+            if re.fullmatch(r"[A-Z]{2}\.json", name):
+                places = read_json(os.path.join(tdir, name))
+                private = {t: p.pop("v") for t, p in places.items() if p.get("v")}
+                write_json(os.path.join(tdir, name), places)
+                write_json(os.path.join(PRIVATE, "tract", name), private)
+                n += len(private)
+        counts["tract"] = n
     # 3. history for the charts
     hdir = os.path.join(PUBLIC, "hist")
     files = 0

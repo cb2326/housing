@@ -316,6 +316,19 @@
   .aff-sum li b { font-variant-numeric: tabular-nums; }
   /* Compare */
   .cmp-add { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; color: var(--accent); cursor: pointer; flex: none; margin-top: 2px; }
+  /* 🏘 Neighborhoods (hoods.js): the box at the map's lower left */
+  .hood-box { position: absolute; left: 52px; bottom: 34px; z-index: 900; width: 290px; max-width: calc(100% - 28px); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px rgba(15,23,42,.18); padding: 10px 12px; font-size: 12.5px; }
+  .hood-box .hd-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .hood-box .hd-x { border: 0; background: none; font-size: 15px; cursor: pointer; color: var(--muted); }
+  .hood-box select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: var(--panel); }
+  .hood-box .hd-leg { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 8px 0 4px; }
+  .hood-box .hd-leg span { display: inline-flex; align-items: center; gap: 4px; }
+  .hood-box .hd-leg i { width: 14px; height: 10px; border-radius: 2px; display: inline-block; border: 1px solid rgba(0,0,0,.08); }
+  .hood-box .note { margin: 2px 0 0; font-size: 11.5px; }
+  #lvHood { white-space: nowrap; }
+  .hood-box .hd-t { font-weight: 600; margin-bottom: 2px; }
+  .hood-mode #legend { display: none; } /* Hood: the neighborhoods box is the legend */
+  @media (max-width: 480px) { #lvHood .hd-star { display: none; } .hood-box { left: 10px; bottom: 60px; max-width: calc(100% - 20px); } }
   .cmp-add.on { background: var(--accent-soft); border-color: #9db4ef; }
   #dSave.on { color: #b45309; background: #fdf3e3; border-color: #f2c38b; }
   .saved-box { margin: 2px 0 12px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px 4px; background: var(--panel); }
@@ -719,7 +732,7 @@
       <div class="tv-foot" id="tvFoot"></div>
     </section>
     <aside class="drawer" id="drawer" aria-label="Place details">
-      <header><h2 id="dTitle"></h2><a class="cmp-add rep-link" id="dReport" href="#" target="_blank" rel="noopener" hidden title="A shareable page with this place's key numbers, summary and charts">Full report ↗</a><button class="cmp-add" id="dSave" type="button" aria-pressed="false" title="Keep this place in your side menu (saved on this device only)">☆ Save</button><button class="cmp-add" id="dCmp" type="button">+ Compare</button><button class="x" id="dClose" type="button" aria-label="Close">✕</button></header>
+      <header><h2 id="dTitle"></h2><a class="cmp-add rep-link" id="dReport" href="#" target="_blank" rel="noopener" hidden title="A shareable page with this place's key numbers, summary and charts">Full report ↗</a><button class="cmp-add" id="dSave" type="button" aria-pressed="false" title="Keep this place in your side menu (saved on this device only)">☆ Save</button><button class="cmp-add" id="dCmp" type="button">+ Compare</button><button class="cmp-add" id="dHood" type="button" hidden title="Color this county's neighborhoods (census tracts) by income, home value, rent, risk and more (Premium)">🏘 Neighborhoods</button><button class="x" id="dClose" type="button" aria-label="Close">✕</button></header>
       <div class="body" id="dBody"></div>
     </aside>
     <div class="loading" id="loading">Loading the atlas…</div>
@@ -869,6 +882,8 @@ const M = {
   ltv:           { l: 'Loan-to-value (median)', f: 'pct', src: 'hmda', i: 'Median loan-to-value: the loan as a share of the home price. 80% means a 20% down payment.' },
   dti:           { l: 'Debt-to-income (median)', f: 'pct', src: 'hmda', i: "Median debt-to-income: the buyer's monthly debts, including the new mortgage, as a share of income." },
   dti43:         { l: 'Buyers with debt over 43% of income', f: 'pct', src: 'hmda', i: 'Share of buyers whose debts take more than 43% of income: a traditional stretch limit.' },
+  mtg_late90:    { l: 'Mortgages 90+ days late', f: 'pct', src: 'mpt', warm: 1, i: 'Share of home mortgages 90 or more days behind on payments (not yet in foreclosure), each month since 2008. A rising share is an early sign of forced sales. CFPB and FHFA, from a 5% sample of all first mortgages (the National Mortgage Database); only places with 1,000+ mortgages in the sample. ZIP codes are not covered.' },
+  mtg_late30:    { l: 'Mortgages 30–89 days late', f: 'pct', src: 'mpt', warm: 1, i: 'Share of home mortgages 30 to 89 days behind on payments, each month since 2008: the first sign of owners struggling, before it becomes serious. CFPB and FHFA, National Mortgage Database (5% sample of first mortgages; places with 1,000+ mortgages in the sample). ZIP codes are not covered.' },
   buyer_income:  { l: 'Buyer income (median)', f: 'usd', src: 'hmda', i: 'Median yearly income of people who got a purchase mortgage.' },
   loan_amt:      { l: 'Loan amount (median)', f: 'usd', src: 'hmda', i: 'Median loan amount (rounded to $5,000).' },
   price_med:     { l: 'Purchase price (median)', f: 'usd', src: 'hmda', i: 'Median value of the homes bought with a mortgage (rounded to $5,000).' },
@@ -936,6 +951,7 @@ const M = {
   owner_burden:  { l: 'Owners spending 30%+ on housing', f: 'pct', src: 'acs', i: 'Share of homeowners paying 30% or more of income on mortgage, taxes, insurance and utilities.' },
   seasonal_pct:  { l: 'Vacation and second homes', f: 'pct', src: 'acs', i: 'Share of all homes kept for seasonal, recreational or occasional use.' },
   year_built:    { l: 'Median year built', f: 'year', src: 'acs', i: 'Half of homes were built before this year, half after: a rough guide to the age of the housing.' },
+  value_census:  { l: 'Home value (Census)', f: 'usd', src: 'acs', i: 'Median value of owner-occupied homes, as the owners estimate it in the Census survey (5-year average). Shown for neighborhoods, where Zillow has no figure.' },
   rent_census:   { l: 'Median rent (Census)', f: 'usd', src: 'acs', i: 'Median monthly rent including utilities, from the Census survey (all rentals).' },
   rent_3br:      { l: 'Median rent, 3 bedrooms', f: 'usd', src: 'acs', i: 'Median monthly rent including utilities for 3-bedroom rentals (mostly houses). Census survey; available for ZIP codes.' },
   rent_4br:      { l: 'Median rent, 4 bedrooms', f: 'usd', src: 'acs', i: 'Median monthly rent including utilities for 4-bedroom rentals.' },
@@ -964,13 +980,13 @@ const M = {
 // Sections in the sidebar (a data point may sit in more than one). START_HERE: the quick buttons at the top.
 const START_HERE = [['afford', 'What can I afford?'], ['hv', 'Home value'], ['hv_yoy', 'Price change'], ['school_score', 'Schools'], ['rent', 'Rent'], ['risk', 'Hazard risk'], ['walk', 'Walkability'], ['fc_1y', 'Forecast'], ['growth_score', 'Growth outlook']];
 const GROUPS = [
-  ['Home prices', ['hv', 'hv_yoy', 'hv_mom', 'hv_5y', 'sale_price', 'sale_price_yoy', 'hv_low', 'hv_high', 'sfr', 'sfr_yoy', 'condo', 'condo_yoy', 'from_2022_peak', 'crash_2007', 'hpi_change', 'hv_long', 'hv_real', 'hv_m2', 'hv_gold', 'hv_btc'], 'home'],
+  ['Home prices', ['hv', 'hv_yoy', 'hv_mom', 'hv_5y', 'sale_price', 'sale_price_yoy', 'hv_low', 'hv_high', 'sfr', 'sfr_yoy', 'condo', 'condo_yoy', 'from_2022_peak', 'crash_2007', 'hpi_change', 'hv_long', 'hv_real', 'hv_m2', 'hv_gold', 'hv_btc', 'value_census'], 'home'],
   ['Rents', ['rent', 'rent_yoy', 'rent_sfr', 'rent_3br', 'rent_4br', 'rent_census', 'fmr_0br', 'fmr_1br', 'fmr_2br', 'fmr_3br', 'fmr_4br', 'rent_pct_income'], 'key'],
   ['Affordability', ['salary_needed', 'mtg_pmt', 'mtg_pct_income', 'hv_income', 'buy_vs_rent', 'prop_tax', 'prop_tax_rate', 'ins_est', 'mtg_long', 'mtg_real'], 'dollar'],
   ['Value and outlook', ['fair_value', 'overvalued', 'rent_overvalued', 'fc_1y', 'growth_score', 'market_heat'], 'target'],
   ['Market activity', ['inv', 'inv_yoy', 'inv_mom', 'inv_vs_2019', 'sfr_inv', 'sfr_inv_yoy', 'newl', 'newl_yoy', 'sales', 'sales_yoy', 'sales_vs_2019', 'days_to_pending', 'dom', 'dom_yoy', 'pending_ratio', 'months_supply', 'sale_to_list', 'pct_above_list', 'cut', 'price_up', 'lp', 'lp_yoy', 'ppsf', 'med_sqft', 'inv_pct_houses'], 'activity'],
   ['Markets, mortgages and home equity', ['mtg_rate', 'real_rate', 'rate_spread', 'rate_mix', 'cash_share', 'equity_share', 't10', 'curve_spread', 'fed_funds', 'real_fed', 'rstar_gap'], 'percent'],
-  ['Mortgage lending', ['apps', 'origs', 'denial', 'avg_rate', 'hmda_real_rate', 'hmda_spread', 'loan_amt', 'price_med', 'buyer_income', 'ltv', 'dti', 'dti43', 'conv_pct', 'govt_pct', 'fha_pct', 'va_pct', 'usda_pct', 'second_pct', 'investor_pct', 'si_pct'], 'bank'],
+  ['Mortgage lending', ['apps', 'origs', 'denial', 'avg_rate', 'hmda_real_rate', 'hmda_spread', 'loan_amt', 'price_med', 'buyer_income', 'ltv', 'dti', 'dti43', 'mtg_late90', 'mtg_late30', 'conv_pct', 'govt_pct', 'fha_pct', 'va_pct', 'usda_pct', 'second_pct', 'investor_pct', 'si_pct'], 'bank'],
   ['Jobs and income', ['income', 'income_growth', 'income_today', 'income_m2', 'income_gold', 'income_real', 'poverty', 'rpp_all', 'rpp_housing', 'jobs', 'job_growth', 'unemployment', 'avg_pay', 'pay_growth', 'college', 'remote', 'commute'], 'briefcase'],
   ['Population and migration', ['pop', 'pop_growth', 'pop_growth_5y', 'density', 'mig_net', 'mig_net_pct', 'mig_in', 'mig_out', 'mig_in_income', 'mig_out_income', 'dom_mig', 'dom_mig_pct', 'intl_mig', 'intl_mig_pct', 'births', 'births_pct', 'deaths', 'deaths_pct', 'birth_death', 'natural', 'natural_pct'], 'people'],
   ['Neighborhood: schools, climate and risk', ['school_score', 'walk', 'noise_db', 'noise_loud', 'aqi_median', 'aqi_bad_days', 'temp', 'risk', 'flood_risk', 'flood_zone_pct', 'flood_ins_pct', 'flood_claims', 'flood_claims_rate', 'flood_paid', 'fire_risk', 'hurricane_risk', 'tornado_risk', 'heat_risk', 'quake_risk'], 'leaf'],
@@ -1055,6 +1071,7 @@ const hasData = k => !HAS.size || HAS.has(k);
 // panel's data point menus only show these, so every choice colours the map you are looking at.
 const LEVEL_HAS = {};
 function levelHas(k, level = ui.level) {
+  if (level === ui.level && window.OHA_HOODS && OHA_HOODS.on()) return OHA_HOODS.has(k); // Hood: only what neighborhoods have (hoods.js)
   if (isLocked(k)) return (PREM.levels[level] || []).includes(k); // locked: listed (with a 🔒) where Premium has it
   if (!HAS.size) return true;
   if (!HAS.has(k)) return false;
@@ -1089,7 +1106,7 @@ const dpStar = k => { const on = isSavedDp(k); return `<button class="dp-star${o
 function renderGroups() {
   const q = document.getElementById('dpSearch').value.trim().toLowerCase();
   const sv = savedDp.filter(k => M[k]), svHere = sv.filter(k => levelHas(k)), svAway = sv.length - svHere.length;
-  const levelWord = { us: 'the US level', state: 'states', metro: 'metro areas', county: 'counties', zip: 'ZIP codes' }[ui.level] || 'this level';
+  const levelWord = { us: 'the US level', state: 'states', metro: 'metro areas', county: 'counties', zip: 'ZIP codes' }[window.OHA_HOODS && OHA_HOODS.on() ? '' : ui.level] || (window.OHA_HOODS && OHA_HOODS.on() ? 'neighborhoods' : 'this level');
   const start = q || !sv.length ? '' : `<div class="group open sdp"><div class="sdp-h">★ Your saved data points</div><ul>${svHere.map(k =>
       `<li><label class="metric ${ui.metric === k ? 'on' : ''}"><input type="radio" name="metric-saved" value="${k}" ${ui.metric === k ? 'checked' : ''}><span>${esc(M[k].l)}${lockMark(k)}</span>${dpStar(k)}<button class="info" type="button" data-info="${k}" aria-label="About ${esc(M[k].l)}">i</button></label></li>`).join('')}</ul>${svAway ? `<p class="sdp-n">${svAway} more saved ${svAway > 1 ? 'aren’t' : 'isn’t'} available for ${levelWord}.</p>` : ''}</div>`;
   // Each section has its own radio group, so a data point listed in two sections (e.g. Typical rent under
@@ -1243,6 +1260,7 @@ function sourceLine(k, meta, yr) {
   if (s === 'epa') return 'EPA National Walkability Index, 2021';
   if (s === 'afford') return affordSource();
   if (s === 'freddie') return `Freddie Mac, week of ${(meta.mortgage || {}).date || ''}`;
+  if (s === 'mpt') return yr.mpt ? `CFPB and FHFA mortgage performance, through ${ymLabel(yr.mpt)}` : 'CFPB mortgage performance (not loaded yet)';
   if (s === 'nmdb') { const u = (meta.rate_mix || {}).US || {}, q = Object.keys(u).sort().pop(); return `FHFA National Mortgage Database${q ? ', ' + ymLabel(q) : ''}`; }
   if (s === 'cash') { const y = Object.keys(meta.cash || {}).sort().pop(); return `Census, NAR and HMDA${y ? ', ' + y : ''}`; }
   if (s === 'z1') { const q = Object.keys(meta.equity || {}).sort().pop(); return `Federal Reserve Z.1${q ? ', ' + ymLabel(q) : ''}`; }
@@ -1959,6 +1977,7 @@ async function openDetail(level, id) {
   openPlace = { level, id };
   embedOpen = false;
   syncReportLink(level, id);
+  { const hb = document.getElementById('dHood'); if (hb) hb.hidden = !(level === 'county' || level === 'zip'); } // 🏘 Neighborhoods (hoods.js)
   try { history.replaceState(null, '', `#${level}/${id}`); } catch (e) {}
   placesSeen++; if (typeof maybeNudge === 'function') setTimeout(maybeNudge, 1500);
   outline(level, id);
@@ -2710,6 +2729,7 @@ const SRC = {
   bls: ['U.S. Bureau of Labor Statistics (QCEW)', 'https://www.bls.gov/cew/'],
   freddie: ['Freddie Mac Primary Mortgage Market Survey', 'https://www.freddiemac.com/pmms'],
   nmdb: ['FHFA National Mortgage Database (outstanding mortgages)', 'https://www.fhfa.gov/data/national-mortgage-database-aggregate-statistics'],
+  mpt: ['CFPB and FHFA, Mortgage Performance Trends (National Mortgage Database)', 'https://www.consumerfinance.gov/data-research/mortgage-performance-trends/'],
   cash: ['U.S. Census Bureau (new home sales and how they were paid for); National Association of REALTORS® (existing-home sales); CFPB (HMDA home-purchase mortgages)', 'https://www.census.gov/construction/nrs/'],
   z1: ['Federal Reserve, Financial Accounts of the United States (Z.1), table B.101', 'https://www.federalreserve.gov/releases/z1/'],
   curve: ['Federal Reserve (H.15: 10-year Treasury yield; effective Fed funds rate)', 'https://www.federalreserve.gov/releases/h15/'],
@@ -2744,7 +2764,7 @@ const RELEASE = {
   noise: { every: 'none', note: 'a one-time study of 2020 noise levels' },
   hmda: { every: 'year', m: 3 },
   cash: { every: 'year', m: 4, note: 'a new year once the mortgage data comes out each spring; the existing-home sales total is added by hand each January' },
-  nmdb: { every: 'year', m: 3, note: 'FHFA adds a quarter about every three months' }, z1: { every: 'year', m: 3, note: 'the Federal Reserve adds a quarter about every three months' },
+  nmdb: { every: 'year', m: 3, note: 'FHFA adds a quarter about every three months' }, mpt: { every: 'quarter', note: 'the CFPB adds three months at a time, several months after they end' }, z1: { every: 'year', m: 3, note: 'the Federal Reserve adds a quarter about every three months' },
   fedfunds: { every: 'week', note: 'the Federal Reserve publishes it daily' }, fedreal: { every: 'month', note: 'inflation (CPI) comes out monthly' }, curve: { every: 'week', note: 'the Federal Reserve publishes both rates daily' }, rstar: { every: 'week', note: 'expected inflation monthly; R* models quarterly' },
   freddie: { every: 'week' }, fed: { every: 'week', note: 'the Federal Reserve publishes Treasury yields daily' },
   fhfa: { every: 'year', m: 3 }, bea: { every: 'year', m: 12, note: 'usually December to February' }, hud: { every: 'year', m: 9, note: 'for the year starting in October' },
@@ -2757,6 +2777,7 @@ function releaseText(k) {
   if (r.every === 'month') { const d = new Date(y, now.getDate() < r.day ? mo : mo + 1, 1); when = `Updated monthly · next about mid-${MONTHS[d.getMonth()]} ${d.getFullYear()}`.replace('mid-', r.day < 10 ? 'early ' : 'mid-'); }
   else if (r.every === 'year') { const ny = mo + 1 < r.m ? y : y + 1; when = `Updated yearly · next expected ${MONTHS[r.m - 1]} ${ny}`; }
   else if (r.every === 'half') when = 'Updated every 6 months';
+  else if (r.every === 'quarter') when = 'Updated about every 3 months';
   else if (r.every === 'week') when = 'Updated weekly at the source · refreshed here on the 5th and 20th';
   else if (r.every === 'years') when = `Next update ${r.next}`;
   else when = 'No scheduled update';
@@ -2773,7 +2794,7 @@ const EXTRA_SRC = {
   hv_real: 'U.S. Bureau of Labor Statistics (CPI)', real_rate: 'U.S. Bureau of Labor Statistics (CPI)', real_fed: 'U.S. Bureau of Labor Statistics (CPI)', income_today: 'U.S. Bureau of Labor Statistics (CPI)', inv_pct_houses: 'U.S. Census Bureau (housing units)',
 };
 // ZIP codes get their income, population and ages from the American Community Survey (not SAIPE / Population Estimates)
-const srcOf = k => { const s = (M[k] || {}).src; return openPlace && openPlace.level === 'zip' && ['income', 'pop', 'age'].includes(s) ? 'acs' : s; };
+const srcOf = k => { const s = (M[k] || {}).src; return ((openPlace && openPlace.level === 'zip') || (window.OHA_HOODS && OHA_HOODS.on())) && ['income', 'pop', 'age'].includes(s) ? 'acs' : s; };
 function sourceParts(k, keys) {
   let [name, url] = SRC[srcOf(k)] || SRC.zillow;
   // yearly % changes come straight from FHFA's index (only the dollar values are scaled to Zillow's level)
@@ -3749,6 +3770,7 @@ document.getElementById('timePlay').addEventListener('click', () => {
 init();
 </script>
 <script src="/us/ask.js"></script>
+<script src="/us/hoods.js"></script>
 <!-- Visitor counts (GoatCounter: no cookies, no personal data; stats at https://openhousingatlas.goatcounter.com) -->
 <script data-goatcounter="https://openhousingatlas.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
