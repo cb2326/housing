@@ -781,7 +781,7 @@ const M = {
   salary_needed: { l: 'Income needed to buy', f: 'usd', src: 'zillow', i: 'Yearly income at which the mortgage payment above is 30% of gross pay.' },
   prop_tax:      { l: 'Property tax per year', f: 'usd', src: 'acs', i: 'Yearly property tax on the typical home: the local tax rate below times the typical home value.' },
   prop_tax_rate: { l: 'Property tax rate', f: 'pct2', src: 'acs', i: 'Median property tax paid by homeowners divided by the median home value they report (Census American Community Survey).' },
-  ins_est:       { l: 'Home insurance per year', f: 'usd', src: 'ins', warm: 1, i: 'Average yearly homeowners insurance premium per policy. 2018–2022: what policies here actually cost (U.S. Treasury, from insurers’ reports). Latest year: the 2022 figure brought up to date with the BLS homeowners-insurance price index and the state’s own 2018–2022 trend. Counties show the middle of their ZIP codes; metros and states an average weighted by homes. Leaves out state “last resort” (FAIR plan) policies.' },
+  ins_est:       { l: 'Home insurance per year', f: 'usd', src: 'ins', warm: 1, i: 'Average yearly homeowners insurance premium per policy. 2018–2022: what policies here actually cost (U.S. Treasury, from insurers’ reports). 2023 on (estimates): the 2022 figure brought up to date with the BLS homeowners-insurance price index and the state’s own 2018–2022 trend. Counties show the middle of their ZIP codes; metros and states an average weighted by homes. Leaves out state “last resort” (FAIR plan) policies.' },
   buy_vs_rent:   { l: 'Owning vs renting: monthly gap', f: 'usd', d: 1, src: 'zillow', i: 'Mortgage payment minus typical rent, per month. Positive means owning costs more than renting.' },
   // market trends (Realtor.com)
   inv:           { l: 'Homes for sale / inventory', f: 'num', src: 'realtor', i: 'Active listings for sale (Realtor.com).' },
@@ -2751,7 +2751,7 @@ const RELEASE = {
 };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 function releaseText(k) {
-  const r = RELEASE[(M[k] || {}).src]; if (!r) return '';
+  const r = RELEASE[srcOf(k)]; if (!r) return '';
   const now = new Date(), y = now.getFullYear(), mo = now.getMonth();
   let when = '';
   if (r.every === 'month') { const d = new Date(y, now.getDate() < r.day ? mo : mo + 1, 1); when = `Updated monthly · next about mid-${MONTHS[d.getMonth()]} ${d.getFullYear()}`.replace('mid-', r.day < 10 ? 'early ' : 'mid-'); }
@@ -2772,8 +2772,10 @@ const EXTRA_SRC = {
   hv_m2: 'Federal Reserve (M2 money supply)', hv_gold: 'World Bank (gold price)', income_m2: 'Federal Reserve (M2 money supply); U.S. Bureau of Labor Statistics (pay growth, for recent years)', income_gold: 'World Bank (gold price); U.S. Bureau of Labor Statistics (pay growth, for recent years)', hv_btc: 'Blockchain.com and Coinbase via FRED (Bitcoin price)',
   hv_real: 'U.S. Bureau of Labor Statistics (CPI)', real_rate: 'U.S. Bureau of Labor Statistics (CPI)', real_fed: 'U.S. Bureau of Labor Statistics (CPI)', income_today: 'U.S. Bureau of Labor Statistics (CPI)', inv_pct_houses: 'U.S. Census Bureau (housing units)',
 };
+// ZIP codes get their income, population and ages from the American Community Survey (not SAIPE / Population Estimates)
+const srcOf = k => { const s = (M[k] || {}).src; return openPlace && openPlace.level === 'zip' && ['income', 'pop', 'age'].includes(s) ? 'acs' : s; };
 function sourceParts(k, keys) {
-  let [name, url] = SRC[M[k].src] || SRC.zillow;
+  let [name, url] = SRC[srcOf(k)] || SRC.zillow;
   // yearly % changes come straight from FHFA's index (only the dollar values are scaled to Zillow's level)
   if (k === 'hpi_change') name = 'FHFA House Price Index (repeat sales of the same homes)';
   const range = keys && keys.length ? `${ymLabel(keys[0])}–${ymLabel(keys[keys.length - 1])}` : '';
