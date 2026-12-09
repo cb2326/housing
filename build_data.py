@@ -2721,8 +2721,11 @@ def cpi_inflation():
     cached = load_dcache("cpi.json") or {}
     cached_index = load_dcache("cpi_index.json") or {}
     index = {}
+    # With a saved copy, only the last two years are asked for (one request): the BLS's keyless API allows few
+    # requests a day per address, and GitHub's build machines share addresses. The new months are added to the copy.
+    first = THIS_YEAR - 1 if cached_index and min(cached_index) <= "1913-01" else 1913
     try:
-        for start in range(1974, THIS_YEAR + 1, 10):  # from 1974, for prices and payments in today's dollars since 1975
+        for start in range(first, THIS_YEAR + 1, 10):  # from 1913, when the BLS index starts (inflation from 1914)
             body = json.dumps({"seriesid": ["CUUR0000SA0"], "startyear": str(start), "endyear": str(min(start + 9, THIS_YEAR))}).encode()
             req = urllib.request.Request("https://api.bls.gov/publicAPI/v1/timeseries/data/", data=body,
                                          headers={**PLAIN, "Content-Type": "application/json"})
@@ -2740,7 +2743,16 @@ def cpi_inflation():
             index = {r[0][:7]: num(r[1]) for r in list(rows(data))[1:] if len(r) == 2 and num(r[1]) is not None}
         except Exception as e2:
             print(f"  (FRED CPI unavailable: {e2})")
-    yoy = {k: round((v / index[months_back(k, 12)] - 1) * 100, 2) for k, v in index.items() if index.get(months_back(k, 12))}
+    if index and cached_index:
+        index = {**cached_index, **index}  # (new and revised months over the saved ones)
+    # A month the BLS never published (October 2025, government shutdown): the midpoint of the months before and after
+    # (geometric mean), only to compare against a year later, so October 2026's inflation can be shown.
+    base = dict(index)
+    for k, v in list(index.items()):
+        gap, after = months_back(k, -1), months_back(k, -2)
+        if gap not in index and after in index:
+            base[gap] = round((v * index[after]) ** 0.5, 3)
+    yoy = {k: round((v / base[months_back(k, 12)] - 1) * 100, 2) for k, v in index.items() if base.get(months_back(k, 12))}
     if len(yoy) < len(cached) * 0.9 or len(index) < len(cached_index) * 0.9:
         print("  CPI: keeping the saved copy")
         return cached, cached_index
@@ -2906,6 +2918,9 @@ def months_back(ym, n):
     while m <= 0:
         m += 12
         y -= 1
+    while m > 12:  # (n below 0: months ahead)
+        m -= 12
+        y += 1
     return f"{y:04d}-{m:02d}"
 
 
@@ -3927,7 +3942,7 @@ def main():
                   "migration": max(mig_years) if mig_years else None, "air": max(aqi) if aqi else None,
                   "hud": max(hud.get("years") or {"": 0}) or None, "mpt": mpt_month},
         "mortgage": {"rate": rate, "date": rate_day, "history": trim_series(rate_hist, "2000-01")},
-        "cpi": {k: v for k, v in cpi.items() if k >= "1975-01"},  # (since 1975: the real mortgage rate chart)
+        "cpi": cpi,  # (monthly since 1914: the Inflation chart; also the real mortgage rate and real Fed funds charts)
         "long": {k: x for k, x in LONG.items() if not k.startswith(ASSET_KEYS)},
         # M2 money supply, gold and Bitcoin by year + latest, for the charts "Home value in today's money supply /
         # in gold / in Bitcoin" (free data points, so this stays in the public meta.json)
