@@ -1494,7 +1494,7 @@ def mortgage_delinquency(A):
     months, months behind: the newest file is found by trying the months before today. Returns its last month."""
     os.makedirs(os.path.join(CACHE, "cfpb_mpt"), exist_ok=True)
     now = datetime.now(timezone.utc)
-    ym = None
+    ym, last_err = None, None
     for back in range(1, 25):
         y, m = now.year, now.month - back
         while m <= 0:
@@ -1504,12 +1504,22 @@ def mortgage_delinquency(A):
             fetch(MPT_URL.format(lvl="State", b="90-plusDaysLate", ym=cand), f"cfpb_mpt/StateMortgagesPercent-90-plusDaysLate-thru-{cand}.csv", PLAIN, timeout=60, tries=1)
             ym = cand
             break
-        except Exception:
+        except Exception as e:
+            if getattr(e, "code", None) != 404:
+                last_err = e
             continue
-    if not ym:
-        print("  (CFPB mortgage performance not available)")
-        return None
-    got = {}
+    # The last good download is kept in data_cache/mpt.json: if the CFPB's site can't be reached, its numbers stay.
+    cached = load_dcache("mpt.json") or {}
+    if not ym or (cached.get("ym") or "") > ym:
+        if not ym:
+            print(f"  (CFPB mortgage performance not available: {last_err}); using the saved copy")
+        for lv, places in (cached.get("data") or {}).items():
+            for pid, keys in places.items():
+                A[lv].setdefault(pid, {}).update(keys)
+        if cached.get("ym"):
+            print(f"  CFPB mortgages late (saved copy), through {cached['ym']}")
+        return cached.get("ym")
+    got, saved = {}, {}
     for lvl, site_lvl in (("State", "state"), ("MetroArea", "metro"), ("County", "county")):
         for b, key in MPT_KEYS.items():
             name = f"{lvl}MortgagesPercent-{b}-thru-{ym}.csv"
@@ -1536,8 +1546,11 @@ def mortgage_delinquency(A):
                 s = {h: v for i, h in months if (v := num(row[i])) is not None}
                 if s:
                     A[lv].setdefault(pid, {})[key] = s
+                    saved.setdefault(lv, {}).setdefault(pid, {})[key] = s
                     got.setdefault(lv, set()).add(pid)
     print(f"  CFPB mortgages late, through {ym}: " + ", ".join(f"{len(n):,} {lv}" for lv, n in got.items()))
+    if got:
+        save_dcache("mpt.json", {"ym": ym, "data": saved})
     return ym if got else None
 
 

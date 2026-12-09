@@ -341,7 +341,7 @@ async function answer(q) {
 }
 function premiumAnswer(k) {
   return { k, locked: true, html: `<p>🔒 <b>${esc(M[k].l)}</b> is <b>★ Premium</b> data, so this answer is for Premium members.</p>` +
-    `<p>Premium unlocks 100+ government data points (income, jobs, schools, natural hazards, people and more), outlook scores and printable reports: $12 a month or $99 a year.</p>` +
+    `<p>Premium unlocks 100+ government data points (income, jobs, schools, natural hazards, people and more), outlook scores and printable reports: $12 a month or $120 a year (2 months free).</p>` +
     `<div class="ask-acts"><button type="button" class="ask-act" data-signin="">Sign up / Sign in</button><a class="ask-act" href="/premium/">See what's in Premium</a></div>` +
     `<p class="ask-note">Questions about home values, rents, the market and mortgage rates stay free. For example:</p>` + chips(['Tell me about Austin', 'Is Boise overvalued?', 'Cheapest metros in Texas', 'How much is rent in Denver?']) };
 }

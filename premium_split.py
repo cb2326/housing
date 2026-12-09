@@ -24,7 +24,7 @@ MAP = os.path.join(HERE, "site", "us", "index.html")
 
 # Sources that are government only: their data points are Premium.
 PREMIUM_SRC = {"acs", "age", "bea", "bls", "epa", "epa_air", "fema", "fhfa", "hmda", "hud", "income", "ins", "irs", "nfip",
-               "nmdb", "mpt", "permits", "pop", "rstar", "curve", "fedreal", "schools", "temp", "units", "z1"}
+               "nmdb", "mpt", "cpi", "permits", "pop", "rstar", "curve", "fedreal", "schools", "temp", "units", "z1"}
 # Government, but free by the owner's choice (or needed by a free tool).
 FREE_ANYWAY = {"t10", "fed_funds",
                "prop_tax", "prop_tax_rate",  # the free "Can I afford it?" uses the local property-tax rate

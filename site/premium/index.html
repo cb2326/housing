@@ -543,6 +543,7 @@ if (!/^https?:$/.test(location.protocol)) {
     <h1>★ Premium</h1>
     <p class="lead">Our own outlook scores for every US ZIP code, county, metro area and state, built only from government data. Sign up and choose a plan above to unlock them.</p>
     <div class="locked-grid">
+      <div><b>🏘️ Neighborhoods</b>Color any county's 84,000+ US neighborhoods by income, home value, rent, flood or fire risk, walkability and more, and open any one for all its numbers. Pick Hood ★ on the map.</div>
       <div><b>🏆 Top markets</b>Rank every metro area, county or ZIP code by growth, price or rent outlook, in the whole US or one state. Download the full list.</div>
       <div><b>📈 Outlook scores</b>Three scores from 1 to 10 for any place, with every measure behind them and how reliable each score proved in back-tests.</div>
       <div><b>🏠 Buy or rent</b>For any place: buy now or wait a year, what owning since any year really earned, whether it beat renting, and similar places, all on government data.</div>
@@ -615,8 +616,8 @@ if (!/^https?:$/.test(location.protocol)) {
 
   <div class="lockrow">
     <div><b>★ Premium is open</b>Sign up with your email, then pick a plan.</div>
-    <div><b>$12 / month or $99 / year</b>Cancel any time, online.</div>
-    <div><b>Government data only</b>Census, BLS, IRS, HUD, FHFA and CFPB mortgage data.</div>
+    <div><b>$12 / month or $120 / year (2 months free)</b>Cancel any time, online.</div>
+    <div><b>Government data only</b>Census, BLS, IRS, HUD, FHFA, FEMA, EPA and CFPB mortgage data.</div>
   </div>
   <p class="no-print" style="margin:22px 0 0;font-size:12.5px;color:var(--muted);line-height:1.55">For information and education only, not financial, investment, real-estate, legal or tax advice. Outlook scores, rankings, red flags and estimates are based on past data and can be wrong; back-test results don't guarantee future results. Do your own research and talk to a qualified professional before you buy, sell or rent. See our <a href="/terms/">Terms of use</a>.</p>
   <datalist id="countyList"></datalist>
@@ -1518,12 +1519,12 @@ if (!cfg.url || !cfg.key || /PASTE/i.test(cfg.key)) {
     const O = window.OHA, m = O.member, code = promo();
     let cls = '', html = '';
     const buy = (note) => `<div class="pb-t"><b>★ Get Premium</b><br>Outlook scores, top markets, printable reports and a watchlist for every US place.${note ? ' ' + note : ''}</div>`
-      + `<div class="pb-b"><button type="button" data-buy="monthly">$12 / month</button><button type="button" data-buy="yearly" class="alt">$99 / year · save 31%</button></div>`
+      + `<div class="pb-b"><button type="button" data-buy="monthly">$12 / month</button><button type="button" data-buy="yearly" class="alt">$120 / year · 2 months free</button></div>`
       + promoRow(code);
     if (checkoutNote === 'success' && !O.paid) {
       cls = 'ok'; html = '<div class="pb-t"><b>Thank you! Your payment went through.</b><br>Switching on Premium… this takes a few seconds.</div>';
     } else if (!O.user) {
-      html = `<div class="pb-t"><b>★ Get Premium: $12 / month or $99 / year</b><br>Create your account with just your email (no password), then choose a plan. Cancel any time, online.</div>`
+      html = `<div class="pb-t"><b>★ Get Premium: $12 / month or $120 / year (2 months free)</b><br>Create your account with just your email (no password), then choose a plan. Cancel any time, online.</div>`
         + `<div class="pb-b"><button type="button" data-signin>Sign up for Premium</button><span class="pb-have">Already a member? <a href="#" data-signin>Sign in</a></span></div>`
         + promoRow(code);
     } else if (O.paid) {
@@ -1535,7 +1536,7 @@ if (!cfg.url || !cfg.key || /PASTE/i.test(cfg.key)) {
     } else if (O.premium) {
       cls = 'ok';
       html = `<div class="pb-t"><b>★ Free Premium access</b><br>Your account has Premium without paying. (The buttons are only for testing the checkout.)</div>`
-        + `<div class="pb-b"><button type="button" data-buy="monthly" class="alt">Test: $12 / month</button><button type="button" data-buy="yearly" class="alt">Test: $99 / year</button></div>`;
+        + `<div class="pb-b"><button type="button" data-buy="monthly" class="alt">Test: $12 / month</button><button type="button" data-buy="yearly" class="alt">Test: $120 / year</button></div>`;
     } else {
       html = buy(m && m.status === 'canceled' ? 'Your previous subscription has ended.' : '');
     }
