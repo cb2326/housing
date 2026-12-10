@@ -55,6 +55,14 @@ function dlRent(m, hud, price) {
     l: `Census median rent, ${size}, ${cw}: ${k$(cr)}`, m: `left out: lower than the ${b - 1 === 0 ? 'studio' : b - 1 + '-bedroom'} figure (${k$(prev)}), a sign too few homes were surveyed` };
   if (cr != null && !thin) src.push({ r: cr * Math.pow(1 + grow, yrs), t: `Census median rent for ${size}, ${cw} (${k$(cr)}, brought up to today)`,
     l: `Census median rent, ${size}, ${cw}${acsEnd ? ` (${acsEnd - 4}–${acsEnd})` : ''}`, m: `${k$(cr)} ${gMath()}` });
+  // the military housing allowance for the rank priced from a home this size (E-4: about 2 bedrooms; E-6: a
+  // 3-bedroom townhouse). Like HUD's and the Census rents it includes utilities, and it's this year's rate.
+  const bk = b === 2 ? ['bah_e4_dep', 'E-4'] : b === 3 ? ['bah_e6_dep', 'E-6'] : null;
+  if (bk && src.length) {
+    const [br, bw] = pick(bk[0]), bY = (typeof META !== 'undefined' && META.bah) || '';
+    if (br != null) src.push({ r: br, t: `the military housing allowance for an ${bk[1]} with family, ${bw} (${k$(br)})`,
+      l: `Military housing allowance, ${bk[1]} with family (about ${b} bedrooms), ${bw}${bY ? ` (${bY})` : ''}`, m: `${k$(br)}, this year’s Department of Defense rate as is` });
+  }
   if (!src.length) {
     const [all, aw] = pick('rent_census');
     if (all != null) src.push({ r: all * Math.pow(1 + grow, yrs) * DL_BEDX[b] / 1.05, t: `Census median rent for all sizes, ${aw} (${k$(all)}), scaled for ${size}`,
@@ -84,9 +92,9 @@ function dlRent(m, hud, price) {
 // of the average (it's set by pay grade, not by bedrooms). Near a base, service members are a big, steady group of renters.
 function dlBah(m) {
   const v = m.c.v, cv = m.c.zip && m.c.county ? m.c.county.v : {}, own = v.bah_e6_dep != null;
-  const g = [['E-4', 'bah_e4_dep'], ['E-6', 'bah_e6_dep'], ['O-3', 'bah_o3_dep']].map(([n, k]) => [n, v[k] ?? cv[k]]).filter(x => x[1] != null);
+  const g = [['E-4, about 2 bedrooms', 'bah_e4_dep'], ['E-6, about 3 bedrooms', 'bah_e6_dep'], ['O-3, about 2–3 bedrooms', 'bah_o3_dep']].map(([n, k]) => [n, v[k] ?? cv[k]]).filter(x => x[1] != null);
   if (!g.length) return '';
-  return `<span class="dl-bah"><b>Military renters ${own ? (m.c.zip ? 'in this ZIP' : 'here') : 'in this county'}</b> get ${g.map(([n, r]) => `<em>${k$(r)}</em> (${n})`).join(', ')} a month for rent and utilities (Department of Defense, with family). Near a base, that’s roughly what they’ll pay.</span>`;
+  return `<span class="dl-bah"><b>Military renters ${own ? (m.c.zip ? 'in this ZIP' : 'here') : 'in this county'}</b> get ${g.map(([n, r]) => `<em>${k$(r)}</em> (${n})`).join(', ')} a month for rent and utilities (Department of Defense, with family). Near a base, that’s roughly what they’ll pay${dlBeds === 2 || dlBeds === 3 ? ` (the ${dlBeds === 2 ? 'E-4' : 'E-6'} figure is counted in the likely rent above)` : ''}.</span>`;
 }
 function dlRange(rg, rent, bah) {
   if (rg.mid == null) return bah || '';
@@ -98,7 +106,7 @@ function dlRange(rg, rent, bah) {
     <span class="dl-range-n">Yours ${k$(rent)}: ${pos}.</span>
     <details class="dl-math"><summary>How we got ${k$(mid)}</summary><ol>${math}
       <li class="dl-math-t"><b>Middle</b><span>${rg.avg}</span></li><li class="dl-math-t"><b>Range</b><span>${rg.rng}</span></li></ol>
-      <small>Government data only: HUD and the Census. The +8% and the yearly increase are our estimates.</small></details>${bah || ''}</span>`;
+      <small>Government data only: HUD, the Census and the Department of Defense, all including utilities. The +8% and the yearly increase are our estimates.</small></details>${bah || ''}</span>`;
 }// State real estate transfer tax, % of the price (PropertyShark's state table, December 2025). Two numbers: the
 // rate under $1 million and from $1 million (graduated taxes, approximate). Counties and cities can add their own.
 const DL_XFER = { AL: 0.1, AK: 0, AZ: 0, AR: 0.33, CA: 0.11, CO: 0, CT: 'ct', DE: 2.5, DC: 'dc', FL: 0.7, GA: 0.1, HI: [0.1, 1.25],

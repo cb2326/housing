@@ -1364,16 +1364,30 @@ BAH_GRADES = ["E01", "E02", "E03", "E04", "E05", "E06", "E07", "E08", "E09", "W0
 BAH_KEYS = {"bah_e4_dep": ("E04", True), "bah_e6_dep": ("E06", True), "bah_o3_dep": ("O03", True)}
 
 
+BAH_DIR = os.path.join(HERE, "sources")  # the yearly DoD file, uploaded by hand (see below)
+
+
 def bah_rates():
     """{"year": 2026, "zip": {ZIP: {"bah_e4_dep": 2511, ...}}}: each ZIP's monthly housing allowance (rent and average
-    utilities) from the yearly DoD file. Each year's rates come out in mid-December; kept in data_cache/bah.json."""
+    utilities) from the yearly DoD file. Kept in data_cache/bah.json.
+    The DoD's site refuses automated downloads, so once a year (the rates come out in mid-December) the file is
+    downloaded in a browser from BAH Rate Lookup (ASCII, that year) and uploaded to sources/ as BAH-ASCII-<year>.zip."""
     import zipfile
     cached = load_dcache("bah.json") or {}
-    for y in (THIS_YEAR + 1, THIS_YEAR, THIS_YEAR - 1):
+    files = {}
+    for n in (os.listdir(BAH_DIR) if os.path.isdir(BAH_DIR) else []):
+        mt = re.fullmatch(r"BAH-ASCII-(\d{4})\.zip", n, re.I)
+        if mt:
+            files[int(mt.group(1))] = os.path.join(BAH_DIR, n)
+    if not files and not cached:
+        print(f"  (no BAH file: download BAH-ASCII-<year>.zip from {BAH_URL.split('/Portals')[0]}/Allowances/Basic-Allowance-for-Housing/BAH-Rate-Lookup/ and upload it to sources/)")
+    for y in sorted(files, reverse=True):
         if cached.get("year", 0) >= y:
             return cached
-        data = try_fetch(BAH_URL.format(y=y), f"bah_{y}.zip", PLAIN)
-        if not data or data[:2] != b"PK":
+        with open(files[y], "rb") as f:
+            data = f.read()
+        if data[:2] != b"PK":
+            print(f"  (BAH {y}: {files[y]} is not a zip file)")
             continue
         try:
             z = zipfile.ZipFile(io.BytesIO(data))
