@@ -23,7 +23,7 @@ PRIVATE = os.path.join(HERE, "premium_out")
 MAP = os.path.join(HERE, "site", "us", "index.html")
 
 # Sources that are government only: their data points are Premium.
-PREMIUM_SRC = {"acs", "age", "bea", "bls", "epa", "epa_air", "fema", "fhfa", "hmda", "hud", "income", "ins", "irs", "nfip",
+PREMIUM_SRC = {"acs", "dod", "age", "bea", "bls", "epa", "epa_air", "fema", "fhfa", "hmda", "hud", "income", "ins", "irs", "nfip",
                "nmdb", "mpt", "cpi", "permits", "pop", "rstar", "curve", "fedreal", "schools", "temp", "units", "z1"}
 # Government, but free by the owner's choice (or needed by a free tool).
 FREE_ANYWAY = {"t10", "fed_funds",
@@ -37,7 +37,8 @@ PREMIUM_EXTRA = {"mig_out_income", "flood_zone_pct", "flood_claims_rate", "hurri
                  "apps_yoy", "fmr_yoy",  # (yearly change in HMDA applications and HUD rent: inputs to the outlook scores)
                  "ins_prem", "ins_est", "land_share",  # (Treasury home insurance, FHFA land share: "Buy now or wait a year?")
                  "hpi_fc", "hpi_fc_lo", "hpi_fc_hi",  # (our own price forecast for ZIP codes and counties, FHFA-based)
-                 "rent_idx"}  # (HUD's Fair Market Rent history as a local rent index: "Buy, or rent and invest the difference?")
+                 "rent_idx",
+                 "rent_0br", "rent_1br", "rent_2br", "rent_5br"}  # (Census median rent by bedrooms: the Deal analyzer)  # (HUD's Fair Market Rent history as a local rent index: "Buy, or rent and invest the difference?")
 # Pieces of a place's history bundle that are government-only (besides its yearly "a" figures).
 PREMIUM_HIST_PARTS = {"mig", "sch"}
 # Nationwide Premium series in meta.json.

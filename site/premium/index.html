@@ -519,7 +519,80 @@ if (!/^https?:$/.test(location.protocol)) {
     #tab-buyrent .br-tabs button { padding: 10px 6px; font-size: 13px; border-radius: 14px; }
     #tab-buyrent .br-panel { padding: 16px; }
   }
-</style>
+  /* 🧮 Deal analyzer: navy, ivory and gold */
+  #tab-deal { --dl-navy: #0b1f3a; --dl-gold: #c8a24a; --dl-ivory: #faf8f3; --dl-ink: #14213d; --dl-soft: #6b7280; --dl-hair: #e9e4d8; }
+  .dl-grid { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 22px; align-items: start; }
+  .dl-ins { background: var(--dl-ivory); border: 1px solid var(--dl-hair); border-radius: 18px; padding: 20px 20px 16px; position: sticky; top: 72px; }
+  .dl-sec { font: 600 11px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--dl-gold); margin: 6px 0 12px; display: flex; align-items: center; gap: 10px; }
+  .dl-sec::after { content: ''; flex: 1; height: 1px; background: var(--dl-hair); }
+  .dl-sec:not(:first-child) { margin-top: 20px; }
+  .dl-f { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; align-items: center; margin: 0 0 12px; }
+  .dl-l { font-size: 13.5px; color: var(--dl-ink); font-weight: 500; }
+  .dl-f small { grid-column: 1 / -1; color: var(--dl-soft); font-size: 11.5px; line-height: 1.35; }
+  .dl-own { font-style: normal; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; background: var(--dl-navy); color: #f4e7c3; border-radius: 999px; padding: 2px 7px; margin-left: 6px; vertical-align: 1px; }
+  .dl-in { display: inline-flex; align-items: center; gap: 4px; background: #fff; border: 1px solid var(--dl-hair); border-radius: 10px; padding: 6px 10px; transition: border-color .15s, box-shadow .15s; }
+  .dl-in:focus-within { border-color: var(--dl-gold); box-shadow: 0 0 0 3px rgba(200, 162, 74, .18); }
+  .dl-in i { font-style: normal; color: var(--dl-soft); font-size: 12.5px; }
+  .dl-in input { width: 96px; border: 0; font: 600 15px var(--sans); color: var(--dl-ink); text-align: right; outline: none; background: transparent; font-variant-numeric: tabular-nums; }
+  .dl-beds { display: grid; grid-template-columns: repeat(6, 1fr); background: #fff; border: 1px solid var(--dl-hair); border-radius: 12px; padding: 3px; margin: 0 0 16px; }
+  .dl-beds button { border: 0; background: none; border-radius: 9px; padding: 7px 0; font: 600 12.5px var(--sans); cursor: pointer; color: var(--dl-soft); }
+  .dl-beds button.on { background: var(--dl-navy); color: #fff; }
+  .dl-range { display: block; margin-top: 6px; background: #fff; border: 1px solid var(--dl-hair); border-radius: 10px; padding: 9px 11px; }
+  .dl-range-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; color: var(--dl-ink); }
+  .dl-range-h button { border: 1px solid var(--dl-gold); background: #fffaf0; color: #7a5a12; border-radius: 999px; padding: 3px 10px; font: 600 11.5px var(--sans); cursor: pointer; white-space: nowrap; }
+  .dl-range-bar { display: block; position: relative; height: 6px; border-radius: 999px; margin: 9px 0 7px; background: linear-gradient(90deg, #dfe7f3, #c8a24a); }
+  .dl-range-bar i { position: absolute; top: 50%; width: 13px; height: 13px; border-radius: 50%; background: var(--dl-navy); border: 2px solid #fff; transform: translate(-50%, -50%); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  .dl-range-n { display: block; font-size: 11.5px; color: var(--dl-soft); line-height: 1.4; }
+  .dl-bah { display: block; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--dl-hair); font-size: 11.5px; line-height: 1.45; color: var(--dl-soft); }
+  .dl-bah b { color: var(--dl-ink); font-weight: 600; } .dl-bah em { font-style: normal; font-weight: 700; color: var(--dl-navy); }
+  .dl-math { margin-top: 8px; border-top: 1px dashed var(--dl-hair); padding-top: 8px; }
+  .dl-math summary { cursor: pointer; font: 600 12px var(--sans); color: var(--dl-navy); list-style: none; }
+  .dl-math summary::-webkit-details-marker { display: none; }
+  .dl-math summary::before { content: '▸ '; color: var(--dl-gold); } .dl-math[open] summary::before { content: '▾ '; }
+  .dl-math ol { list-style: none; margin: 8px 0 6px; padding: 0; display: grid; gap: 7px; }
+  .dl-math li { font-size: 11.5px; line-height: 1.4; color: var(--dl-soft); }
+  .dl-math li b { display: block; color: var(--dl-ink); font-weight: 600; }
+  .dl-math li em { font-style: normal; font-weight: 700; color: var(--dl-navy); }
+  .dl-math .dl-math-t { border-top: 1px solid var(--dl-hair); padding-top: 6px; }
+  .dl-math small { display: block; font-size: 10.5px; color: var(--dl-soft); }
+  .dl-warn { color: #b45309; font-weight: 600; } .dl-ok { color: #047857; font-weight: 600; }
+  .dl-reset { margin-top: 4px; border: 0; background: none; color: var(--dl-navy); font: 600 13px var(--sans); cursor: pointer; padding: 6px 0; text-decoration: underline; text-underline-offset: 3px; }
+  .dl-hero { background: var(--dl-navy); color: #e8edf5; border-radius: 20px; padding: 26px 28px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 22px; margin-bottom: 18px; position: relative; overflow: hidden; }
+  .dl-hero::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--dl-gold); }
+  .dl-badge { display: inline-block; font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; }
+  .dl-hero.good .dl-badge { background: rgba(16, 185, 129, .16); color: #6ee7b7; } .dl-hero.meh .dl-badge { background: rgba(245, 158, 11, .16); color: #fcd34d; } .dl-hero.bad .dl-badge { background: rgba(244, 63, 94, .16); color: #fda4af; }
+  .dl-big { display: block; font: 700 46px/1.05 var(--slab); color: #fff; margin: 14px 0 8px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .dl-big small { font: 500 15px var(--sans); color: #9fb0c8; margin-left: 6px; }
+  .dl-hero-main p { margin: 0; font-size: 14px; color: #b9c5d6; line-height: 1.5; }
+  .dl-hero-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: rgba(255,255,255,.08); border-radius: 14px; overflow: hidden; }
+  .dl-hero-kpis div { background: var(--dl-navy); padding: 12px 14px; }
+  .dl-hero-kpis span { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8ea0ba; }
+  .dl-hero-kpis b { display: block; font: 700 22px/1.2 var(--slab); color: #f4e7c3; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+  .dl-hero-kpis small { font-size: 11.5px; color: #8ea0ba; }
+  .dl-card { background: #fff; border: 1px solid var(--dl-hair); border-radius: 18px; padding: 20px 22px; margin-bottom: 16px; }
+  .dl-card h3 { font: 700 18px var(--slab); color: var(--dl-ink); margin: 0 0 12px; }
+  .dl-sub { font-size: 12.5px; color: var(--dl-soft); line-height: 1.5; margin: 0 0 10px; }
+  .dl-bar { position: relative; display: flex; height: 22px; border-radius: 8px; overflow: visible; margin: 26px 0 12px; background: #f3f0e8; }
+  .dl-bar > i:first-child { border-radius: 8px 0 0 8px; } .dl-bar > i:last-of-type { border-radius: 0 8px 8px 0; }
+  .dl-bar i { display: block; height: 100%; }
+  .dl-keep { background: repeating-linear-gradient(45deg, #10b981, #10b981 6px, #34d399 6px, #34d399 12px) !important; }
+  .dl-rentmark { position: absolute; top: -8px; bottom: -8px; width: 2px; background: var(--dl-gold); transform: translateX(-1px); }
+  .dl-rentmark span { position: absolute; bottom: 100%; left: 50%; transform: translate(-50%, -3px); font: 600 11.5px var(--sans); color: #7a5a12; white-space: nowrap; }
+  .dl-leg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--dl-soft); }
+  .dl-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .dl-leg b { color: var(--dl-ink); font-weight: 600; margin-left: 2px; } .dl-leg .dl-short { color: #be123c; } .dl-leg .dl-short b { color: #be123c; }
+  .dl-leg .dl-line { height: 3px; width: 16px; background: var(--dl-gold); border-radius: 2px; vertical-align: 3px; }
+  .dl-tab { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .dl-tab td, .dl-tab th { padding: 9px 0; border-top: 1px solid #f1ede3; color: var(--dl-ink); }
+  .dl-tab td + td, .dl-tab th + th { text-align: right; } .dl-tab small { display: block; font-size: 11.5px; color: var(--dl-soft); }
+  .dl-tab th { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dl-soft); font-weight: 600; }
+  .dl-tot td { font: 700 16px var(--slab); border-top: 2px solid var(--dl-navy); padding-top: 12px; }
+  .dl-chart { width: 100%; height: auto; display: block; margin: 4px 0 8px; }
+  .dl-chart .dl-zero { stroke: #d9d3c4; stroke-width: 1; } .dl-chart .dl-eqbar { fill: var(--dl-navy); opacity: .88; }
+  .dl-chart .dl-sale { fill: none; stroke: var(--dl-gold); stroke-width: 2.5; } .dl-chart .dl-saledot { fill: #fff; stroke: var(--dl-gold); stroke-width: 2; }
+  .dl-chart .dl-ax { font: 11px var(--sans); fill: var(--dl-soft); text-anchor: middle; }
+  .dl-10 { margin-top: 10px; }
+  @media (max-width: 960px) { .dl-grid { grid-template-columns: 1fr; } .dl-ins { position: static; } .dl-hero { grid-template-columns: 1fr; } .dl-big { font-size: 38px; } }</style>
 </head>
 <body>
 <header class="top"><div class="in">
@@ -532,6 +605,7 @@ if (!/^https?:$/.test(location.protocol)) {
   <button type="button" class="on" data-tab="top">🏆 Top markets</button>
   <button type="button" data-tab="score">📈 Outlook scores</button>
   <button type="button" data-tab="buyrent">🏠 Buy or rent</button>
+  <button type="button" data-tab="deal">🧮 Deal analyzer</button>
   <button type="button" data-tab="report">🖨️ Printable report</button>
   <button type="button" data-tab="watch">⭐ Watchlist <span class="wcount" id="wCount"></span></button>
 </nav></header>
@@ -547,6 +621,7 @@ if (!/^https?:$/.test(location.protocol)) {
       <div><b>🏆 Top markets</b>Rank every metro area, county or ZIP code by growth, price or rent outlook, in the whole US or one state. Download the full list.</div>
       <div><b>📈 Outlook scores</b>Three scores from 1 to 10 for any place, with every measure behind them and how reliable each score proved in back-tests.</div>
       <div><b>🏠 Buy or rent</b>For any place: buy now or wait a year, what owning since any year really earned, whether it beat renting, and similar places, all on government data.</div>
+      <div><b>🧮 Deal analyzer</b>Does a rental make money? Monthly cash flow, cap rate, cash-on-cash return, break-even rent and a 10-year view, with local tax, insurance, upkeep, vacancy and HUD rents filled in.</div>
       <div><b>🖨️ Printable reports</b>A clean two-page report for home buyers or investors, with your name on it, ready to print or save as PDF.</div>
       <div><b>⭐ Watchlist</b>Save the places you're watching and see how their scores change after each data update.</div>
     </div>
@@ -587,6 +662,13 @@ if (!/^https?:$/.test(location.protocol)) {
     <p class="lead">For the typical home in any ZIP code, county, metro area, state or the US: is it cheaper to buy now or wait a year, what owning since any year really earned, whether renting and investing the difference would do better, and places like it. Built only from government data: mortgage records (HMDA), FHFA prices, HUD rents, Census, Treasury and the Federal Reserve.</p>
     <div class="pick"><input id="brPick" list="countyList" placeholder="🔍 A ZIP code, county, metro area, state or United States" aria-label="Pick a ZIP code, county, metro area, state or the United States"></div>
     <div id="brOut"><p class="note">Pick a place above.</p></div>
+  </section>
+
+  <section id="tab-deal" hidden>
+    <h1>Deal analyzer</h1>
+    <p class="lead">Does a rental property make money? Pick where it is, enter the price, rent and bedrooms, and see the monthly cash flow, returns and the next 10 years. Local property tax, insurance, upkeep, vacancy and HUD rents are filled in from government data; change any of them.</p>
+    <div class="pick"><input id="dlPick" list="countyList" placeholder="🔍 A ZIP code, county or metro area" aria-label="Pick a ZIP code, county or metro area"></div>
+    <div id="dlOut"><p class="note">Pick a place above.</p></div>
   </section>
 
   <section id="tab-watch" hidden>
@@ -1403,8 +1485,9 @@ document.querySelector('.tabs').addEventListener('click', e => { const b = e.tar
   const travis = C.find(c => c.id === '48453');
   renderScore(travis); renderReport(travis);
   wBadge();
-  showTab(['top', 'score', 'buyrent', 'report', 'watch'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'top');
+  showTab(['top', 'score', 'buyrent', 'deal', 'report', 'watch'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'top');
   if (typeof brStart === 'function') brStart(travis); // 🏠 Buy or rent (buyrent.js): a place from the map's link, else Travis County
+  if (typeof dealStart === 'function') dealStart(travis); // 🧮 Deal analyzer (deal.js)
 })();
 </script>
 
@@ -1424,6 +1507,7 @@ document.querySelector('.tabs').addEventListener('click', e => { const b = e.tar
 </dialog>
 
 <script src="/premium/buyrent.js"></script>
+<script src="/premium/deal.js"></script>
 <script src="/premium/config.js"></script>
 <script type="module">
 // ---------- accounts (Supabase email-link sign-in) ----------

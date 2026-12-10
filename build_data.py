@@ -658,7 +658,9 @@ ACS_VARS = {
     "income": "B19013_001E", "pop": "B01003_001E",
 }
 # Version 2 added these (unemployment, housing-cost burden, second homes, age of homes, commute, rent by bedrooms).
-ACS_V = 2
+# Version 3 added median rent for studios, 1, 2 and 5+ bedrooms (the Deal analyzer's likely rent by bedroom count).
+ACS_V = 3
+ACS_BEDS = {"rent0": "B25031_002E", "rent1": "B25031_003E", "rent2": "B25031_004E", "rent5": "B25031_007E"}
 ACS_MORE = {
     "lf": "B23025_003E", "unemp": "B23025_005E",
     "rb_tot": "B25070_001E", "rb_30": "B25070_007E", "rb_35": "B25070_008E", "rb_40": "B25070_009E", "rb_50": "B25070_010E", "rb_nc": "B25070_011E",
@@ -667,6 +669,7 @@ ACS_MORE = {
     "units2": "B25001_001E", "seasonal": "B25004_006E", "yrbuilt": "B25035_001E",
     "tt_agg": "B08013_001E", "w_tot": "B08301_001E", "w_home": "B08301_021E",
     "rent_med": "B25064_001E", "rent3": "B25031_005E", "rent4": "B25031_006E",
+    **ACS_BEDS,
 }
 
 
@@ -684,6 +687,7 @@ def acs_derive_more(v):
         "year_built": g("yrbuilt") if g("yrbuilt") and 1900 < g("yrbuilt") < 2100 else None,
         "commute": g("tt_agg") / (g("w_tot") - (g("w_home") or 0)) if g("tt_agg") and g("w_tot") and g("w_tot") > (g("w_home") or 0) else None,
         "rent_census": g("rent_med"), "rent_3br": g("rent3"), "rent_4br": g("rent4"),
+        "rent_0br": g("rent0"), "rent_1br": g("rent1"), "rent_2br": g("rent2"), "rent_5br": g("rent5"),
     }
     return {k: round(x, 2) for k, x in m.items() if x is not None and math.isfinite(x)}
 
@@ -812,12 +816,14 @@ def acs_years():
     for y in range(2010, THIS_YEAR):
         cached = load_dcache(f"acs/{y}.json")
         if cached is not None and cached.get("v", 1) < ACS_V and CENSUS_KEY:
-            # saved before version 2: fetch only the newer questions and add them
+            # saved by an older version: fetch only the newer questions and add them
+            # (version 2 had everything but the rent for studios, 1, 2 and 5+ bedrooms)
+            newer = ACS_BEDS if cached.get("v", 1) == 2 else ACS_MORE
             for geo, recs in cached.items():
                 if geo == "v":
                     continue
                 try:
-                    more = acs_call(y, geo, ACS_MORE)
+                    more = acs_call(y, geo, newer)
                 except Exception as e:
                     print(f"  (ACS {y} {geo} extra questions not available: {e})")
                     continue
@@ -876,7 +882,7 @@ def median_of(counter):
 
 
 class Loans:
-    __slots__ = ("act", "lt", "occ", "rate", "rate_n", "dti43", "dti_n", "ltv", "dti", "inc", "amt", "val")
+    __slots__ = ("act", "lt", "occ", "rate", "rate_n", "dti43", "dti_n", "ltv", "dti", "inc", "amt", "val", "cc", "cc_inv")
 
     def __init__(self):
         self.act = [0] * 6
@@ -884,6 +890,7 @@ class Loans:
         self.occ = [0] * 4
         self.rate = self.rate_n = self.dti43 = self.dti_n = 0
         self.ltv, self.dti, self.inc, self.amt, self.val = Counter(), Counter(), Counter(), Counter(), Counter()
+        self.cc, self.cc_inv = Counter(), Counter()  # closing costs as % of the loan (all loans; investors only)
 
     def result(self):
         a = self.act
@@ -904,6 +911,10 @@ class Loans:
                 med = median_of(c)
                 if med is not None:
                     m[k] = med * mult
+        # the lender's closing costs (Closing Disclosure "total loan costs", less lender credits), as % of the loan
+        for k, c in (("close_loan_pct", self.cc), ("close_loan_pct_inv", self.cc_inv)):
+            if sum(c.values()) >= 10:
+                m[k] = median_of(c) / 100
         return {k: round(v, 3) for k, v in m.items()}
 
 
@@ -944,6 +955,7 @@ def hmda_year(y, county_to_cbsa, t2z=None):
     vi = c["combined_loan_to_value_ratio"] if "combined_loan_to_value_ratio" in c else c["loan_to_value_ratio"]
     ri, di, ii, mi_, pi = c["interest_rate"], c["debt_to_income_ratio"], c["income"], c["loan_amount"], c["property_value"]
     ti = c.get("census_tract")
+    tci, lci = c.get("total_loan_costs"), c.get("lender_credits")  # (closing costs: loans under the 2018 rules)
     t2z = t2z if ti is not None else None
     buckets = {"county": {}, "metro": {}, "state": {}, "zip": {}}
     n = 0
@@ -975,6 +987,14 @@ def hmda_year(y, county_to_cbsa, t2z=None):
             continue
         lt, occ = row[li], row[oi]
         rate, ltv, dti, inc, amt, val = num(row[ri]), num(row[vi]), dti_number(row[di]), num(row[ii]), num(row[mi_]), num(row[pi])
+        cc = None
+        if tci is not None and amt and amt >= 20000:
+            tc = num(row[tci])
+            if tc is not None and tc >= 0:
+                cr = (num(row[lci]) or 0) if lci is not None else 0
+                p = (tc - max(0, cr)) / amt * 100
+                if -2 <= p <= 15:
+                    cc = round(p * 20) * 5  # (hundredths of a percent, in steps of 0.05%)
         for b in targets:
             if lt in ("1", "2", "3", "4"):
                 b.lt[int(lt)] += 1
@@ -996,6 +1016,10 @@ def hmda_year(y, county_to_cbsa, t2z=None):
                 b.amt[round(amt / 5000) * 5000] += 1
             if val:
                 b.val[round(val / 5000) * 5000] += 1
+            if cc is not None:
+                b.cc[cc] += 1
+                if occ == "3":
+                    b.cc_inv[cc] += 1
     print(f"  HMDA {y}: {n:,} first-lien purchase applications", flush=True)
     return {lvl: {pid: b.result() for pid, b in bs.items() if lvl != "zip" or b.act[1] >= HMDA_ZIP_MIN} for lvl, bs in buckets.items()}
 
@@ -1015,18 +1039,21 @@ def hmda_available(y):
 def hmda_years(county_to_cbsa):
     """Every year of mortgage data since 2018 (when the current format began). New years are worked out at most
     HMDA_YEARS_PER_RUN at a time (newest first) and saved in data_cache/hmda/."""
-    out, todo, no_zip = {}, [], []
+    out, todo, no_zip, no_cc, out_cc = {}, [], [], [], False
     for y in range(THIS_YEAR, 2017, -1):
         cached = load_dcache(f"hmda/{y}.json")
         if cached:
             out[y] = cached
             if "zip" not in cached:
                 no_zip.append(y)  # saved before ZIP codes were added: redone one year a run, newest first
+            elif not out_cc and not any("close_loan_pct" in v for v in (cached.get("county") or {}).values()):
+                no_cc.append(y)  # the newest year saved before closing costs were added: redone once
+            out_cc = True
         elif y >= THIS_YEAR - 2 and not hmda_available(y):
             continue
         else:
             todo.append(y)
-    todo = todo[:HMDA_YEARS_PER_RUN] or no_zip[:1]
+    todo = todo[:HMDA_YEARS_PER_RUN] or no_zip[:1] or no_cc[:1]
     t2z = None
     if todo:
         try:
@@ -1326,6 +1353,68 @@ def walkability():
     save_dcache("walk.json", res)
     print(f"  walkability: {len(county):,} counties, {len(res['zip']):,} ZIPs")
     return res
+
+
+# ---------- military housing allowance (Department of Defense, Basic Allowance for Housing, yearly) ----------
+BAH_URL = "https://www.travel.dod.mil/Portals/119/Documents/BAH/BAH_Rates_All_Locations_All_Pay_Grades/ASCII/BAH-ASCII-{y}.zip"
+# Rate files list a military housing area (MHA) and then one monthly rate per pay grade, in this order:
+BAH_GRADES = ["E01", "E02", "E03", "E04", "E05", "E06", "E07", "E08", "E09", "W01", "W02", "W03", "W04", "W05",
+              "O01E", "O02E", "O03E", "O01", "O02", "O03", "O04", "O05", "O06", "O07"]
+# What the map shows: a junior enlisted family, a mid-career enlisted family and a junior officer family.
+BAH_KEYS = {"bah_e4_dep": ("E04", True), "bah_e6_dep": ("E06", True), "bah_o3_dep": ("O03", True)}
+
+
+def bah_rates():
+    """{"year": 2026, "zip": {ZIP: {"bah_e4_dep": 2511, ...}}}: each ZIP's monthly housing allowance (rent and average
+    utilities) from the yearly DoD file. Each year's rates come out in mid-December; kept in data_cache/bah.json."""
+    import zipfile
+    cached = load_dcache("bah.json") or {}
+    for y in (THIS_YEAR + 1, THIS_YEAR, THIS_YEAR - 1):
+        if cached.get("year", 0) >= y:
+            return cached
+        data = try_fetch(BAH_URL.format(y=y), f"bah_{y}.zip", PLAIN)
+        if not data or data[:2] != b"PK":
+            continue
+        try:
+            z = zipfile.ZipFile(io.BytesIO(data))
+            names = z.namelist()
+            def read(pat):
+                n = next((n for n in names if re.search(pat, n.rsplit("/", 1)[-1], re.I)), None)
+                return z.read(n).decode("latin-1").splitlines() if n else None
+            zm, wd = read(r"zipmha.*\.txt$"), read(r"^bahw\d*\.txt$")
+            if not zm or not wd:
+                print(f"  (BAH {y}: files not recognised: {names})")
+                continue
+            zip_mha = {}
+            for line in zm:
+                t = re.split(r"[\s,]+", line.strip())
+                if len(t) >= 2 and re.fullmatch(r"\d{5}", t[0]):
+                    zip_mha[t[0]] = t[1].upper()
+            rates = {}
+            for line in wd:
+                t = [s for s in re.split(r"[\s,]+", line.strip()) if s]
+                if len(t) < len(BAH_GRADES) + 1 or not re.fullmatch(r"[A-Z]{2}\d{3}", t[0].upper()):
+                    continue
+                vals = [num(s) for s in t[1:len(BAH_GRADES) + 1]]
+                if all(v is not None for v in vals):
+                    rates[t[0].upper()] = dict(zip(BAH_GRADES, vals))
+            # sanity check before trusting the column order: rates rise with rank almost everywhere
+            ok = [r for r in rates.values() if 300 <= r["E04"] <= r["E06"] <= r["O03"] <= 20000]
+            if len(rates) < 200 or len(ok) < len(rates) * 0.9 or len(zip_mha) < 20000:
+                print(f"  (BAH {y}: unexpected layout: {len(rates)} areas, {len(ok)} in rank order, {len(zip_mha)} ZIPs)")
+                continue
+            out = {}
+            for zc, mha in zip_mha.items():
+                r = rates.get(mha)
+                if r:
+                    out[zc] = {k: round(r[g]) for k, (g, _) in BAH_KEYS.items()}
+            cached = {"year": y, "zip": out}
+            save_dcache("bah.json", cached)
+            print(f"  BAH {y}: {len(rates)} housing areas, {len(out):,} ZIP codes")
+            return cached
+        except Exception as e:
+            print(f"  (BAH {y} not read: {e})")
+    return cached
 
 
 # ---------- jobs and pay (BLS Quarterly Census of Employment and Wages, yearly averages) ----------
@@ -2996,7 +3085,7 @@ def house_rent(rent, ratio):
 US_SUM = {"pop", "births", "deaths", "natural", "intl_mig", "permits", "units", "jobs", "flood_claims", "flood_paid", "apps", "origs"}
 # Mortgage-lending rates and medians: combined weighted by each state's loans (not its population).
 US_BY_LOANS = {"avg_rate", "conv_pct", "govt_pct", "fha_pct", "va_pct", "usda_pct", "ltv", "dti", "dti43", "buyer_income", "loan_amt",
-               "price_med", "second_pct", "investor_pct", "si_pct"}
+               "price_med", "second_pct", "investor_pct", "si_pct", "close_loan_pct", "close_loan_pct_inv"}
 # ...except medians, which come from the counties (see us_yearly).
 US_MEDIANS = {"price_med", "loan_amt", "buyer_income", "ltv", "dti"}
 US_SKIP = {"dom_mig", "dom_mig_pct", "growth_score", "density", "income", "poverty", "income_growth", "income_real", "pop_growth",
@@ -3761,6 +3850,34 @@ def main():
                 if acc:
                     yr = next(iter(A["county"][[c for c in members if c in A["county"] and A["county"][c].get(k)][0]][k]))
                     A[lvl].setdefault(pid, {})[k] = {yr: round(sum(v * w for v, w in acc) / sum(w for _, w in acc), 1)}
+    print("Military housing allowance (DoD)")
+    bah = {}
+    try:
+        bah = bah_rates()
+        if bah.get("zip"):
+            # counties: their ZIP codes' rates weighted by population; metros and states: their counties' the same way
+            by = str(bah["year"])
+            zpop = ((acs.get(acs_year) or {}).get("zip") or {}) if acs_year else {}
+            acc = {}
+            for zc, c in zcta_counties().items():
+                r = bah["zip"].get(zc)
+                if r:
+                    w = (zpop.get(zc) or {}).get("pop") or 1
+                    for k, v in r.items():
+                        s = acc.setdefault(c, {}).setdefault(k, [0.0, 0.0])
+                        s[0] += v * w
+                        s[1] += w
+            for c, ks in acc.items():
+                for k, (s, w) in ks.items():
+                    A["county"].setdefault(c, {})[k] = {by: round(s / w)}
+            for lvl, groups in (("metro", metro_counties), ("state", by_state)):
+                for pid, members in groups.items():
+                    for k in BAH_KEYS:
+                        vals = [(A["county"][c][k][by], county_pop.get(c) or 1) for c in members if c in A["county"] and A["county"][c].get(k)]
+                        if vals:
+                            A[lvl].setdefault(pid, {})[k] = {by: round(sum(v * w for v, w in vals) / sum(w for _, w in vals))}
+    except Exception as e:
+        print(f"  (military housing allowance skipped: {e})")
     for lvl in A:
         growth_scores(A[lvl])
     A["us"] = {"US": us_yearly(A, R, hpi)}
@@ -3940,7 +4057,7 @@ def main():
                   "votes": vote_year, "acs": acs_year, "hmda": hmda_year_, "schools": max(sscores) if sscores else None,
                   "school_list": sdir_year, "hazards": haz.get("ver"), "walk": 2021, "jobs": max(qcew) if qcew else None,
                   "migration": max(mig_years) if mig_years else None, "air": max(aqi) if aqi else None,
-                  "hud": max(hud.get("years") or {"": 0}) or None, "mpt": mpt_month},
+                  "hud": max(hud.get("years") or {"": 0}) or None, "mpt": mpt_month, "bah": bah.get("year")},
         "mortgage": {"rate": rate, "date": rate_day, "history": trim_series(rate_hist, "2000-01")},
         "cpi": cpi,  # (monthly since 1914: the Inflation chart; also the real mortgage rate and real Fed funds charts)
         "long": {k: x for k, x in LONG.items() if not k.startswith(ASSET_KEYS)},
@@ -4004,6 +4121,9 @@ def main():
             rec = zip_hmda.setdefault(z, {})
             for k, v in d.items():
                 rec.setdefault(k, {})[str(y)] = tidy(v)
+    for z, r in (bah.get("zip") or {}).items():  # (the ZIP's own military housing allowance)
+        for k, v in r.items():
+            zip_hmda.setdefault(z, {})[k] = {str(bah["year"]): v}
     for rec in zip_hmda.values():
         ch = yoy_series(rec.get("apps"))
         if ch:

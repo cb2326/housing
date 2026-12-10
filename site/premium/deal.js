@@ -1,0 +1,298 @@
+// Open Housing Atlas Premium: the "🧮 Deal analyzer" tab. Does a rental property make money?
+// The visitor types the price, down payment, rent and bedrooms; the rest is filled in from the place's own government
+// numbers (and every figure can be changed):
+//  - mortgage rate: today's 10-year Treasury (Federal Reserve) + this place's usual spread on home-purchase mortgages
+//    (CFPB HMDA), the same rate as Buy or rent;
+//  - property tax: Census average for owners here (California: the new-buyer rate, Prop 13);
+//  - home insurance: the average policy here (U.S. Treasury, 2022) brought up to today with the BLS insurance index;
+//  - repairs: NAHB/American Housing Survey upkeep by the age of homes here (same rule as Buy or rent);
+//  - vacancy: the Census share of homes for rent standing empty here (at least 4%);
+//  - rent check: HUD's Fair Market Rent for that bedroom count (5+ bedrooms: HUD's rule, +15% a bedroom over 4).
+// Uses the page's helpers: brHist, brMeta, brModel, brFind, upkeepFor, loadHist, attachSuggest, esc, k$.
+
+let dlPlace = null, dlModel = null, dlOwn = {}, dlBeds = 3;
+const DL_IN = [ // [key, label, unit, step]
+  ['price', 'Purchase price', '$', 5000], ['down', 'Down payment', '%', 1], ['rate', 'Mortgage rate', '%', 0.125],
+  ['rent', 'Rent you expect', '$/mo', 25], ['close', 'Closing costs', '$', 500], ['fix', 'Repairs before renting', '$', 500],
+];
+const DL_COST = [
+  ['tax', 'Property tax', '%/yr', 0.05], ['ins', 'Home insurance', '$/yr', 50], ['upk', 'Repairs and upkeep', '$/yr', 100],
+  ['vac', 'Vacancy', '%', 1], ['mgt', 'Property management', '% of rent', 1], ['hoa', 'HOA fee', '$/mo', 10],
+];
+const pct = (x, d = 1) => (x == null || !isFinite(x) ? '—' : x.toFixed(d) + '%');
+const sm$ = x => (x < 0 ? '−' : '') + k$(x);
+// HUD's Fair Market Rent for a bedroom count (5+: the 4-bedroom rent + 15% for each bedroom over 4, HUD's own rule)
+function dlHud(v, cv, b) {
+  const g = n => v['fmr_' + n + 'br'] ?? (cv || {})['fmr_' + n + 'br'] ?? null;
+  if (b <= 4) return { r: g(b), from: v['fmr_' + b + 'br'] != null ? 'here' : 'county' };
+  const r4 = g(4); return { r: r4 == null ? null : r4 * (1 + 0.15 * (b - 4)), r4, from: v.fmr_4br != null ? 'here' : 'county', rule: true };
+}
+// A likely rent range for this bedroom count: the average of every government rent for that size,
+// this ZIP code's own figures first and the county's where the ZIP has none:
+//  - HUD Fair Market Rent: what 4 in 10 recent movers pay or less for a standard home this size, so the typical
+//    rent is about 8% higher (5+ bedrooms: the 4-bedroom rent +15% a bedroom, HUD's rule);
+//  - Census median rent for this many bedrooms (American Community Survey, 5 years), brought up to today with
+//    HUD's yearly rent change here (or 3% a year);
+//  - if neither exists: the Census median rent for all sizes, scaled by HUD's usual bedroom ratios;
+//  - if there is no rent data at all: a rough rule of 0.6% to 0.8% of the price a month.
+const DL_BEDX = [0.8, 0.87, 1, 1.3, 1.5, 1.7]; // rent by bedrooms vs a 2-bedroom (HUD's national ratios, rounded)
+function dlRent(m, hud, price) {
+  const v = m.c.v, cv = m.c.zip && m.c.county ? m.c.county.v : {}, b = dlBeds, isZip = !!m.c.zip;
+  const pick = k => v[k] != null ? [v[k], isZip ? 'this ZIP' : 'here'] : cv[k] != null ? [cv[k], 'the county'] : [null];
+  const size = b === 0 ? 'studios' : b >= 5 ? '5+ bedrooms' : b + ' bedroom' + (b === 1 ? '' : 's');
+  const acsEnd = +((typeof META !== 'undefined' && META.acs) || 0), yrs = acsEnd ? Math.max(0, new Date().getFullYear() - (acsEnd - 2)) : 3;
+  const grow = Math.min(0.08, Math.max(0, (v.fmr_yoy ?? cv.fmr_yoy ?? 3) / 100));
+  const src = [], hudY = (typeof META !== 'undefined' && META.hud) || '', gTxt = (v.fmr_yoy ?? cv.fmr_yoy) != null ? 'HUD’s yearly rent change here' : 'about 3% a year';
+  const gMath = n => `× ${(1 + grow).toFixed(3).replace(/0+$/, '')} for each of ${yrs} year${yrs === 1 ? '' : 's'} (${gTxt})`;
+  if (hud.r != null) src.push({ r: hud.r * 1.08, t: `HUD Fair Market Rent for ${size}, ${hud.from === 'here' ? (isZip ? 'this ZIP' : 'here') : 'the county'} (${k$(hud.r)}, +8% for the typical rent)`,
+    l: `HUD Fair Market Rent, ${size}, ${hud.from === 'here' ? (isZip ? 'this ZIP' : 'here') : 'the county'}${hudY ? ` (${hudY})` : ''}`,
+    m: `${hud.rule ? `${k$(hud.r4)} for 4 bedrooms × ${(1 + 0.15 * (b - 4)).toFixed(2)} (HUD’s rule) = ${k$(hud.r)}; ` : ''}${k$(hud.r)} × 1.08 (4 in 10 movers pay this or less, so the typical renter pays about 8% more)` });
+  const [cr, cw] = pick('rent_' + b + 'br');
+  // a bigger home renting for less than the next smaller size in the same place means the Census surveyed too few
+  // of them there (in one ZIP the 5+ bedroom figure can be ± $2,000): skip it rather than drag the average down
+  const prev = b > 0 ? (cw === 'the county' ? cv : v)['rent_' + (b - 1) + 'br'] : null, thin = cr != null && prev != null && cr < prev;
+  if (thin) src.skip = { t: `the Census figure for ${size} here (${k$(cr)}) is left out: it is below the next smaller size’s, a sign too few homes were surveyed`,
+    l: `Census median rent, ${size}, ${cw}: ${k$(cr)}`, m: `left out: lower than the ${b - 1 === 0 ? 'studio' : b - 1 + '-bedroom'} figure (${k$(prev)}), a sign too few homes were surveyed` };
+  if (cr != null && !thin) src.push({ r: cr * Math.pow(1 + grow, yrs), t: `Census median rent for ${size}, ${cw} (${k$(cr)}, brought up to today)`,
+    l: `Census median rent, ${size}, ${cw}${acsEnd ? ` (${acsEnd - 4}–${acsEnd})` : ''}`, m: `${k$(cr)} ${gMath()}` });
+  if (!src.length) {
+    const [all, aw] = pick('rent_census');
+    if (all != null) src.push({ r: all * Math.pow(1 + grow, yrs) * DL_BEDX[b] / 1.05, t: `Census median rent for all sizes, ${aw} (${k$(all)}), scaled for ${size}`,
+      l: `Census median rent, all sizes, ${aw}`, m: `${k$(all)} ${gMath()}, × ${(DL_BEDX[b] / 1.05).toFixed(2)} for ${size} (HUD’s usual size ratios)` });
+  }
+  if (src.length) {
+    const rs = src.map(s => s.r), mid = rs.reduce((s, x) => s + x, 0) / rs.length;
+    const lo = Math.min(mid * 0.88, ...rs.map(x => x * 0.95)), hi = Math.max(mid * 1.15, ...rs.map(x => x * 1.05));
+    const r25 = x => k$(Math.round(x / 25) * 25);
+    const steps = src.map(s => ({ l: s.l, m: s.m, r: s.r }));
+    if (src.skip) steps.push({ l: src.skip.l, m: src.skip.m, r: null });
+    const avg = src.length > 1 ? `(${rs.map(k$).join(' + ')}) ÷ ${rs.length} = ${k$(mid)}, rounded to ${r25(mid)}` : `${k$(mid)}, rounded to ${r25(mid)}`;
+    const rng = `low end: the lower of ${src.length > 1 ? 'the smallest figure − 5%' : 'the figure − 5%'} and the middle − 12% = ${r25(lo)}; high end: the higher of ${src.length > 1 ? 'the largest figure + 5%' : 'the figure + 5%'} and the middle + 15% = ${r25(hi)}`;
+    return { lo, mid, hi, kind: 'gov', steps, avg, rng,
+      basis: (src.length > 1 ? `the average of ${src.map(s => s.t).join(' and ')}` : src[0].t) + (src.skip ? `; ${src.skip.t}` : '') };
+  }
+  if (price) { // (a typical home is about 3 bedrooms: smaller or bigger ones by HUD's usual bedroom ratios)
+    const f = DL_BEDX[b] / DL_BEDX[3];
+    return { lo: price * 0.006 * f, mid: price * 0.007 * f, hi: price * 0.008 * f, kind: 'rule',
+      steps: [{ l: 'No rent data here: a rough rule', m: `${k$(price)} × 0.6%, 0.7% and 0.8% a month${b === 3 ? '' : ` × ${f.toFixed(2)} for ${size} (HUD’s usual size ratios)`}`, r: price * 0.007 * f }],
+      avg: `${k$(price * 0.007 * f)}`, rng: `0.6% to 0.8% of the price${b === 3 ? '' : ', adjusted the same way'}`,
+      basis: `a rough rule, since there’s no rent data here: 0.6% to 0.8% of the price a month for a 3-bedroom${b === 3 ? '' : ', adjusted for ' + size + ' by HUD’s usual size ratios'}` };
+  }
+  return { lo: null, mid: null, hi: null };
+}
+// The military's housing allowance here (rent plus average utilities, with family): a check on the rent, not part
+// of the average (it's set by pay grade, not by bedrooms). Near a base, service members are a big, steady group of renters.
+function dlBah(m) {
+  const v = m.c.v, cv = m.c.zip && m.c.county ? m.c.county.v : {}, own = v.bah_e6_dep != null;
+  const g = [['E-4', 'bah_e4_dep'], ['E-6', 'bah_e6_dep'], ['O-3', 'bah_o3_dep']].map(([n, k]) => [n, v[k] ?? cv[k]]).filter(x => x[1] != null);
+  if (!g.length) return '';
+  return `<span class="dl-bah"><b>Military renters ${own ? (m.c.zip ? 'in this ZIP' : 'here') : 'in this county'}</b> get ${g.map(([n, r]) => `<em>${k$(r)}</em> (${n})`).join(', ')} a month for rent and utilities (Department of Defense, with family). Near a base, that’s roughly what they’ll pay.</span>`;
+}
+function dlRange(rg, rent, bah) {
+  if (rg.mid == null) return bah || '';
+  const r25 = x => k$(Math.round(x / 25) * 25), mid = Math.round(rg.mid / 25) * 25;
+  const pos = rent < rg.lo ? '<span class="dl-ok">below the range: a cautious guess</span>' : rent > rg.hi ? '<span class="dl-warn">above the range: check local listings first</span>' : '<span class="dl-ok">inside the range</span>';
+  const math = (rg.steps || []).map((s, i) => `<li><b>${i + 1}. ${s.l}</b><span>${s.m}${s.r != null ? ` = <em>${k$(s.r)}</em>` : ''}</span></li>`).join('');
+  return `<span class="dl-range"><span class="dl-range-h">Likely rent: <b>${r25(rg.lo)} – ${r25(rg.hi)}</b>${rent !== mid ? ` <button type="button" data-dlrent="${mid}">Use ${k$(mid)}</button>` : ''}</span>
+    <span class="dl-range-bar"><i style="left:${Math.max(0, Math.min(100, (rent - rg.lo) / (rg.hi - rg.lo) * 100))}%"></i></span>
+    <span class="dl-range-n">Yours ${k$(rent)}: ${pos}.</span>
+    <details class="dl-math"><summary>How we got ${k$(mid)}</summary><ol>${math}
+      <li class="dl-math-t"><b>Middle</b><span>${rg.avg}</span></li><li class="dl-math-t"><b>Range</b><span>${rg.rng}</span></li></ol>
+      <small>Government data only: HUD and the Census. The +8% and the yearly increase are our estimates.</small></details>${bah || ''}</span>`;
+}// State real estate transfer tax, % of the price (PropertyShark's state table, December 2025). Two numbers: the
+// rate under $1 million and from $1 million (graduated taxes, approximate). Counties and cities can add their own.
+const DL_XFER = { AL: 0.1, AK: 0, AZ: 0, AR: 0.33, CA: 0.11, CO: 0, CT: 'ct', DE: 2.5, DC: 'dc', FL: 0.7, GA: 0.1, HI: [0.1, 1.25],
+  ID: 0, IL: 0.1, IN: 0, IA: 0.16, KS: 0, KY: 0.1, LA: 0, ME: [0.44, 0.76], MD: 0.5, MA: 0.456, MI: 0.75, MN: 0.33, MS: 0, MO: 0,
+  MT: 0, NE: 0.232, NV: 0.39, NH: 1.5, NJ: [0.4, 1.21], NM: 0, NY: [0.4, 0.65], NC: 0.2, ND: 0, OH: 0.1, OK: 0.15, OR: 0, PA: 1,
+  RI: 0.75, SC: 0.37, SD: 0.1, TN: 0.37, TX: 0, UT: 0, VT: [1.45, 1.75], VA: 0.25, WA: 'wa', WV: 0.22, WI: 0.3, WY: 0 };
+// Who usually pays it (custom, and always negotiable): the buyer's usual share. Unlisted: the seller.
+const DL_XFER_BUYER = { DE: 0.5, PA: 0.5, NH: 0.5, ME: 0.5, MD: 0.5, DC: 0.5, VT: 1 };
+const dlMarginal = (p, br) => { let t = 0, lo = 0; for (const [hi, r] of br) { if (p > lo) t += (Math.min(p, hi) - lo) * r / 100; lo = hi; } return t; };
+function dlXfer(st, p) {
+  const r = DL_XFER[st];
+  if (r == null) return null;
+  if (r === 'wa') return { tax: dlMarginal(p, [[525000, 1.1], [1525000, 1.28], [3025000, 2.75], [Infinity, 3]]), how: 'graduated: 1.1% up to $525,000, then 1.28%, 2.75% and 3%' };
+  if (r === 'ct') return { tax: dlMarginal(p, [[800000, 0.75], [2500000, 1.25], [Infinity, 2.25]]), how: 'graduated: 0.75% up to $800,000, then 1.25% and 2.25%' };
+  if (r === 'dc') { const q = p < 400000 ? 1.1 : 1.45; return { tax: p * q / 100, how: `${q}% (1.1% under $400,000, 1.45% from $400,000)` }; }
+  if (Array.isArray(r)) { const q = p < 1e6 ? r[0] : r[1]; return { tax: p * q / 100, how: `about ${q}% (graduated from ${r[0]}% to ${r[1]}%)` }; }
+  return { tax: p * r / 100, how: r ? `${r}% of the price` : 'no state transfer tax' };
+}
+// Closing costs, the buyer's side: the lender's costs (CFPB mortgage records, this ZIP or county), the buyer's usual
+// share of the state transfer tax, New York's "mansion tax", and recording plus an owner's title policy (rough rule).
+function dlClose(m, x) {
+  const c = m.c, v = c.v, cv = c.zip && c.county ? c.county.v : {}, isZip = !!c.zip;
+  const st = c.s || (c.county || {}).s || '', loan = x.price * (1 - x.down / 100), steps = [];
+  let total = 0;
+  if (loan > 0) {
+    const pi = v.close_loan_pct_inv ?? cv.close_loan_pct_inv, pa = v.close_loan_pct ?? cv.close_loan_pct;
+    const where = (v.close_loan_pct_inv ?? v.close_loan_pct) != null ? (isZip ? 'this ZIP' : 'here') : 'the county';
+    const [pct, l] = pi != null ? [pi, `Loan costs, investor mortgages, ${where} (CFPB mortgage records)`] : pa != null ? [pa, `Loan costs, all purchase mortgages, ${where} (CFPB mortgage records)`] : [2, 'Loan costs: rough rule (no local figure)'];
+    const a = loan * pct / 100; total += a;
+    steps.push({ l, m: `${k$(loan)} loan × ${pct}% (lender fees, points, appraisal, lender’s title, less lender credits)`, r: a });
+  } else steps.push({ l: 'Loan costs', m: 'none: you’re paying cash', r: 0 });
+  const xf = dlXfer(st, x.price);
+  if (xf) {
+    const share = DL_XFER_BUYER[st] || 0, a = xf.tax * share; total += a;
+    steps.push({ l: `${st} transfer tax`, m: `${k$(x.price)} × ${xf.how} = ${k$(xf.tax)}; ${share === 1 ? 'the buyer usually pays it here' : share ? 'buyer and seller usually split it here: your half' : xf.tax ? 'the seller usually pays it here, so $0 for you (it’s negotiable)' : 'nothing to pay'}`, r: a });
+  }
+  if (st === 'NY' && x.price >= 1e6) { const a = x.price * 0.01; total += a; steps.push({ l: 'New York “mansion tax” (buyer pays)', m: `1% of a price of $1 million or more (more in New York City above $2 million)`, r: a }); }
+  const rec = 300 + x.price * 0.003; total += rec;
+  steps.push({ l: 'Recording and owner’s title policy: rough rule', m: `$300 recording + 0.3% of the price for the owner’s title policy (the seller pays it in some areas)`, r: rec });
+  return { total, steps, note: 'Counties and cities can add their own transfer tax (the City of Los Angeles adds 0.45%, more above $5.3 million): add it if this property is inside one. Prepaid insurance, taxes and escrow deposits aren’t closing costs here.' };
+}
+function dlCloseBox(cl, close) {
+  const mid = Math.round(cl.total / 100) * 100;
+  return `<span class="dl-range"><span class="dl-range-h">Estimate here: <b>${k$(mid)}</b>${close !== mid ? ` <button type="button" data-dlclose="${mid}">Use ${k$(mid)}</button>` : ''}</span>
+    <details class="dl-math"><summary>How we got ${k$(mid)}</summary><ol>${cl.steps.map((s, i) => `<li><b>${i + 1}. ${s.l}</b><span>${s.m} = <em>${k$(s.r)}</em></span></li>`).join('')}
+      <li class="dl-math-t"><b>Total</b><span>${cl.steps.map(s => k$(s.r)).join(' + ')} = ${k$(cl.total)}, rounded to ${k$(mid)}</span></li></ol>
+      <small>${cl.note}</small></details></span>`;
+}
+function dlBasic(c) {
+  const v = c.v, cv = c.zip && c.county ? c.county.v : {}, M = MF || {}, t10 = (M.rates || {}).t10_now;
+  return { c, v, vv: Object.assign({}, v, { year_built: v.year_built ?? cv.year_built, land_share: v.land_share ?? cv.land_share }),
+    worth: null, price0: null, rateNow: t10 != null ? t10 + 1.8 : 7, avgTax: v.prop_tax_rate ?? cv.prop_tax_rate ?? null,
+    caBuy: v.tax_buy || cv.tax_buy || null, insHere: v.ins_est ?? cv.ins_est ?? null, IXo: M.ins_index || {}, hk: [], H: {}, fk: [], FM: {}, basic: true };
+}
+function dlDefaults(m) {
+  const c = m.c, v = c.v, cv = c.zip && c.county ? c.county.v : {}, IX = m.IXo || {};
+  const price = Math.round((m.worth || m.price0 || 300000) / 1000) * 1000;
+  const hud = dlHud(v, cv, dlBeds);
+  const taxAuto = Math.max(m.avgTax || 0, m.caBuy || 0) || 1.1;
+  const ins22 = m.insHere, insNow = ins22 != null && IX.now && (IX.years || {})[2022] ? ins22 * IX.now / IX.years[2022] : ins22;
+  const vac = Math.max(4, Math.round(v.vacancy ?? cv.vacancy ?? 6));
+  return {
+    price, down: 25, rate: +(m.rateNow || 7).toFixed(2), rent: hud.r != null ? Math.round(hud.r / 25) * 25 : Math.round(price * 0.007 / 25) * 25,
+    close: Math.round(price * 0.03 / 500) * 500, fix: 0, tax: +taxAuto.toFixed(2), ins: Math.round(insNow ?? price * 0.005), upk: Math.round(upkeepFor(m.vv, price).upk),
+    vac, mgt: 8, hoa: 0, hud, vacFrom: v.vacancy != null ? 'here' : cv.vacancy != null ? 'county' : null, insFrom: ins22 != null,
+  };
+}
+// growth for the 10-year view: home prices at this place's 10-year FHFA average (at most 6% a year), rents at HUD's
+// average change, costs at 3% a year
+function dlGrowth(m) {
+  const yrs = m.hk.slice(-10), hp = yrs.length ? Math.pow(yrs.reduce((p, y) => p * (1 + m.H[y] / 100), 1), 1 / yrs.length) - 1 : 0.03;
+  const fk = m.fk, rg = fk.length > 3 ? Math.pow(m.FM[fk[fk.length - 1]] / m.FM[fk[Math.max(0, fk.length - 11)]], 1 / (Math.min(10, fk.length - 1))) - 1 : 0.03;
+  return { hp: Math.max(-0.02, Math.min(0.06, hp)), rg: Math.max(0, Math.min(0.06, rg)), cg: 0.03 };
+}
+function dlCalc(x, g) {
+  const loan = x.price * (1 - x.down / 100), pi = pmt30(loan, x.rate), cash = x.price * x.down / 100 + x.close + (x.fix || 0);
+  const tax = x.price * x.tax / 1200, ins = x.ins / 12, upk = x.upk / 12, vac = x.rent * x.vac / 100, mgt = x.rent * x.mgt / 100, hoa = x.hoa;
+  const opex = tax + ins + upk + vac + mgt + hoa, noi = x.rent - opex, cf = noi - pi;
+  const be = (tax + ins + upk + hoa + pi) / (1 - (x.vac + x.mgt) / 100);
+  // 10 years: rent and costs grow, the loan pays down, the home's value follows the price trend
+  const rows = []; let bal = loan, cum = 0, r = x.rent, costs = tax + ins + upk + hoa;
+  const mr = x.rate / 1200;
+  for (let y = 1; y <= 10; y++) {
+    for (let mth = 0; mth < 12; mth++) { const int = bal * mr; bal -= pi - int; cum += r * (1 - (x.vac + x.mgt) / 100) - costs - pi; }
+    const val = x.price * Math.pow(1 + g.hp, y);
+    rows.push({ y, val, bal: Math.max(0, bal), eq: val - Math.max(0, bal), cum, rent: r, sale: val * 0.94 - Math.max(0, bal) + cum - cash });
+    r *= 1 + g.rg; costs *= 1 + g.cg;
+  }
+  return { loan, pi, cash, tax, ins, upk, vac, mgt, hoa, opex, noi, cf, be, cap: noi * 12 / x.price * 100, coc: cf * 12 / cash * 100, rows };
+}
+function dlRender() {
+  const out = document.getElementById('dlOut'), m = dlModel; if (!m) return;
+  const d = dlDefaults(m), x = {}; for (const [k] of [...DL_IN, ...DL_COST]) x[k] = dlOwn[k] ?? d[k];
+  // (unless typed: these follow the price you enter)
+  const cl = dlClose(m, x); // (needs the price and down payment above)
+  if (dlOwn.close == null) x.close = Math.round(cl.total / 100) * 100;
+  if (dlOwn.upk == null) x.upk = Math.round(upkeepFor(m.vv, x.price).upk);
+  if (dlOwn.ins == null && !d.insFrom) x.ins = Math.round(x.price * 0.005 / 50) * 50;
+  if (dlOwn.rent == null) { const g0 = dlRent(m, d.hud, x.price); x.rent = g0.mid != null ? Math.round(g0.mid / 25) * 25 : Math.round(x.price * 0.007 / 25) * 25; }
+  const g = dlGrowth(m), r = dlCalc(x, g), c = m.c, here = c.zip ? 'this ZIP code' : 'here';
+  const inp = ([k, l, u, s], note) => `<label class="dl-f"><span class="dl-l">${l}${dlOwn[k] != null ? '<em class="dl-own">yours</em>' : ''}</span><span class="dl-in">${u === '$' || u === '$/mo' || u === '$/yr' ? '<i>$</i>' : ''}<input type="number" inputmode="decimal" step="${s}" min="0" data-dl="${k}" value="${x[k]}">${u !== '$' ? `<i>${u.replace('$', '')}</i>` : ''}</span>${note ? `<small>${note}</small>` : ''}</label>`;
+  const rg = dlRent(m, d.hud, x.price);
+  const v = r.cf >= 150 ? ['good', 'Makes money', `Positive cash flow from month one.`]
+    : r.cf >= 0 ? ['meh', 'Breaks about even', 'A thin margin: one big repair can wipe out a year.']
+    : ['bad', 'Loses money each month', `You’d add about ${k$(-r.cf)} a month and rely on the price rising.`];
+  const y10 = r.rows[9], cagr = (Math.pow(Math.max(0.01, (y10.sale + r.cash) / r.cash), 0.1) - 1) * 100;
+  // where each month's rent goes
+  const parts = [['Mortgage', r.pi, '#0b1f3a'], ['Property tax', r.tax, '#3b5b8c'], ['Insurance', r.ins, '#6f8fbf'], ['Repairs', r.upk, '#a3b8d8'],
+    ['Vacancy', r.vac, '#c9b37e'], ['Management', r.mgt, '#ddd0a8'], ['HOA', r.hoa, '#ece4cc']].filter(p => p[1] > 0.5);
+  const outflow = parts.reduce((s, p) => s + p[1], 0), scale = Math.max(outflow, x.rent), rentPct = x.rent / scale * 100;
+  const bar = `<div class="dl-bar">${parts.map(p => `<i style="width:${p[1] / scale * 100}%;background:${p[2]}" title="${p[0]}: ${k$(p[1])}"></i>`).join('')}${r.cf > 0 ? `<i class="dl-keep" style="width:${r.cf / scale * 100}%" title="You keep: ${k$(r.cf)}"></i>` : ''}<b class="dl-rentmark" style="left:${rentPct}%"><span>Rent ${k$(x.rent)}</span></b></div>
+    <div class="dl-leg">${parts.map(p => `<span><i style="background:${p[2]}"></i>${p[0]} <b>${k$(p[1])}</b></span>`).join('')}${r.cf > 0 ? `<span><i class="dl-keep"></i>You keep <b>${k$(r.cf)}</b></span>` : `<span class="dl-short">Short each month <b>${k$(-r.cf)}</b></span>`}</div>`;
+  // 10 years: equity (bars) and what you'd walk away with (line)
+  const W = 560, H = 190, P = 34, rows = r.rows, vals = rows.flatMap(w => [w.eq, w.sale, 0]), lo = Math.min(...vals), hi = Math.max(...vals) || 1;
+  const yS = v => H - 22 - (v - lo) / (hi - lo || 1) * (H - 40), bw = (W - P - 10) / 10;
+  const chart = `<svg viewBox="0 0 ${W} ${H}" class="dl-chart" role="img" aria-label="Equity and what you would walk away with, years 1 to 10">
+    <line x1="${P}" x2="${W - 6}" y1="${yS(0)}" y2="${yS(0)}" class="dl-zero"/>
+    ${rows.map((w, i) => `<rect x="${P + i * bw + bw * 0.2}" width="${bw * 0.6}" y="${Math.min(yS(w.eq), yS(0))}" height="${Math.abs(yS(w.eq) - yS(0))}" rx="3" class="dl-eqbar"><title>Year ${w.y}: equity ${k$(w.eq)}</title></rect>
+      <text x="${P + i * bw + bw / 2}" y="${H - 6}" class="dl-ax">${w.y}</text>`).join('')}
+    <polyline class="dl-sale" points="${rows.map((w, i) => `${P + i * bw + bw / 2},${yS(w.sale)}`).join(' ')}"/>
+    ${rows.map((w, i) => `<circle cx="${P + i * bw + bw / 2}" cy="${yS(w.sale)}" r="3.5" class="dl-saledot"><title>Year ${w.y}: if you sold ${sm$(w.sale)}</title></circle>`).join('')}
+    <text x="${P - 6}" y="${yS(hi) + 4}" class="dl-ax" text-anchor="end">${k$(hi / 1000)}K</text><text x="${P - 6}" y="${yS(0) + 4}" class="dl-ax" text-anchor="end">0</text>
+  </svg><div class="dl-leg"><span><i style="background:#0b1f3a"></i>Your equity</span><span><i class="dl-line"></i>If you sold (after all costs)</span></div>`;
+  const line = (l, a, note) => `<tr><td>${l}${note ? `<small>${note}</small>` : ''}</td><td>${sm$(a)}</td></tr>`;
+  out.innerHTML = `<p class="br-place">Showing <b>${esc(c.label)}</b>. Local numbers are filled in; change any of them.</p>
+  <div class="dl-grid">
+    <aside class="dl-ins">
+      <div class="dl-sec">The property</div>
+      <div class="dl-beds" role="group" aria-label="Bedrooms">${[0, 1, 2, 3, 4, 5].map(b => `<button type="button" data-dlbeds="${b}" class="${b === dlBeds ? 'on' : ''}">${b === 0 ? 'Studio' : b === 5 ? '5+' : b + ' bd'}</button>`).join('')}</div>
+      ${DL_IN.map(f => inp(f, f[0] === 'price' && m.basic ? 'enter the asking price' : f[0] === 'close' ? dlCloseBox(cl, x.close) : f[0] === 'fix' ? 'work needed before the first tenant moves in' : f[0] === 'rent' ? dlRange(rg, x.rent, dlBah(m)) : '')).join('')}
+      <div class="dl-sec">Costs here</div>
+      ${inp(DL_COST[0], m.caBuy && m.caBuy >= (m.avgTax || 0) ? 'California new-buyer rate (Prop 13)' : m.avgTax != null ? `Census average for owners ${here}` : 'rough rate (no local figure)')}
+      ${inp(DL_COST[1], d.insFrom ? 'average policy here (U.S. Treasury), brought up to today' : 'rough rule: 0.5% of the price')}
+      ${inp(DL_COST[2], 'by the age of homes here (NAHB, American Housing Survey)')}
+      ${inp(DL_COST[3], d.vacFrom ? `homes standing empty ${d.vacFrom === 'here' ? here : 'in this county'} (Census), at least 4%` : 'rough rule')}
+      ${inp(DL_COST[4], '8% if a company manages it; 0 if you do')}
+      ${inp(DL_COST[5], '')}
+      ${Object.keys(dlOwn).length ? '<button type="button" class="dl-reset" data-dlreset>↺ Reset to local numbers</button>' : ''}
+    </aside>
+    <div class="dl-res">
+      <section class="dl-hero ${v[0]}">
+        <div class="dl-hero-main"><span class="dl-badge">${v[1]}</span><b class="dl-big">${sm$(r.cf)}<small>/month</small></b><p>${v[2]}</p></div>
+        <div class="dl-hero-kpis">
+          <div><span>Cash-on-cash</span><b>${pct(r.coc)}</b><small>on ${k$(r.cash)} in</small></div>
+          <div><span>Cap rate</span><b>${pct(r.cap)}</b><small>before the loan</small></div>
+          <div><span>Break-even rent</span><b>${k$(r.be)}</b><small>a month</small></div>
+          <div><span>After 10 years</span><b>${sm$(y10.sale)}</b><small>${pct(cagr)} a year on your cash</small></div>
+        </div>
+      </section>
+      <section class="dl-card"><h3>Where the rent goes</h3>${bar}</section>
+      <section class="dl-card"><h3>Each month</h3><table class="dl-tab">
+        ${line('Rent', x.rent)}${line('Mortgage (principal and interest)', -r.pi, `${k$(r.loan)} loan, 30 years at ${x.rate}%`)}
+        ${line('Property tax', -r.tax)}${line('Home insurance', -r.ins)}${line('Repairs and upkeep', -r.upk)}
+        ${line('Vacancy', -r.vac)}${line('Management', -r.mgt)}${x.hoa ? line('HOA', -r.hoa) : ''}
+        <tr class="dl-tot"><td>Cash flow</td><td>${sm$(r.cf)}</td></tr></table></section>
+      <section class="dl-card"><h3>The next 10 years</h3>
+        <p class="dl-sub">${m.basic ? 'No local price or rent trend here, so a steady 3% a year for prices, rents and costs.' : `Home prices at their 10-year trend here (${pct(g.hp * 100)} a year, FHFA), rents +${pct(g.rg * 100)} a year (HUD), costs +3% a year.`}</p>
+        ${chart}
+        <table class="dl-tab dl-10"><thead><tr><th>Year</th><th>Home value</th><th>Your equity</th><th>Cash flow so far</th><th>If you sold</th></tr></thead>
+        ${rows.filter(w => [1, 3, 5, 10].includes(w.y)).map(w => `<tr><td>${w.y}</td><td>${k$(w.val)}</td><td>${k$(w.eq)}</td><td>${sm$(w.cum)}</td><td>${sm$(w.sale)}</td></tr>`).join('')}</table>
+        <p class="dl-sub">“If you sold”: value minus 6% selling costs and the loan left, plus all cash flow, minus the ${k$(r.cash)} you put in. Past trends, not a forecast.</p>
+      </section>
+      <p class="dl-sub">For information only, not financial advice. Get real insurance quotes and a local rent estimate before you buy.</p>
+    </div>
+  </div>`;
+}
+async function renderDeal(c) {
+  if (!c) return;
+  dlPlace = c; dlOwn = {};
+  const out = document.getElementById('dlOut'); document.getElementById('dlPick').value = c.label;
+  out.innerHTML = '<p class="note">Loading…</p>';
+  const [a, ca] = await Promise.all([brHist(c), c.zip && c.county ? loadHist(c.county.id) : null, brMeta()]);
+  if (dlPlace !== c) return;
+  // too few home purchases here for Buy or rent's model: still analyze the deal, with whatever local costs exist
+  // and rough defaults for the rest (every figure can be typed over)
+  dlModel = brModel(c, a, ca) || dlBasic(c);
+  dlRender();
+}
+function dealStart(fallback) {
+  const pick = document.getElementById('dlPick'), out = document.getElementById('dlOut');
+  if (!pick) return;
+  attachSuggest(pick, { us: false, onPick: v => brFind(v).then(renderDeal) });
+  pick.addEventListener('change', () => brFind(pick.value).then(c => c ? renderDeal(c) : null));
+  out.addEventListener('click', e => {
+    const b = e.target.closest('[data-dlbeds]');
+    if (b) { dlBeds = +b.dataset.dlbeds; delete dlOwn.rent; dlRender(); return; }
+    const ur = e.target.closest('[data-dlrent]'); if (ur) { e.preventDefault(); dlOwn.rent = +ur.dataset.dlrent; dlRender(); return; }
+    const uc = e.target.closest('[data-dlclose]'); if (uc) { e.preventDefault(); delete dlOwn.close; dlRender(); return; }
+    if (e.target.closest('[data-dlreset]')) { dlOwn = {}; dlRender(); }
+  });
+  out.addEventListener('change', e => {
+    const i = e.target.closest('[data-dl]'); if (!i) return;
+    const v = parseFloat(i.value); if (isFinite(v) && v >= 0) dlOwn[i.dataset.dl] = v; else delete dlOwn[i.dataset.dl];
+    dlRender();
+  });
+  renderDeal(fallback);
+}
