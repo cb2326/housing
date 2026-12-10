@@ -34,7 +34,7 @@ def main():
         ctype = "application/gzip" if rel.endswith(".gz") else "application/json"
         req = urllib.request.Request(f"{url}/storage/v1/object/{BUCKET}/{PREFIX}/{rel}", data=body, method="POST", headers={
             "Authorization": f"Bearer {key}", "apikey": key, "Content-Type": ctype, "x-upsert": "true",
-            "Cache-Control": "max-age=3600"})
+            "Cache-Control": "max-age=300"})  # 5 minutes: members see each update soon after it's published
         for attempt in range(4):
             try:
                 with urllib.request.urlopen(req, timeout=120) as r:
