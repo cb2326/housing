@@ -3873,10 +3873,10 @@ def main():
             by = str(bah["year"])
             zpop = ((acs.get(acs_year) or {}).get("zip") or {}) if acs_year else {}
             acc = {}
-            for zc, c in zcta_counties().items():
-                r = bah["zip"].get(zc)
+            for bz, c in zcta_counties().items():  # (not "zc": that name holds Zillow's county data)
+                r = bah["zip"].get(bz)
                 if r:
-                    w = (zpop.get(zc) or {}).get("pop") or 1
+                    w = (zpop.get(bz) or {}).get("pop") or 1
                     for k, v in r.items():
                         s = acc.setdefault(c, {}).setdefault(k, [0.0, 0.0])
                         s[0] += v * w
