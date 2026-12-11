@@ -1368,22 +1368,25 @@ BAH_DIR = os.path.join(HERE, "sources")  # the yearly DoD file, uploaded by hand
 
 
 def bah_rates():
-    """{"year": 2026, "zip": {ZIP: {"bah_e4_dep": 2511, ...}}}: each ZIP's monthly housing allowance (rent and average
-    utilities) from the yearly DoD file. Kept in data_cache/bah.json.
-    The DoD's site refuses automated downloads, so once a year (the rates come out in mid-December) the file is
-    downloaded in a browser from BAH Rate Lookup (ASCII, that year) and uploaded to sources/ as BAH-ASCII-<year>.zip."""
+    """{"year": 2027, "zip": {ZIP: {"bah_e4_dep": {"2013": 1650, ..., "2027": 3720}, ...}}}: each ZIP's monthly housing
+    allowance (rent and average utilities), every year there's a DoD file for (the DoD publishes 2013 onward).
+    The DoD's site refuses automated downloads, so once a year (the rates come out in mid-December, for the next
+    year) the file is downloaded in a browser from BAH Rate Lookup (ASCII, that year) and uploaded to sources/ as
+    BAH-ASCII-<year>.zip. The files are read each run (a few seconds), so nothing is cached."""
     import zipfile
-    cached = load_dcache("bah.json") or {}
     files = {}
     for n in (os.listdir(BAH_DIR) if os.path.isdir(BAH_DIR) else []):
         mt = re.fullmatch(r"BAH-ASCII-(\d{4})\.zip", n, re.I)
         if mt:
             files[int(mt.group(1))] = os.path.join(BAH_DIR, n)
-    if not files and not cached:
+    if not files:
         print(f"  (no BAH file: download BAH-ASCII-<year>.zip from {BAH_URL.split('/Portals')[0]}/Allowances/Basic-Allowance-for-Housing/BAH-Rate-Lookup/ and upload it to sources/)")
-    for y in sorted(files, reverse=True):
-        if cached.get("year", 0) >= y:
-            return cached
+        old = load_dcache("bah.json") or {}  # (an earlier build's single year)
+        if old.get("zip"):
+            return {"year": old["year"], "zip": {z: {k: {str(old["year"]): v} for k, v in r.items()} for z, r in old["zip"].items()}}
+        return {}
+    res = {"zip": {}}
+    for y in sorted(files):
         with open(files[y], "rb") as f:
             data = f.read()
         if data[:2] != b"PK":
@@ -1391,11 +1394,11 @@ def bah_rates():
             continue
         try:
             z = zipfile.ZipFile(io.BytesIO(data))
-            names = z.namelist()
+            names = [n for n in z.namelist() if "old" not in n.rsplit("/", 1)[-1].lower()]  # (some years keep "(old)" copies)
             def read(pat):
                 n = next((n for n in names if re.search(pat, n.rsplit("/", 1)[-1], re.I)), None)
                 return z.read(n).decode("latin-1").splitlines() if n else None
-            zm, wd = read(r"zipmha.*\.txt$"), read(r"^bahw\d*\.txt$")
+            zm, wd = read(r"zipmha.*\.txt$"), read(r"^bahw_?\d*\.txt$")  # (2027: "bahw_27.txt"; "bahwo" is without family)
             if not zm or not wd:
                 print(f"  (BAH {y}: files not recognised: {names})")
                 continue
@@ -1417,18 +1420,19 @@ def bah_rates():
             if len(rates) < 200 or len(ok) < len(rates) * 0.9 or len(zip_mha) < 20000:
                 print(f"  (BAH {y}: unexpected layout: {len(rates)} areas, {len(ok)} in rank order, {len(zip_mha)} ZIPs)")
                 continue
-            out = {}
+            n = 0
             for zc, mha in zip_mha.items():
                 r = rates.get(mha)
                 if r:
-                    out[zc] = {k: round(r[g]) for k, (g, _) in BAH_KEYS.items()}
-            cached = {"year": y, "zip": out}
-            save_dcache("bah.json", cached)
-            print(f"  BAH {y}: {len(rates)} housing areas, {len(out):,} ZIP codes")
-            return cached
+                    rec = res["zip"].setdefault(zc, {})
+                    for k, (g, _) in BAH_KEYS.items():
+                        rec.setdefault(k, {})[str(y)] = round(r[g])
+                    n += 1
+            res["year"] = y
+            print(f"  BAH {y}: {len(rates)} housing areas, {n:,} ZIP codes")
         except Exception as e:
             print(f"  (BAH {y} not read: {e})")
-    return cached
+    return res if res.get("year") else {}
 
 
 # ---------- jobs and pay (BLS Quarterly Census of Employment and Wages, yearly averages) ----------
@@ -3870,26 +3874,32 @@ def main():
         bah = bah_rates()
         if bah.get("zip"):
             # counties: their ZIP codes' rates weighted by population; metros and states: their counties' the same way
-            by = str(bah["year"])
+            # (every year; the weights are today's populations, so a change from one year to the next is the rates')
             zpop = ((acs.get(acs_year) or {}).get("zip") or {}) if acs_year else {}
             acc = {}
             for bz, c in zcta_counties().items():  # (not "zc": that name holds Zillow's county data)
                 r = bah["zip"].get(bz)
                 if r:
                     w = (zpop.get(bz) or {}).get("pop") or 1
-                    for k, v in r.items():
-                        s = acc.setdefault(c, {}).setdefault(k, [0.0, 0.0])
-                        s[0] += v * w
-                        s[1] += w
+                    for k, ser in r.items():
+                        for by, v in ser.items():
+                            s = acc.setdefault(c, {}).setdefault(k, {}).setdefault(by, [0.0, 0.0])
+                            s[0] += v * w
+                            s[1] += w
             for c, ks in acc.items():
-                for k, (s, w) in ks.items():
-                    A["county"].setdefault(c, {})[k] = {by: round(s / w)}
+                for k, yrs in ks.items():
+                    A["county"].setdefault(c, {})[k] = {by: round(s / w) for by, (s, w) in sorted(yrs.items())}
             for lvl, groups in (("metro", metro_counties), ("state", by_state)):
                 for pid, members in groups.items():
                     for k in BAH_KEYS:
-                        vals = [(A["county"][c][k][by], county_pop.get(c) or 1) for c in members if c in A["county"] and A["county"][c].get(k)]
-                        if vals:
-                            A[lvl].setdefault(pid, {})[k] = {by: round(sum(v * w for v, w in vals) / sum(w for _, w in vals))}
+                        yrs = {}
+                        for c in members:
+                            for by, v in ((A["county"].get(c) or {}).get(k) or {}).items():
+                                s = yrs.setdefault(by, [0.0, 0.0])
+                                s[0] += v * (county_pop.get(c) or 1)
+                                s[1] += county_pop.get(c) or 1
+                        if yrs:
+                            A[lvl].setdefault(pid, {})[k] = {by: round(s / w) for by, (s, w) in sorted(yrs.items())}
     except Exception as e:
         print(f"  (military housing allowance skipped: {e})")
     for lvl in A:
@@ -4136,8 +4146,8 @@ def main():
             for k, v in d.items():
                 rec.setdefault(k, {})[str(y)] = tidy(v)
     for z, r in (bah.get("zip") or {}).items():  # (the ZIP's own military housing allowance)
-        for k, v in r.items():
-            zip_hmda.setdefault(z, {})[k] = {str(bah["year"]): v}
+        for k, ser in r.items():
+            zip_hmda.setdefault(z, {})[k] = dict(ser)
     for rec in zip_hmda.values():
         ch = yoy_series(rec.get("apps"))
         if ch:
