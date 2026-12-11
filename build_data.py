@@ -31,6 +31,8 @@ import os
 import re
 import sys
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from collections import Counter
@@ -71,13 +73,23 @@ NAME_TO_FIPS = {n.lower(): f for f, (a, n) in STATES.items()}
 
 
 # ---------- downloading ----------
+STALLED = {}  # {website: downloads in a row that timed out or couldn't connect, this run}
+STALL_LIMIT = 3
+
+
 def fetch(url, name=None, headers=None, timeout=180, tries=3):
-    """Download a file (cached for 20 hours under .cache/ so local test runs are quick). Returns bytes."""
+    """Download a file (cached for 20 hours under .cache/ so local test runs are quick). Returns bytes.
+    A website whose last 3 downloads in a row all timed out (or couldn't connect) is skipped for the rest of the run,
+    so callers fall back to their saved copies at once: on 2026-12-11 FRED stopped answering GitHub's servers and
+    17 downloads waiting about 70 seconds each made the build 40 minutes longer."""
     os.makedirs(CACHE, exist_ok=True)
     path = os.path.join(CACHE, name or url.rsplit("/", 1)[-1])
     if os.path.exists(path) and time.time() - os.path.getmtime(path) < 20 * 3600:
         with open(path, "rb") as f:
             return f.read()
+    host = urllib.parse.urlsplit(url).hostname or ""
+    if STALLED.get(host, 0) >= STALL_LIMIT:
+        raise TimeoutError(f"{host} skipped this run (its last {STALL_LIMIT} downloads timed out)")
     last = None
     for attempt in range(tries):
         try:
@@ -87,12 +99,18 @@ def fetch(url, name=None, headers=None, timeout=180, tries=3):
                 data = gzip.decompress(data)
             with open(path, "wb") as f:
                 f.write(data)
+            STALLED.pop(host, None)
             return data
         except Exception as e:  # network hiccup: try again (but a missing file stays missing)
             last = e
             if getattr(e, "code", None) in (400, 404):
                 break
             time.sleep(5 * (attempt + 1))
+    # only "no answer" failures count (timeouts, refused connections), not an HTTP error the website did send back
+    if not isinstance(last, urllib.error.HTTPError):
+        STALLED[host] = STALLED.get(host, 0) + 1
+        if STALLED[host] == STALL_LIMIT:
+            print(f"  ({host} did not answer {STALL_LIMIT} downloads in a row: skipping it for the rest of this run)", flush=True)
     raise last
 
 
