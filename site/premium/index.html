@@ -2469,10 +2469,21 @@ if (!cfg.url || !cfg.key || /PASTE/i.test(cfg.key)) {
   let back = null;
   if (wantSignin) history.replaceState(null, '', location.pathname + location.hash);
   sb.auth.onAuthStateChange((_event, session) => { setTimeout(() => render(session), 0); });
+  // sign-in emails link straight to this page (?token_hash=...&type=email), so the button in the email points at
+  // openhousingatlas.com rather than supabase.co (better for spam filters); the page then checks the link with Supabase.
+  // Older emails still use the supabase.co link, which lands here with #access_token, handled below.
+  const tokenHash = qs.get('token_hash');
+  let linkErr = '';
+  if (tokenHash) {
+    const tt = qs.get('type');
+    history.replaceState(null, '', location.pathname + '#top');
+    const { error } = await sb.auth.verifyOtp({ token_hash: tokenHash, type: ['email', 'magiclink', 'signup'].includes(tt) ? tt : 'email' });
+    if (error) linkErr = error.message || 'failed';
+  }
   const { data: { session } } = await sb.auth.getSession();
-  if (/access_token|error_description/.test(location.hash)) {
-    if (/error_description/.test(location.hash)) {
-      const why = decodeURIComponent((location.hash.match(/error_description=([^&]*)/) || [])[1] || '').replace(/\+/g, ' ');
+  if (tokenHash || /access_token|error_description/.test(location.hash)) {
+    if (linkErr || /error_description/.test(location.hash)) {
+      const why = linkErr || decodeURIComponent((location.hash.match(/error_description=([^&]*)/) || [])[1] || '').replace(/\+/g, ' ');
       openSignin(); msg.className = 'msg err';
       msg.textContent = (/expired|invalid/i.test(why) ? 'That sign-in link has expired or was already used. ' : 'That sign-in link did not work. ') + 'Please request a new one.';
     }
