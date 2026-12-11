@@ -35,6 +35,7 @@ FREE_ANYWAY = {"t10", "fed_funds",
 # Government data points that aren't map layers themselves, kept with their layers.
 PREMIUM_EXTRA = {"mig_out_income", "flood_zone_pct", "flood_claims_rate", "hurricane_risk",
                  "apps_yoy", "fmr_yoy",  # (yearly change in HMDA applications and HUD rent: inputs to the outlook scores)
+                 "bah_3y", "bah_vs_market",  # (military housing allowance, DoD: inputs to the rent outlook)
                  "ins_prem", "ins_est", "land_share",  # (Treasury home insurance, FHFA land share: "Buy now or wait a year?")
                  "hpi_fc", "hpi_fc_lo", "hpi_fc_hi",  # (our own price forecast for ZIP codes and counties, FHFA-based)
                  "rent_idx",

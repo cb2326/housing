@@ -25,6 +25,10 @@ if (!/^https?:$/.test(location.protocol)) {
   .logo svg { width: 32px; height: 32px; }
   .maplink { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #c7d2fe; background: #fff; color: var(--accent); border-radius: 999px; padding: 6px 14px; font: 600 13px var(--sans); text-decoration: none; }
   .maplink:hover { background: #eef2ff; }
+  .maplinks { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .maplink svg, .acct .m-menu a svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .acct .m-menu a svg, .acct .m-menu button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; margin-right: 6px; color: var(--accent); }
+  @media (max-width: 420px) { .maplink { padding: 5px 10px; font-size: 12.5px; } }
   .prem-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; background: var(--gold-soft); color: var(--gold); border: 1px solid #c4b5fd; border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 12.5px; }
   .acct { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
   .acct button { border: 1px solid #c7d2fe; background: #fff; color: var(--accent); border-radius: 999px; padding: 6px 14px; font: 600 13px var(--sans); cursor: pointer; }
@@ -45,17 +49,32 @@ if (!/^https?:$/.test(location.protocol)) {
   dialog.signin .msg { margin-top: 12px; font-size: 14px; line-height: 1.5; }
   dialog.signin .msg.ok { color: #166534; } dialog.signin .msg.err { color: #b91c1c; }
   dialog.signin small { display: block; margin-top: 12px; color: var(--muted); font-size: 12px; }
-  .tabs { max-width: 1180px; margin: 0 auto; padding: 0 20px; display: flex; gap: 4px; overflow-x: auto; }
-  .tabs button { border: 0; background: none; padding: 12px 14px; font: 600 14.5px var(--sans); color: var(--muted); border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; }
-  .tabs button.on { color: var(--accent); border-color: var(--accent); }
+  /* the tools dock: a dark floating bar that stays at the top while scrolling; the open tool is a white tile */
+  .tabs { position: sticky; top: 10px; z-index: 60; box-sizing: border-box; width: calc(100% - 40px); max-width: 1140px; margin: 14px auto 0;
+    display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 6px; border-radius: 18px;
+    background: rgba(15, 31, 77, .97); backdrop-filter: blur(10px); box-shadow: 0 16px 32px -20px rgba(15, 31, 77, .9), inset 0 1px 0 rgba(255, 255, 255, .07); }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; background: none; border-radius: 13px; padding: 9px 14px;
+    font: 600 13.5px var(--sans); color: #a9b7df; cursor: pointer; white-space: nowrap; transition: background .18s, color .18s, box-shadow .18s; }
+  .tabs button svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tabs button:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+  .tabs button:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 1px; }
+  .tabs button.on { background: #fff; color: #172b6b; box-shadow: 0 8px 18px -10px rgba(0, 0, 0, .7); }
+  .tabs button.on svg { stroke: var(--accent); }
+  .tabs .wcount { background: #c4b5fd; color: #2e1065; }
+  .tabs button.on .wcount { background: var(--gold-soft); color: var(--gold); }
   /* members already see "★ Premium active" by their name, so the page's own Premium label steps aside */
   .top:has(.st.on) .prem-badge { display: none; }
   .top:has(.st.on) .acct { margin-left: auto; }
   @media (max-width: 560px) {
     header.top .in { padding: 10px 14px; }
     .prem-badge { margin-left: 0; font-size: 11.5px; padding: 3px 10px; }
-    .tabs { padding: 0 8px; gap: 0; overflow: visible; }
-    .tabs button { flex: 1 1 0; min-width: 0; padding: 10px 4px; font-size: 12.5px; white-space: normal; line-height: 1.25; text-align: center; }
+    /* phones: icons only, the open tool also shows its name, so all seven fit in one row */
+    .tabs { width: calc(100% - 20px); top: 8px; margin-top: 10px; padding: 5px; gap: 2px; border-radius: 16px; }
+    .tabs button { flex: 1 1 auto; padding: 10px 6px; gap: 5px; }
+    .tabs button.on { padding: 10px 9px; font-size: 13px; }
+    .tabs button:not(.on) .tl { display: none; }
+    .tabs .wcount { position: relative; top: -7px; margin-left: -8px; min-width: 15px; font-size: 10px; line-height: 15px; padding: 0 4px; }
   }
   main { max-width: 1180px; margin: 0 auto; padding: 20px; }
   h1 { font: 700 26px/1.2 var(--slab); color: #172b6b; margin: 0 0 4px; }
@@ -343,7 +362,7 @@ if (!/^https?:$/.test(location.protocol)) {
   }
   @media print {
     body { background: #fff; }
-    header.top, .tabs, .lead, h1, .rep-tools, .lockrow, section:not(#tab-report) { display: none !important; }
+    header.top, .tabs, .lead, h1, .rep-tools, .tx-head, .lockrow, section:not(#tab-report) { display: none !important; }
     main { padding: 0; max-width: none; }
     .paper { width: auto; transform: none !important; }
     .sheet { box-shadow: none; min-height: 0; padding: 0; margin: 0; break-after: page; }
@@ -592,107 +611,724 @@ if (!/^https?:$/.test(location.protocol)) {
   .dl-chart .dl-sale { fill: none; stroke: var(--dl-gold); stroke-width: 2.5; } .dl-chart .dl-saledot { fill: #fff; stroke: var(--dl-gold); stroke-width: 2; }
   .dl-chart .dl-ax { font: 11px var(--sans); fill: var(--dl-soft); text-anchor: middle; }
   .dl-10 { margin-top: 10px; }
-  @media (max-width: 960px) { .dl-grid { grid-template-columns: 1fr; } .dl-ins { position: static; } .dl-hero { grid-template-columns: 1fr; } .dl-big { font-size: 38px; } }</style>
+  @media (max-width: 960px) { .dl-grid { grid-template-columns: 1fr; } .dl-ins { position: static; } .dl-hero { grid-template-columns: 1fr; } .dl-big { font-size: 38px; } }
+
+  .planbox[hidden] { display: none; }
+  /* ---------- Top markets: leaderboard ---------- */
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .tx-head { background: radial-gradient(700px 300px at 100% -20%, #7c3aed 0, transparent 60%), radial-gradient(600px 280px at 0 130%, #1e40af 0, transparent 60%), #0f1f4d; color: #fff; border-radius: 20px; padding: 24px 26px; margin-bottom: 14px; }
+  .tx-head h1 { color: #fff; margin: 4px 0 4px; }
+  .tx-head p { color: #c7d4f5; margin: 0 0 14px; font-size: 14.5px; max-width: 760px; }
+  .tx-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .tx-kinds button { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 0 10px; align-items: center; text-align: left; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .07); color: #fff; border-radius: 14px; padding: 12px 14px; cursor: pointer; font: inherit; transition: background .15s, transform .15s; }
+  .tx-kinds button:hover { background: rgba(255, 255, 255, .13); }
+  .tx-kinds i { grid-row: span 2; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: rgba(255, 255, 255, .12); font-style: normal; font-size: 19px; }
+  .tx-kinds b { font-size: 15px; } .tx-kinds span { font-size: 12.5px; color: #c7d4f5; }
+  .tx-kinds button.on { background: #fff; color: #172b6b; border-color: #fff; box-shadow: 0 12px 26px -14px rgba(0, 0, 0, .6); }
+  .tx-kinds button.on span { color: var(--muted); } .tx-kinds button.on i { background: var(--gold-soft); }
+  .tm-bar.tx-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line); border-top: 1px solid var(--line); border-radius: 16px; padding: 10px; box-shadow: 0 4px 16px rgba(15, 23, 42, .05); margin-bottom: 16px; }
+  .tx-seg { display: inline-flex; background: var(--panel-2); border-radius: 999px; padding: 3px; }
+  .tx-seg button { border: 0; background: none; border-radius: 999px; padding: 7px 13px; font: 600 13.5px var(--sans); color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .tx-seg button.on { background: #fff; color: var(--accent); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+  .tx-bar select { font: 600 13.5px var(--sans); border: 1px solid var(--line); background: var(--panel-2); border-radius: 999px; padding: 8px 12px; color: var(--text); max-width: 200px; }
+  .tx-find { flex: 1 1 240px; min-width: 0; }
+  .tx-find input { width: 100%; box-sizing: border-box; font: 14px var(--sans); border: 1px solid var(--line); background: var(--panel-2); border-radius: 999px; padding: 9px 14px; }
+  .tx-find input:focus, .tx-bar select:focus { outline: 2px solid var(--accent); outline-offset: -1px; background: #fff; }
+  .tx-bar.find .tx-seg, .tx-bar.find .tx-where { opacity: .4; pointer-events: none; }
+  .tx-pod { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 4px 0 16px; }
+  .tx-p { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
+  .tx-p.p1 { border-color: #fcd34d; background: linear-gradient(180deg, #fffbeb, #fff 60%); }
+  .tx-p.p2 { border-color: #cbd5e1; background: linear-gradient(180deg, #f8fafc, #fff 60%); }
+  .tx-p.p3 { border-color: #fdba74; background: linear-gradient(180deg, #fff7ed, #fff 60%); }
+  .tx-medal { font: 700 12.5px var(--sans); color: var(--muted); letter-spacing: .03em; }
+  .tx-p h3 { margin: 0; font: 700 16.5px var(--slab); color: #172b6b; line-height: 1.25; }
+  .tx-p small { color: var(--muted); font-size: 12.5px; }
+  .tx-big { display: flex; align-items: baseline; gap: 8px; }
+  .tx-big b { font: 700 34px var(--slab); line-height: 1; }
+  .tx-big span { font: 600 13px var(--sans); }
+  .tx-mini { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tx-mini span { font: 600 12.5px var(--sans); background: var(--panel-2); border-radius: 999px; padding: 3px 9px; color: #334155; }
+  .tx-p .tm-act { margin-top: auto; flex-wrap: wrap; }
+  .tx-list { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .tx-r { display: grid; grid-template-columns: 44px minmax(0, 1.4fr) minmax(120px, 1fr) auto auto; gap: 14px; align-items: center; padding: 10px 14px; border-top: 1px solid #f0f1f4; }
+  .tx-r:first-child { border-top: 0; }
+  .tx-r:hover { background: #fafbff; }
+  .tx-n { font: 700 14px var(--sans); color: #94a3b8; text-align: center; }
+  .tx-name b { display: block; font: 600 14.5px var(--sans); color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tx-name small { color: var(--muted); font-size: 12.5px; }
+  .tx-name small .tm-of { color: var(--gold); font-weight: 700; }
+  .tx-bar2 { display: flex; align-items: center; gap: 8px; }
+  .tx-bar2 em { flex: 1; height: 8px; border-radius: 99px; background: #eef1f6; overflow: hidden; }
+  .tx-bar2 em i { display: block; height: 100%; border-radius: 99px; }
+  .tx-bar2 b { font: 700 16px var(--slab); min-width: 30px; text-align: right; }
+  .tx-r .tx-mini span { font-size: 12px; }
+  .tx-tail { display: contents; }
+  .tx-r .tm-act button { padding: 5px 11px; font-size: 12.5px; }
+  .tx-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
+  .tx-foot .tm-sum { margin: 0; }
+  @media (max-width: 860px) {
+    .tx-kinds, .tx-pod { grid-template-columns: minmax(0, 1fr); }
+    .tx-kinds button { padding: 10px 12px; } .tx-kinds span { display: none; } .tx-kinds i { grid-row: auto; width: 30px; height: 30px; font-size: 16px; }
+    .tx-head { padding: 18px 16px; }
+    .tx-r { grid-template-columns: 30px minmax(0, 1fr); gap: 6px 10px; }
+    .tx-r > :not(.tx-n) { grid-column: 2; } .tx-r .tx-n { grid-row: span 3; align-self: start; padding-top: 2px; }
+    .tx-r .tx-tail { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .tx-r .tm-act { gap: 4px; } .tx-r .tm-act button { padding: 4px 9px; font-size: 12px; }
+    .tx-r .tx-mini { gap: 4px; } .tx-r .tx-mini span { padding: 2px 7px; }
+    .tx-bar select { max-width: none; flex: 1; }
+  }
+  /* ---------- Outlook scores ---------- */
+  .sx-head .hm-find { margin-top: 2px; }
+  .sx-note { display: block; margin-top: 10px; color: #a5b4d8; font-size: 12.5px; }
+  #tab-score .sgrid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 18px; }
+  #tab-score #scoreCard { border-radius: 20px; padding: 20px 22px; box-shadow: 0 1px 2px rgba(15, 23, 42, .04); border-color: #e8ecf3; }
+  #tab-score #scoreCard:empty { display: none; }
+  .sx-place { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .sx-lv { font: 700 11.5px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--gold); }
+  .sx-place h2 { margin: 2px 0 0; font: 700 24px var(--slab); color: #172b6b; line-height: 1.2; }
+  #tab-score .s-act { margin: 0; }
+  #tab-score .otabs { gap: 10px; margin-bottom: 16px; }
+  #tab-score .otabs button { border-radius: 16px; padding: 12px 14px; border-color: #e8ecf3; background: #fbfcfe; gap: 4px; }
+  #tab-score .otabs button span { font-size: 12.5px; line-height: 1.3; min-height: 2.6em; }
+  #tab-score .otabs button b { font-size: 30px; line-height: 1.05; }
+  #tab-score .otabs .ob { height: 6px; border-radius: 99px; }
+  #tab-score .otabs button.on { background: #fff; border-color: var(--accent); box-shadow: 0 0 0 3px #dbe4ff, 0 10px 22px -16px rgba(30, 64, 175, .7); }
+  #tab-score .dial { background: radial-gradient(500px 200px at 100% 0, #eef2ff, transparent 70%), #f8fafc; border: 1px solid #e8ecf3; border-radius: 18px; padding: 18px 20px; }
+  #tab-score .dial svg { width: 150px; }
+  #tab-score .verdict .pill { font: 700 11.5px var(--sans); letter-spacing: .05em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; }
+  #tab-score .verdict b { margin-top: 6px; color: #172b6b; }
+  #tab-score .g-count { margin: 8px 0 0; font-size: 12.5px; }
+  #tab-score .dial .verdict .g-count b { display: inline; font: 700 12.5px var(--sans); margin: 0; color: var(--text); }
+  #tab-score .lists { grid-template-columns: minmax(0, 1fr); }
+  .sx-why { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .sx-why > div { border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .sx-why .up { background: #ecfdf5; } .sx-why .dn { background: #fef2f2; }
+  .sx-why em { font: 700 12px var(--sans); font-style: normal; letter-spacing: .03em; } .sx-why .up em { color: #047857; } .sx-why .dn em { color: #b91c1c; }
+  .sx-why span { font-size: 13px; color: #1f2937; line-height: 1.35; } .sx-why span b { font-weight: 700; white-space: nowrap; }
+  #tab-score .trust { border: 1px solid #e8ecf3; border-radius: 14px; padding: 0; margin: 12px 0 0; background: #fff; }
+  #tab-score .trust summary { list-style: none; cursor: pointer; padding: 11px 14px; }
+  #tab-score .trust summary::-webkit-details-marker { display: none; }
+  #tab-score .trust .sx-more { margin-left: auto; font: 600 12.5px var(--sans); color: var(--accent); }
+  #tab-score .trust .sx-more::after { content: ' ▾'; } #tab-score .trust[open] .sx-more::after { content: ' ▴'; }
+  #tab-score .trust p, #tab-score .trust small { display: block; padding: 0 14px; } #tab-score .trust small { padding-bottom: 12px; }
+  .sx-h { font: 700 17px var(--slab); color: #172b6b; margin: 20px 0 8px; }
+  #tab-score .g-rows { margin-top: 0; display: grid; gap: 10px; }
+  .sx-grp { border: 1px solid #e8ecf3; border-radius: 14px; padding: 4px 14px 6px; }
+  .sx-grp h4 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 8px 0 2px; font: 700 13.5px var(--sans); color: #172b6b; }
+  .sx-grp h4 small { font: 600 12px var(--sans); color: var(--muted); }
+  #tab-score .g-row { grid-template-columns: minmax(0, 1fr) 92px 100px 34px; border-bottom: 1px solid #f1f3f7; padding: 8px 0; }
+  #tab-score .g-row:last-child { border-bottom: 0; }
+  #tab-score .g-track { position: relative; height: 7px; border-radius: 99px; background: #eef1f6; }
+  #tab-score .g-track::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: #cbd5e1; }
+  #tab-score .g-track i { border-radius: 99px; }
+  #tab-score .g-sc { font: 700 14px var(--slab); }
+  #tab-score .lists { position: sticky; top: 64px; }
+  #tab-score .lvl { background: #fff; }
+  .sx-lb { border-radius: 18px; padding: 14px 16px; }
+  .sx-lb h3 { display: flex; align-items: center; gap: 8px; font: 700 15.5px var(--slab); color: #172b6b; }
+  .sx-lb h3 i { font-style: normal; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; font-size: 11px; }
+  .sx-lb.up h3 i { background: #ecfdf5; color: #047857; } .sx-lb.dn h3 i { background: #fef2f2; color: #b91c1c; }
+  #tab-score .sx-lb ol { list-style: none; padding: 0; counter-reset: sx; }
+  #tab-score .sx-lb li { counter-increment: sx; display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid #f1f3f7; }
+  #tab-score .sx-lb li:last-child { border-bottom: 0; }
+  #tab-score .sx-lb li::before { content: counter(sx); flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--panel-2); color: var(--muted); font: 700 11.5px var(--sans); display: grid; place-items: center; }
+  #tab-score .sx-lb li button { flex: 1; min-width: 0; color: #0f172a; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tab-score .sx-lb li button:hover { color: var(--accent); }
+  #tab-score .sx-lb li span { float: none; flex: none; font: 700 13px var(--slab); padding: 2px 8px; border-radius: 999px; }
+  @media (max-width: 900px) { #tab-score .sgrid { grid-template-columns: minmax(0, 1fr); } #tab-score .lists { position: static; } }
+  @media (max-width: 640px) {
+    #tab-score #scoreCard { padding: 16px 14px; }
+    #tab-score .otabs { gap: 6px; } #tab-score .otabs button { padding: 10px 9px; } #tab-score .otabs button b { font-size: 24px; } #tab-score .otabs button span { font-size: 11.5px; }
+    .sx-why { grid-template-columns: minmax(0, 1fr); }
+    #tab-score .dial { justify-content: center; } #tab-score .dial svg { width: 130px; }
+    #tab-score .g-row { grid-template-columns: minmax(0, 1fr) auto 34px; gap: 4px 10px; }
+    #tab-score .g-row .g-track { grid-column: 1 / -1; grid-row: 2; }
+    .sx-place h2 { font-size: 20px; }
+  }
+  /* ---------- Buy or rent, Deal analyzer, Report, Watchlist: same look as Home / Top markets / Outlook scores ---------- */
+  .xh .hm-find { margin-top: 2px; }
+  .xh .hm-find input:disabled { opacity: .7; }
+  /* the tool sections under the headers: soft cards, pill switches */
+  #tab-buyrent .br-tabs { display: inline-flex; flex-wrap: wrap; gap: 2px; border: 0; background: var(--panel-2); border-radius: 999px; padding: 4px; margin-bottom: 16px; }
+  #tab-buyrent .br-tabs button { border: 0; margin: 0; border-radius: 999px; padding: 8px 14px; font-size: 13.5px; }
+  #tab-buyrent .br-tabs button.on { background: #fff; color: var(--accent); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+  #tab-buyrent .br-fold { border-color: #e8ecf3; border-radius: 14px; background: #fff; }
+  #tab-buyrent .br-place, #tab-deal .note, #tab-buyrent .note { font-size: 13.5px; }
+  .rep-tools { border-top: 1px solid #e8ecf3; border-radius: 16px; padding: 10px 12px; }
+  .rtype { background: var(--panel-2); padding: 4px; }
+  .rtype button { color: var(--muted); }
+  .rtype button:hover { color: var(--text); }
+  .rtype button.on { background: #fff; color: var(--accent); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+  .rep-tools .rep-print { background: var(--accent); border-color: var(--accent); box-shadow: 0 8px 18px -10px rgba(30, 64, 175, .8); border-radius: 999px; }
+  .rep-tools .rep-print:hover { background: #1e3a8a; border-color: #1e3a8a; }
+  #tab-report .paper-wrap { background: #e9edf4; border-radius: 20px; padding: 20px; }
+  #tab-watch .w-tools { background: #fff; border: 1px solid #e8ecf3; border-radius: 16px; padding: 10px 12px 10px 16px; box-shadow: 0 4px 16px rgba(15, 23, 42, .05); margin-bottom: 14px; }
+  #tab-watch .w-tools .btn { border-radius: 999px; }
+  #tab-watch .w-row { border-color: #e8ecf3; border-radius: 18px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(15, 23, 42, .04); transition: box-shadow .15s, border-color .15s; }
+  #tab-watch .w-row:hover { border-color: #c7d2fe; box-shadow: 0 10px 24px -18px rgba(15, 23, 42, .45); }
+  @media (max-width: 640px) { #tab-report .paper-wrap { padding: 8px; border-radius: 14px; } }
+  @media print { #tab-report .paper-wrap { background: none; padding: 0; border-radius: 0; } }
+  /* ---------- members: no sales blocks ---------- */
+  body.member .lockrow { display: none; }
+  /* ---------- members: Home ---------- */
+  .hm-hero { background: radial-gradient(800px 320px at 92% -30%, #2d4fd1 0, transparent 60%), radial-gradient(600px 300px at -5% 120%, #4c1d95 0, transparent 60%), #0f1f4d; color: #fff; border-radius: 20px; padding: 26px 28px 24px; margin-bottom: 18px; }
+  .hm-eye { font: 700 12px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: #c4b5fd; }
+  .hm-hero h1 { color: #fff; font-size: 30px; margin: 4px 0 2px; }
+  .hm-sub { color: #c7d4f5; margin: 0 0 16px; font-size: 14.5px; }
+  .hm-find { position: relative; max-width: 720px; }
+  .hm-find input { width: 100%; font: 16px var(--sans); border: 0; border-radius: 999px; padding: 14px 20px; box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .5); }
+  .hm-find input:focus { outline: 3px solid #c4b5fd; }
+  .hm-place { margin-top: 14px; background: #fff; color: var(--text); border-radius: 16px; padding: 16px 18px; max-width: 720px; }
+  .hm-place h3 { margin: 0 0 10px; font: 700 18px var(--slab); color: #172b6b; }
+  .hm-sc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .hm-sc div { background: var(--panel-2); border-radius: 12px; padding: 8px 10px; }
+  .hm-sc span { display: block; font-size: 12px; color: var(--muted); }
+  .hm-sc b { font: 700 22px var(--slab); color: #172b6b; }
+  .hm-go { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hm-go button { border: 1px solid #c7d2fe; background: #fff; color: var(--accent); border-radius: 999px; padding: 7px 13px; font: 600 13.5px var(--sans); cursor: pointer; }
+  .hm-go button:hover { background: var(--accent-soft); }
+  .hm-go button[disabled] { opacity: .45; cursor: default; }
+  .hm-go button.saved { background: var(--gold-soft); border-color: #c4b5fd; color: var(--gold); }
+  .hm-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  .hm-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+  .hm-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .hm-h h3 { margin: 0; font: 700 17px var(--slab); color: #172b6b; }
+  .hm-h a { font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .hm-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid #f0f1f4; cursor: pointer; }
+  .hm-row:first-child { border-top: 0; }
+  .hm-row:hover .hm-n { color: var(--accent); }
+  .hm-n { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hm-v { font: 700 16px var(--slab); color: #172b6b; }
+  .hm-d { font-size: 12px; font-weight: 700; min-width: 46px; text-align: right; } .hm-d.up { color: var(--good); } .hm-d.dn { color: var(--bad); } .hm-d.eq { color: var(--muted); font-weight: 500; }
+  .hm-empty { color: var(--muted); font-size: 14px; padding: 6px 0; }
+  .hm-seg { display: inline-flex; background: var(--panel-2); border-radius: 999px; padding: 3px; margin-bottom: 6px; }
+  .hm-seg button { border: 0; background: none; border-radius: 999px; padding: 5px 12px; font: 600 12.5px var(--sans); color: var(--muted); cursor: pointer; }
+  .hm-seg button.on { background: #fff; color: var(--accent); box-shadow: 0 1px 4px rgba(0, 0, 0, .1); }
+  .hm-top { list-style: none; margin: 0; padding: 0; counter-reset: hm; }
+  .hm-top li { counter-increment: hm; } .hm-top .hm-row::before { content: counter(hm); width: 22px; height: 22px; border-radius: 50%; background: var(--gold-soft); color: var(--gold); font: 700 12px var(--sans); display: grid; place-items: center; flex: none; }
+  .hm-tools-h { font: 700 20px var(--slab); color: #172b6b; margin: 26px 0 12px; }
+  .hm-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .hm-tools > * { display: grid; grid-template-columns: 40px 1fr; gap: 0 12px; align-items: center; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; font: inherit; color: var(--text); cursor: pointer; text-decoration: none; transition: transform .15s, box-shadow .15s; }
+  .hm-tools > *:hover { transform: translateY(-2px); box-shadow: 0 12px 26px -18px rgba(15, 23, 42, .4); }
+  .hm-tools i { grid-row: span 2; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); font-style: normal; font-size: 19px; }
+  .hm-tools b { font-size: 14.5px; } .hm-tools span { font-size: 12.5px; color: var(--muted); }
+  @media (max-width: 800px) { .hm-grid, .hm-tools { grid-template-columns: minmax(0, 1fr); } .hm-hero { padding: 20px 18px; } .hm-hero h1 { font-size: 24px; } }
+  /* ---------- members: account button and menu (instead of the big plan box) ---------- */
+  .acct .m-wrap { position: relative; }
+  .acct .m-chip { display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px 4px 4px; font: 600 14px var(--sans); color: var(--text); cursor: pointer; }
+  .acct .m-chip:hover { border-color: #9ca3af; }
+  .acct .m-av { width: 30px; height: 30px; border-radius: 50%; background: #1e40af; color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .acct .m-chip.prem .m-av { background: #6d28d9; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #c4b5fd; }
+  .acct .m-pb { font-weight: 700; font-size: 11px; color: #6d28d9; background: #ede9fe; border-radius: 999px; padding: 2px 8px; }
+  .acct .m-nm { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acct .m-menu { position: absolute; right: 0; top: calc(100% + 8px); width: 290px; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px rgba(15, 23, 42, .16); padding: 8px; z-index: 200; color: var(--text); }
+  .acct .m-menu[hidden] { display: none; }
+  .acct .m-who { padding: 8px 10px 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; overflow-wrap: anywhere; }
+  .acct .m-who b { display: block; font-size: 15px; } .acct .m-who span { font-size: 13px; color: var(--muted); }
+  .acct .m-plan { margin-top: 8px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+  .acct .m-plan em { display: inline-block; font-style: normal; font-weight: 700; color: #6d28d9; background: #ede9fe; border-radius: 999px; padding: 2px 9px; margin-bottom: 4px; }
+  .acct .m-plan em.off { color: var(--muted); background: var(--panel-2); }
+  .acct .m-menu a, .acct .m-menu button { display: block; width: 100%; text-align: left; border: 0; background: none; border-radius: 8px; padding: 9px 10px; font: 600 14px var(--sans); color: var(--text); text-decoration: none; cursor: pointer; }
+  .acct .m-menu a:hover, .acct .m-menu button:hover { background: var(--panel-2); }
+  .acct .m-menu .m-out { color: var(--muted); font-weight: 500; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; margin-top: 6px; }
+  @media (max-width: 560px) { .acct .m-nm, .acct .m-pb { display: none; } .acct .m-chip { padding: 3px; } .acct { margin-left: auto; } }
+  .top:has(.m-chip.prem) .prem-badge { display: none; }
+  .top:has(.m-chip) .acct { margin-left: auto; }
+
+  /* ---------- Premium landing (what visitors without Premium see) ---------- */
+  /* the plan box steps aside for the landing's own pricing, unless it has news (checkout cancelled, an error) */
+  body.locked .planbox:not(.ok):not(.has-msg) { display: none; }
+  body.locked .lockrow { display: none; }
+  body.locked main { max-width: none; padding: 0; }
+  body.locked main > .no-print:last-of-type { max-width: 1100px; margin: 0 auto !important; padding: 0 20px 40px; }
+  body.locked .planbox { max-width: 1060px; margin: 18px auto 0; }
+  .lp { --navy: #0f1f4d; --cta: #e76f51; --cta-d: #d35d40; }
+  .lp-wrap { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+  .lp-sec { padding: 56px 0; }
+  .lp-sec.alt { background: #fff; border-block: 1px solid var(--line); }
+  .lp-eyebrow { display: inline-flex; align-items: center; gap: 6px; font: 700 12px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+  .lp h2 { font: 700 30px/1.2 var(--slab); color: #172b6b; margin: 6px 0 8px; }
+  .lp .lp-sub { color: var(--muted); font-size: 16px; max-width: 680px; margin: 0 0 26px; }
+  .lp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; padding: 13px 24px; font: 700 15px var(--sans); cursor: pointer; text-decoration: none; background: var(--cta); color: #fff; box-shadow: 0 8px 20px -8px rgba(231, 111, 81, .7); }
+  .lp-btn:hover { background: var(--cta-d); }
+  .lp-btn.ghost { background: transparent; color: #fff; border: 1.5px solid rgba(255, 255, 255, .45); box-shadow: none; }
+  .lp-btn.ghost:hover { background: rgba(255, 255, 255, .08); }
+  .lp-btn.line { background: #fff; color: var(--accent); border: 1.5px solid #c7d2fe; box-shadow: none; }
+  .lp-btn.line:hover { background: var(--accent-soft); }
+  .lp-btn[disabled] { opacity: .6; cursor: wait; }
+  /* hero */
+  .lp-hero { background: radial-gradient(900px 420px at 88% -10%, #2d4fd1 0, transparent 60%), radial-gradient(700px 380px at -5% 110%, #4c1d95 0, transparent 60%), var(--navy); color: #fff; }
+  .lp-hero .lp-wrap { display: grid; grid-template-columns: 1.05fr .95fr; gap: 44px; align-items: center; padding-top: 58px; padding-bottom: 64px; }
+  .lp-hero .lp-eyebrow { color: #c4b5fd; }
+  .lp-hero h1 { font: 700 44px/1.1 var(--slab); color: #fff; margin: 10px 0 14px; letter-spacing: -.01em; }
+  .lp-hero h1 em { font-style: normal; color: #fbbf9f; }
+  .lp-hero .lp-lead { font-size: 17px; line-height: 1.6; color: #c7d4f5; margin: 0 0 24px; max-width: 540px; }
+  .lp-ctas { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .lp-trust { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 20px; font-size: 13.5px; color: #a9b8e6; }
+  .lp-trust span::before { content: "✓ "; color: #86efac; font-weight: 700; }
+  .lp-stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 6px 30px; margin-top: 28px; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, .14); }
+  .lp-stats b { display: block; font: 700 24px var(--slab); color: #fff; }
+  .lp-stats span { font-size: 12.5px; color: #a9b8e6; }
+  /* sample score card in the hero */
+  .lp-mock { background: #fff; color: var(--text); border-radius: 18px; padding: 20px 22px 18px; box-shadow: 0 30px 70px -24px rgba(0, 0, 0, .55); position: relative; }
+  .lp-mock .lp-tag { position: absolute; top: -11px; right: 18px; background: #fbbf24; color: #78350f; font: 700 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: 4px 10px; }
+  .lp-mock h3 { margin: 0; font: 700 19px var(--slab); color: #172b6b; }
+  .lp-mock .lp-k { font-size: 12.5px; color: var(--muted); margin: 2px 0 14px; }
+  .lp-score { display: grid; grid-template-columns: 1fr 44px; align-items: center; gap: 4px 12px; margin-bottom: 12px; }
+  .lp-score span { font-size: 13.5px; font-weight: 600; }
+  .lp-score b { font: 700 20px var(--slab); text-align: right; color: #172b6b; }
+  .lp-score i { grid-column: 1 / -1; display: block; height: 8px; border-radius: 4px; background: #eef1f6; overflow: hidden; }
+  .lp-score i::after { content: ""; display: block; height: 100%; width: var(--w); border-radius: 4px; background: linear-gradient(90deg, #6d28d9, #1e40af); }
+  .lp-verdict { display: flex; gap: 10px; align-items: flex-start; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 10px 12px; font-size: 13px; color: #14532d; margin-top: 4px; }
+  .lp-verdict b { display: block; font-size: 14px; }
+  .lp-flag { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 7px 10px; margin-top: 8px; }
+  /* what you get */
+  .lp-feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .lp-feat { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 20px; transition: transform .15s, box-shadow .15s; }
+  .lp-feat:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgba(15, 23, 42, .35); }
+  .lp-feat .lp-ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 21px; background: var(--gold-soft); margin-bottom: 12px; }
+  .lp-feat h3 { margin: 0 0 6px; font: 700 17px var(--slab); color: #172b6b; }
+  .lp-feat p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
+  .lp-feat.wide { grid-column: span 3; display: grid; grid-template-columns: auto 1fr; gap: 0 16px; align-items: center; background: linear-gradient(90deg, var(--gold-soft), #fff 70%); }
+  .lp-feat.wide .lp-ic { margin: 0; grid-row: span 2; background: #fff; }
+  /* peek inside: sample previews */
+  .lp-peek { display: grid; grid-template-columns: 250px 1fr; gap: 20px; align-items: start; }
+  .lp-ptabs { display: flex; flex-direction: column; gap: 6px; }
+  .lp-ptabs button { text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 12px 14px; font: 600 14.5px var(--sans); color: var(--text); cursor: pointer; }
+  .lp-ptabs button small { display: block; font-weight: 400; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .lp-ptabs button.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .lp-screen { background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 50px -30px rgba(15, 23, 42, .45); overflow: hidden; }
+  .lp-bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--panel-2); font-size: 12.5px; color: var(--muted); }
+  .lp-bar i { width: 10px; height: 10px; border-radius: 50%; background: #d1d5db; }
+  .lp-bar span { margin-left: 8px; } .lp-bar em { margin-left: auto; font-style: normal; font-weight: 700; color: #92400e; background: #fef3c7; border-radius: 999px; padding: 2px 9px; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+  .lp-pane { padding: 20px 22px 22px; }
+  .lp-pane[hidden] { display: none; }
+  .lp-pane h4 { margin: 0 0 4px; font: 700 18px var(--slab); color: #172b6b; }
+  .lp-pane .lp-k { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
+  .lp-rank { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .lp-rank th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: 0 8px 8px; border-bottom: 1px solid var(--line); }
+  .lp-rank td { padding: 10px 8px; border-bottom: 1px solid #f0f1f4; }
+  .lp-rank td:first-child { font-weight: 700; color: var(--muted); width: 30px; }
+  .lp-rank .lp-pill { display: inline-block; min-width: 44px; text-align: center; border-radius: 999px; padding: 2px 8px; font-weight: 700; background: #dcfce7; color: #166534; }
+  .lp-rank .lp-pill.mid { background: #fef9c3; color: #854d0e; }
+  .lp-rank tr.blur td { filter: blur(4px); user-select: none; }
+  .lp-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .lp-tile { border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .lp-tile span { font-size: 12.5px; color: var(--muted); display: block; }
+  .lp-tile b { font: 700 26px var(--slab); color: #172b6b; }
+  .lp-tile small { display: block; font-size: 12px; color: var(--good); font-weight: 600; margin-top: 2px; }
+  .lp-tile small.bad { color: var(--bad); }
+  .lp-why { margin: 14px 0 0; padding: 0; list-style: none; font-size: 13.5px; color: var(--muted); display: grid; gap: 6px; }
+  .lp-why li::before { content: "▲ "; color: var(--good); font-size: 11px; } .lp-why li.dn::before { content: "▼ "; color: var(--bad); }
+  .lp-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .lp-cmp > div { border-radius: 14px; padding: 14px 16px; border: 1px solid var(--line); }
+  .lp-cmp > div.win { border-color: #86efac; background: #f0fdf4; }
+  .lp-cmp b { display: block; font: 700 22px var(--slab); color: #172b6b; }
+  .lp-cmp span { font-size: 13px; color: var(--muted); }
+  .lp-chart { width: 100%; height: auto; display: block; margin-top: 14px; }
+  .lp-paper { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; background: #eef0f4; border-radius: 12px; padding: 16px; }
+  .lp-paper > div { background: #fff; border-radius: 6px; box-shadow: 0 6px 16px -10px rgba(0, 0, 0, .4); padding: 16px; aspect-ratio: 8.5 / 11; font-size: 9.5px; color: var(--muted); overflow: hidden; }
+  .lp-paper b { display: block; font: 700 13px var(--slab); color: #172b6b; }
+  .lp-paper .ln { height: 6px; border-radius: 3px; background: #eceef2; margin: 7px 0; } .lp-paper .ln.s { width: 60%; } .lp-paper .ln.m { width: 82%; }
+  .lp-paper .bx { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 10px 0; }
+  .lp-paper .bx i { height: 34px; border-radius: 5px; background: var(--accent-soft); }
+  .lp-paper .ch { height: 70px; border-radius: 6px; background: linear-gradient(180deg, #e8eefc, #fff); position: relative; margin: 10px 0; overflow: hidden; }
+  .lp-paper .ch::after { content: ""; position: absolute; inset: 30% 6% 22% 6%; border-top: 2.5px solid #1e40af; transform: skewY(-8deg); }
+  .lp-note { font-size: 12px; color: var(--muted); margin: 12px 0 0; }
+  /* pricing */
+  .lp-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 340px)); gap: 18px; justify-content: center; }
+  .lp-plan { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 26px 24px 24px; position: relative; display: flex; flex-direction: column; }
+  .lp-plan.best { border: 2px solid var(--gold); box-shadow: 0 24px 50px -30px rgba(109, 40, 217, .55); }
+  .lp-plan .lp-badge { position: absolute; top: -13px; left: 24px; background: var(--gold); color: #fff; font: 700 11.5px var(--sans); letter-spacing: .05em; text-transform: uppercase; border-radius: 999px; padding: 4px 11px; }
+  .lp-plan h3 { margin: 0; font: 600 15px var(--sans); color: var(--muted); }
+  .lp-price { font: 700 42px/1 var(--slab); color: #172b6b; margin: 10px 0 4px; }
+  .lp-price small { font: 500 15px var(--sans); color: var(--muted); }
+  .lp-plan .lp-per { font-size: 13.5px; color: var(--muted); min-height: 20px; }
+  .lp-plan ul { list-style: none; margin: 18px 0 22px; padding: 0; display: grid; gap: 8px; font-size: 14px; }
+  .lp-plan li::before { content: "✓"; color: var(--good); font-weight: 700; margin-right: 8px; }
+  .lp-plan .lp-btn { margin-top: auto; width: 100%; }
+  .lp-plan:not(.best) .lp-btn { background: var(--accent); box-shadow: none; } .lp-plan:not(.best) .lp-btn:hover { background: #1e3a8a; }
+  .lp-small { text-align: center; font-size: 13.5px; color: var(--muted); margin: 18px 0 0; }
+  .lp-small a { font-weight: 600; }
+  .lp-promo { text-align: center; font-size: 14px; font-weight: 600; color: var(--good); margin: 0 0 16px; }
+  /* data sources */
+  .lp-srcs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .lp-srcs span { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font-size: 13.5px; font-weight: 600; color: #172b6b; }
+  .lp-src-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: center; }
+  .lp-pts { display: grid; gap: 14px; }
+  .lp-pts div { display: grid; grid-template-columns: 36px 1fr; gap: 12px; align-items: start; font-size: 14.5px; color: var(--muted); }
+  .lp-pts div b { display: block; color: var(--text); }
+  .lp-pts i { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); font-style: normal; font-size: 18px; }
+  /* FAQ */
+  .lp-faq { max-width: 780px; }
+  .lp-faq details { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 0 18px; margin-bottom: 10px; }
+  .lp-faq summary { cursor: pointer; list-style: none; padding: 16px 0; font-weight: 600; font-size: 15.5px; display: flex; justify-content: space-between; gap: 12px; }
+  .lp-faq summary::-webkit-details-marker { display: none; }
+  .lp-faq summary::after { content: "+"; font-size: 20px; line-height: 1; color: var(--accent); }
+  .lp-faq details[open] summary::after { content: "−"; }
+  .lp-faq details p { margin: 0 0 16px; color: var(--muted); font-size: 14.5px; line-height: 1.6; }
+  /* final call */
+  .lp-end { background: var(--navy); color: #fff; text-align: center; }
+  .lp-end h2 { color: #fff; }
+  .lp-end .lp-sub { color: #c7d4f5; margin-inline: auto; }
+  .lp-end .lp-ctas { justify-content: center; }
+  @media (max-width: 920px) {
+    .lp-hero .lp-wrap { grid-template-columns: 1fr; gap: 34px; padding-top: 36px; padding-bottom: 44px; }
+    .lp-hero h1 { font-size: 34px; }
+    .lp-feats { grid-template-columns: 1fr 1fr; } .lp-feat.wide { grid-column: span 2; }
+    .lp-peek { grid-template-columns: 1fr; }
+    .lp-ptabs { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+    .lp-ptabs button { flex: none; } .lp-ptabs button small { display: none; }
+    .lp-src-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .lp-sec { padding: 40px 0; }
+    .lp h2 { font-size: 24px; }
+    .lp-hero h1 { font-size: 29px; }
+    .lp-hero .lp-lead { font-size: 15.5px; }
+    .lp-stats { grid-template-columns: repeat(3, 1fr); gap: 6px 12px; } .lp-stats b { font-size: 20px; }
+    .lp-feats { grid-template-columns: 1fr; } .lp-feat.wide { grid-column: auto; }
+    .lp-3 { grid-template-columns: 1fr 1fr; } .lp-3 .lp-tile:last-child { grid-column: span 2; }
+    .lp-plans { grid-template-columns: 1fr; }
+    .lp-paper { grid-template-columns: 1fr; } .lp-paper > div:last-child { display: none; }
+    .lp-pane { padding: 16px; }
+    .lp-rank { font-size: 13px; } .lp-rank .hide-sm { display: none; }
+    .lp-ctas .lp-btn { flex: 1 1 100%; }
+  }</style>
 </head>
 <body>
 <header class="top"><div class="in">
   <a class="logo" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#1e40af"/><path d="M14 20l11-5 14 5 11-5v29l-11 5-14-5-11 5z" fill="none" stroke="#e8eefc" stroke-width="3.5" stroke-linejoin="round"/><path d="M25 15v29M39 20v29" stroke="#9db4ef" stroke-width="3.5"/></svg>Open Housing Atlas</a>
-  <a class="maplink" href="/us/">🗺️ Open the map</a>
+  <span class="maplinks"><a class="maplink" href="/us/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span>US map</span></a><a class="maplink" href="/armenia/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span>Armenia map</span></a></span>
   <span class="prem-badge">★ Premium</span>
   <div class="acct" id="acct" aria-live="polite"></div>
-</div>
+</div></header>
 <nav class="tabs" role="tablist">
-  <button type="button" class="on" data-tab="top">🏆 Top markets</button>
-  <button type="button" data-tab="score">📈 Outlook scores</button>
-  <button type="button" data-tab="buyrent">🏠 Buy or rent</button>
-  <button type="button" data-tab="deal">🧮 Deal analyzer</button>
-  <button type="button" data-tab="report">🖨️ Printable report</button>
-  <button type="button" data-tab="watch">⭐ Watchlist <span class="wcount" id="wCount"></span></button>
-</nav></header>
+  <button type="button" class="on" data-tab="home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg><span class="tl">Home</span></button>
+  <button type="button" data-tab="top" title="Top markets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8 21h8M9.5 17h5"/></svg><span class="tl">Top markets</span></button>
+  <button type="button" data-tab="score" title="Outlook scores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span class="tl">Outlook scores</span></button>
+  <button type="button" data-tab="buyrent" title="Buy or rent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M6 21h12M5 7h14"/><path d="M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/></svg><span class="tl">Buy or rent</span></button>
+  <button type="button" data-tab="deal" title="Deal analyzer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5V18M8.5 18h.01M12 18h.01"/></svg><span class="tl">Deal analyzer</span></button>
+  <button type="button" data-tab="report" title="Printable report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg><span class="tl">Printable report</span></button>
+  <button type="button" data-tab="watch" title="Watchlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span class="tl">Watchlist</span><span class="wcount" id="wCount"></span></button>
+</nav>
 <main>
   <div class="planbox no-print" id="planBox" hidden></div>
   <p id="loading" class="note">Checking your Premium access…</p>
 
-  <section id="tab-locked" hidden>
-    <h1>★ Premium</h1>
-    <p class="lead">Our own outlook scores for every US ZIP code, county, metro area and state, built only from government data. Sign up and choose a plan above to unlock them.</p>
-    <div class="locked-grid">
-      <div><b>🏘️ Neighborhoods</b>Color any county's 84,000+ US neighborhoods by income, home value, rent, flood or fire risk, walkability and more, and open any one for all its numbers. Pick Hood ★ on the map.</div>
-      <div><b>🏆 Top markets</b>Rank every metro area, county or ZIP code by growth, price or rent outlook, in the whole US or one state. Download the full list.</div>
-      <div><b>📈 Outlook scores</b>Three scores from 1 to 10 for any place, with every measure behind them and how reliable each score proved in back-tests.</div>
-      <div><b>🏠 Buy or rent</b>For any place: buy now or wait a year, what owning since any year really earned, whether it beat renting, and similar places, all on government data.</div>
-      <div><b>🧮 Deal analyzer</b>Does a rental make money? Monthly cash flow, cap rate, cash-on-cash return, break-even rent and a 10-year view, with local tax, insurance, upkeep, vacancy and HUD rents filled in.</div>
-      <div><b>🖨️ Printable reports</b>A clean two-page report for home buyers or investors, with your name on it, ready to print or save as PDF.</div>
-      <div><b>⭐ Watchlist</b>Save the places you're watching and see how their scores change after each data update.</div>
+  <section id="tab-locked" class="lp" hidden>
+    <!-- hero -->
+    <div class="lp-hero">
+      <div class="lp-wrap">
+        <div>
+          <span class="lp-eyebrow">★ Open Housing Atlas Premium</span>
+          <h1>Know where a market is <em>heading</em>, not just where it's been.</h1>
+          <p class="lp-lead">Outlook scores, rankings, buy-or-rent answers and rental math for every US ZIP code, county, metro area and state. Built only from government data, and tested against what really happened.</p>
+          <div class="lp-ctas">
+            <a class="lp-btn" href="#lp-pricing">Get Premium</a>
+            <a class="lp-btn ghost" href="#lp-peek">See what's inside</a>
+          </div>
+          <div class="lp-trust"><span>Cancel online any time</span><span>No ads</span><span>Sign in with just your email</span></div>
+          <div class="lp-stats">
+            <div><b>32,000+</b><span>ZIP codes scored</span></div>
+            <div><b>84,000+</b><span>neighborhoods</span></div>
+            <div><b>3</b><span>outlook scores, 1 to 10</span></div>
+          </div>
+        </div>
+        <div class="lp-mock" aria-label="Sample score card with illustrative numbers">
+          <span class="lp-tag">Sample</span>
+          <h3>Outlook scores</h3>
+          <p class="lp-k">A growing mid-size county · illustrative numbers</p>
+          <div class="lp-score" style="--w:84%"><span>📈 Growth outlook</span><b>8.4</b><i></i></div>
+          <div class="lp-score" style="--w:71%"><span>🏠 Price appreciation outlook</span><b>7.1</b><i></i></div>
+          <div class="lp-score" style="--w:63%"><span>🔑 Rent appreciation outlook</span><b>6.3</b><i></i></div>
+          <div class="lp-verdict"><span>🏠</span><div><b>Buy or rent: buying wins after 6 years</b>Owning the typical home beat renting and investing the difference.</div></div>
+          <div class="lp-flag">🚩 Red flag: home-purchase mortgage applications down 12% in a year</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- what you get -->
+    <div class="lp-sec">
+      <div class="lp-wrap">
+        <span class="lp-eyebrow">What you get</span>
+        <h2>Seven tools for your next move</h2>
+        <p class="lp-sub">Whether you're buying a home, picking a city or running numbers on a rental, Premium answers the questions the free map can't.</p>
+        <div class="lp-feats">
+          <div class="lp-feat"><div class="lp-ic">📈</div><h3>Outlook scores</h3><p>Three scores from 1 to 10 for any place: growth, home prices and rents. See every measure behind each score and how reliable it proved in back-tests.</p></div>
+          <div class="lp-feat"><div class="lp-ic">🏆</div><h3>Top markets</h3><p>Rank every metro area, county or ZIP code by growth, price or rent outlook, across the US or in one state. Download the full list.</p></div>
+          <div class="lp-feat"><div class="lp-ic">🏠</div><h3>Buy or rent</h3><p>Buy now or wait a year? What owning really earned since any year, whether it beat renting, and similar places to look at.</p></div>
+          <div class="lp-feat"><div class="lp-ic">🧮</div><h3>Deal analyzer</h3><p>Does a rental make money? Cash flow, cap rate, cash-on-cash return, break-even rent and a 10-year view, with local costs and HUD rents filled in.</p></div>
+          <div class="lp-feat"><div class="lp-ic">🖨️</div><h3>Printable reports</h3><p>A clean two-page report for buyers or investors, with your name on it. Print it or save it as a PDF to share with a client.</p></div>
+          <div class="lp-feat"><div class="lp-ic">⭐</div><h3>Watchlist</h3><p>Save the places you're watching and see how their scores move after each data update. Download it as a spreadsheet.</p></div>
+          <div class="lp-feat wide"><div class="lp-ic">🏘️</div><h3>Neighborhoods and every 🔒 layer on the US map</h3><p>Color any county's neighborhoods by income, home value, rent, flood or fire risk, walkability and more, and unlock the map's government data layers: Census, jobs and pay, migration, schools, hazards and more.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- peek inside: sample previews -->
+    <div class="lp-sec alt" id="lp-peek">
+      <div class="lp-wrap">
+        <span class="lp-eyebrow">Peek inside</span>
+        <h2>See it before you buy</h2>
+        <p class="lp-sub">What each tool looks like. These samples use made-up numbers; with Premium you get the real ones for any place you pick.</p>
+        <div class="lp-peek">
+          <div class="lp-ptabs" role="tablist" aria-label="Sample previews">
+            <button type="button" class="on" data-peek="top" role="tab" aria-selected="true">🏆 Top markets<small>Rank places by outlook</small></button>
+            <button type="button" data-peek="score" role="tab" aria-selected="false">📈 Outlook scores<small>What's behind each score</small></button>
+            <button type="button" data-peek="br" role="tab" aria-selected="false">🏠 Buy or rent<small>Owning vs renting, in dollars</small></button>
+            <button type="button" data-peek="deal" role="tab" aria-selected="false">🧮 Deal analyzer<small>Does the rental pay?</small></button>
+            <button type="button" data-peek="rep" role="tab" aria-selected="false">🖨️ Printable report<small>Two pages, your name on it</small></button>
+          </div>
+          <div class="lp-screen">
+            <div class="lp-bar"><i></i><i></i><i></i><span>openhousingatlas.com/premium</span><em>Sample</em></div>
+            <div class="lp-pane" data-pane="top">
+              <h4>Top metro areas by growth outlook</h4>
+              <p class="lp-k">All of the US · best first</p>
+              <table class="lp-rank">
+                <thead><tr><th>#</th><th>Metro area</th><th class="hide-sm">Price outlook</th><th>Growth</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>A fast-growing Sun Belt metro</td><td class="hide-sm">7.8</td><td><span class="lp-pill">9.3</span></td></tr>
+                  <tr><td>2</td><td>A Mountain West tech hub</td><td class="hide-sm">7.2</td><td><span class="lp-pill">9.0</span></td></tr>
+                  <tr><td>3</td><td>A Southeast college town</td><td class="hide-sm">6.9</td><td><span class="lp-pill">8.8</span></td></tr>
+                  <tr class="blur" aria-hidden="true"><td>4</td><td>A Texas suburb metro</td><td class="hide-sm">6.4</td><td><span class="lp-pill">8.6</span></td></tr>
+                  <tr class="blur" aria-hidden="true"><td>5</td><td>A Carolina coastal metro</td><td class="hide-sm">6.1</td><td><span class="lp-pill mid">8.3</span></td></tr>
+                </tbody>
+              </table>
+              <p class="lp-note">Switch to counties or ZIP codes, pick one state, sort weakest first, or download the whole list.</p>
+            </div>
+            <div class="lp-pane" data-pane="score" hidden>
+              <h4>Growth outlook: 8.4 out of 10</h4>
+              <p class="lp-k">A growing mid-size county · compared with every other county</p>
+              <div class="lp-3">
+                <div class="lp-tile"><span>Population, 5 years</span><b>+9.6%</b><small>Faster than 91% of counties</small></div>
+                <div class="lp-tile"><span>Jobs, 1 year</span><b>+3.1%</b><small>Faster than 84%</small></div>
+                <div class="lp-tile"><span>Home-purchase loans</span><b>−4%</b><small class="bad">Slower than last year</small></div>
+              </div>
+              <ul class="lp-why">
+                <li>More people moving in than out for 6 years in a row</li>
+                <li>Pay rising faster than prices</li>
+                <li class="dn">New building permits down from their peak</li>
+              </ul>
+              <p class="lp-note">Every score shows the measures behind it, and how well it predicted the next years in back-tests.</p>
+            </div>
+            <div class="lp-pane" data-pane="br" hidden>
+              <h4>Buying since 2016 vs renting</h4>
+              <p class="lp-k">The typical home · 20% down · illustrative numbers</p>
+              <div class="lp-cmp">
+                <div class="win"><span>🏠 Owner's wealth today</span><b>$186,400</b><span>home equity after costs</span></div>
+                <div><span>🔑 Renter who invested the difference</span><b>$142,900</b><span>in a stock index fund</span></div>
+              </div>
+              <svg class="lp-chart" viewBox="0 0 600 150" role="img" aria-label="Sample chart: owning pulls ahead of renting after year six">
+                <line x1="30" y1="130" x2="590" y2="130" stroke="#e5e7eb"/>
+                <polyline points="30,128 100,124 170,118 240,108 310,92 380,78 450,60 520,40 590,22" fill="none" stroke="#1e40af" stroke-width="3" stroke-linejoin="round"/>
+                <polyline points="30,120 100,113 170,105 240,97 310,90 380,82 450,74 520,64 590,54" fill="none" stroke="#e76f51" stroke-width="3" stroke-dasharray="6 5" stroke-linejoin="round"/>
+                <text x="590" y="16" text-anchor="end" font-size="12" fill="#1e40af" font-weight="700">Owning</text>
+                <text x="590" y="104" text-anchor="end" font-size="12" fill="#e76f51" font-weight="700">Renting + investing</text>
+              </svg>
+              <p class="lp-note">Also: buy now or wait a year, and places with a similar outlook.</p>
+            </div>
+            <div class="lp-pane" data-pane="deal" hidden>
+              <h4>3-bed rental · $285,000</h4>
+              <p class="lp-k">Rent $2,150 / month · local tax, insurance, upkeep and vacancy filled in</p>
+              <div class="lp-3">
+                <div class="lp-tile"><span>Monthly cash flow</span><b>+$212</b><small>After every cost</small></div>
+                <div class="lp-tile"><span>Cap rate</span><b>6.1%</b><small>Above the area's typical</small></div>
+                <div class="lp-tile"><span>Cash-on-cash</span><b>4.4%</b><small>On $71,000 invested</small></div>
+              </div>
+              <ul class="lp-why">
+                <li>Break-even rent: $1,940 / month</li>
+                <li>HUD fair market rent for 3 beds here: $2,080</li>
+                <li>10-year view: equity, cash flow and sale value year by year</li>
+              </ul>
+            </div>
+            <div class="lp-pane" data-pane="rep" hidden>
+              <h4>Home buyer's report</h4>
+              <p class="lp-k">Two pages for any place, with your name and contact details on it</p>
+              <div class="lp-paper" aria-hidden="true">
+                <div><b>A growing mid-size county</b>Home buyer's report · prepared by you<div class="bx"><i></i><i></i><i></i></div><div class="ln"></div><div class="ln m"></div><div class="ln s"></div><div class="ch"></div><div class="ln"></div><div class="ln m"></div></div>
+                <div><b>The market at a glance</b>Scores, red flags and sources<div class="ln m"></div><div class="ln"></div><div class="ln s"></div><div class="bx"><i></i><i></i><i></i></div><div class="ln"></div><div class="ln m"></div><div class="ln s"></div><div class="ln"></div></div>
+              </div>
+              <p class="lp-note">One click to print or save as PDF. An investor version focuses on rents, yields and cash flow.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- pricing -->
+    <div class="lp-sec" id="lp-pricing">
+      <div class="lp-wrap">
+        <div style="text-align:center"><span class="lp-eyebrow">Pricing</span><h2>One plan, everything included</h2>
+          <p class="lp-sub" style="margin-inline:auto">Every Premium tool and every 🔒 data layer, for every US place. The free maps stay free.</p></div>
+        <p class="lp-promo" id="lpPromo" hidden></p>
+        <div class="lp-plans">
+          <div class="lp-plan">
+            <h3>Monthly</h3>
+            <div class="lp-price">$12 <small>/ month</small></div>
+            <div class="lp-per">Billed every month</div>
+            <ul><li>All 7 Premium tools</li><li>Every 🔒 layer on the US map</li><li>Printable reports with your name</li><li>Cancel online any time</li></ul>
+            <button type="button" class="lp-btn" data-lp-buy="monthly">Get monthly</button>
+          </div>
+          <div class="lp-plan best">
+            <span class="lp-badge">Best value · 2 months free</span>
+            <h3>Yearly</h3>
+            <div class="lp-price">$120 <small>/ year</small></div>
+            <div class="lp-per">That's $10 a month, billed once a year</div>
+            <ul><li>Everything in Monthly</li><li>Save $24 a year</li><li>A reminder email before it renews</li><li>Cancel online any time</li></ul>
+            <button type="button" class="lp-btn" data-lp-buy="yearly">Get yearly</button>
+          </div>
+        </div>
+        <p class="lp-small" id="lpHow">You'll create your free account first with just your email, no password. <span id="lpHave">Already a member? <a href="#" data-lp-signin>Sign in</a></span></p>
+      </div>
+    </div>
+
+    <!-- data you can trust -->
+    <div class="lp-sec alt">
+      <div class="lp-wrap lp-src-grid">
+        <div>
+          <span class="lp-eyebrow">Data you can trust</span>
+          <h2>Built only from government data</h2>
+          <p class="lp-sub">Every Premium number comes from public US government sources, with the source and year shown next to it.</p>
+          <div class="lp-srcs"><span>Census Bureau</span><span>Bureau of Labor Statistics</span><span>IRS migration</span><span>HUD</span><span>Department of Defense</span><span>FHFA</span><span>CFPB mortgage data (HMDA)</span><span>FEMA</span><span>EPA</span><span>Federal Reserve</span><span>Treasury</span></div>
+        </div>
+        <div class="lp-pts">
+          <div><i>🧪</i><span><b>Back-tested</b>Each outlook score is checked against what actually happened in later years, and the page tells you how reliable it proved.</span></div>
+          <div><i>🔍</i><span><b>Nothing hidden</b>See every measure behind a score and how much it counts.</span></div>
+          <div><i>🔄</i><span><b>Kept up to date</b>We check every source for new releases twice a month and update automatically.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FAQ -->
+    <div class="lp-sec">
+      <div class="lp-wrap">
+        <span class="lp-eyebrow">Questions</span>
+        <h2>Good to know</h2>
+        <div class="lp-faq">
+          <details><summary>Do the free maps stay free?</summary><p>Yes. The US and Armenia maps stay free and open, with no sign-up. Premium adds the tools on this page and unlocks the 🔒 government data layers on the US map.</p></details>
+          <details><summary>Does Premium cover Armenia?</summary><p>Premium is for US places. The Armenia map is free, with all its data.</p></details>
+          <details><summary>How do I sign in?</summary><p>With just your email: we send you a sign-in link, no password needed. Use the same email on your phone and computer.</p></details>
+          <details><summary>Can I cancel?</summary><p>Yes, any time, online, under My account. Premium stays on until the end of the period you've paid for. Payments aren't refunded, so cancelling stops the next charge. You can also switch between monthly and yearly there.</p></details>
+          <details><summary>Is this financial advice?</summary><p>No. Scores, rankings and estimates are based on past data and can be wrong. Use them to research, and talk to a qualified professional before you buy, sell or rent.</p></details>
+        </div>
+      </div>
+    </div>
+
+    <!-- final call -->
+    <div class="lp-sec lp-end">
+      <div class="lp-wrap">
+        <h2>Make your next housing decision with the full picture</h2>
+        <p class="lp-sub">$12 a month, or $120 a year with 2 months free. Cancel any time.</p>
+        <div class="lp-ctas"><a class="lp-btn" href="#lp-pricing">Get Premium</a><a class="lp-btn ghost" href="/us/">Keep exploring the free map</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-home" hidden>
+    <div class="hm-hero">
+      <span class="hm-eye">★ Premium</span>
+      <h1 id="hmHello">Welcome back</h1>
+      <p class="hm-sub" id="hmPlan">Every outlook score, ranking and report for every US place.</p>
+      <div class="hm-find">
+        <input id="hmPick" placeholder="🔍 Look up a ZIP code, county, metro area, state or United States" aria-label="Look up a place" autocomplete="off">
+      </div>
+      <div class="hm-place" id="hmPlace" hidden></div>
+    </div>
+    <h2 class="hm-tools-h" style="margin-top:6px">Your tools</h2>
+    <div class="hm-tools">
+      <button type="button" data-go="top"><i>🏆</i><b>Top markets</b><span>Rank places by growth, price or rent outlook</span></button>
+      <button type="button" data-go="score"><i>📈</i><b>Outlook scores</b><span>Three scores and every measure behind them</span></button>
+      <button type="button" data-go="buyrent"><i>🏠</i><b>Buy or rent</b><span>Buy now or wait, owning vs renting in dollars</span></button>
+      <button type="button" data-go="deal"><i>🧮</i><b>Deal analyzer</b><span>Cash flow and returns on a rental</span></button>
+      <button type="button" data-go="report"><i>🖨️</i><b>Printable report</b><span>Two pages with your name, ready to print</span></button>
+      <a href="/us/"><i>🗺️</i><b>The map</b><span>Every 🔒 layer is unlocked for you</span></a>
+    </div>
+    <div class="hm-grid" style="margin-top:26px">
+      <div class="hm-card"><div class="hm-h"><h3>🏆 Strongest growth outlook</h3><a href="#top" data-go="top">All rankings →</a></div>
+        <div class="hm-seg" role="group" aria-label="Which places"><button type="button" class="on" data-hmlvl="metro">Metro areas</button><button type="button" data-hmlvl="county">Counties</button><button type="button" data-hmlvl="state">States</button></div>
+        <ol class="hm-top" id="hmTop"></ol></div>
+      <div class="hm-card"><div class="hm-h"><h3>⭐ Your watchlist</h3><a href="#watch" data-go="watch">Open →</a></div><div id="hmWatch"></div></div>
     </div>
   </section>
 
   <section id="tab-top" hidden>
-    <h1>Top markets</h1>
-    <p class="lead">Pick what matters to you and where to look. Every place is ranked by our outlook scores, built only from government data. Click a place for its full scores or a printable report.</p>
-    <div class="tm-mode" role="tablist" aria-label="How to use Top markets">
-      <button type="button" class="on" data-tmmode="list" role="tab" aria-selected="true">🏆 Browse the full list</button><button type="button" data-tmmode="find" role="tab" aria-selected="false">🔍 Find a place</button>
+    <div class="tx-head">
+      <span class="hm-eye">🏆 Leaderboard</span>
+      <h1>Top markets</h1>
+      <p>Every metro area, county and ZIP code ranked by our outlook scores, built only from government data. First pick what you want to rank by:</p>
+      <div class="tx-kinds" role="radiogroup" aria-label="Rank by">
+        <button type="button" class="on" data-tk="growth" role="radio" aria-checked="true"><i>📈</i><b>Growth outlook</b><span>More people and jobs coming</span></button>
+        <button type="button" data-tk="price" role="radio" aria-checked="false"><i>🏠</i><b>Price outlook</b><span>Home prices likely to rise</span></button>
+        <button type="button" data-tk="rent" role="radio" aria-checked="false"><i>🔑</i><b>Rent outlook</b><span>Rents likely to rise</span></button>
+      </div>
     </div>
-    <div class="tm-bar">
-      <label>Rank by<select id="tmKind"><option value="growth">📈 Growth outlook</option><option value="price">🏠 Price appreciation outlook</option><option value="rent">🔑 Rent appreciation outlook</option></select></label>
-      <label class="tm-l">Where<select id="tmWhere"><option value="">All of the US</option></select></label>
-      <label class="tm-l">Show<select id="tmLvl"><option value="metro" selected>Metro areas</option><option value="county">Counties</option><option value="zip">ZIP codes</option></select></label>
-      <label class="tm-l">Order<select id="tmDir"><option value="-1">Best first</option><option value="1">Weakest first</option></select></label>
-      <label class="tm-find">Metro area, county or ZIP code<input id="tmFind" type="search" placeholder="e.g. San Diego, Travis County or 92101" autocomplete="off"></label>
+    <div class="tm-bar tx-bar">
+      <input type="hidden" id="tmKind" value="growth"><input type="hidden" id="tmLvl" value="metro"><input type="hidden" id="tmDir" value="-1">
+      <div class="tx-seg" data-for="tmLvl" role="group" aria-label="Which places"><button type="button" class="on" data-v="metro">Metro areas</button><button type="button" data-v="county">Counties</button><button type="button" data-v="zip">ZIP codes</button></div>
+      <label class="tx-where"><span class="sr">Where</span><select id="tmWhere" aria-label="Where"><option value="">📍 All of the US</option></select></label>
+      <div class="tx-seg" data-for="tmDir" role="group" aria-label="Order"><button type="button" class="on" data-v="-1">Best first</button><button type="button" data-v="1">Weakest first</button></div>
+      <label class="tx-find"><input id="tmFind" type="search" placeholder="🔍 Find where a place ranks: San Diego, Travis County or 92101" aria-label="Find where a place ranks" autocomplete="off"></label>
     </div>
     <div id="tmList"></div>
   </section>
 
   <section id="tab-score" hidden>
-    <h1>Outlook scores</h1>
-    <p class="lead">Three scores from 1 to 10: how strongly a place is growing, and the outlook for home prices and for rents. Built only from government data (population, jobs, pay, mortgage applications, prices, HUD rents, vacancy), for every ZIP code, county, metro area, state and the US as a whole.</p>
-    <div class="pick"><input id="scorePick" list="countyList" placeholder="A ZIP code, county, metro area, state or United States" aria-label="Pick a ZIP code, county, metro area, state or the United States"><span class="note">Each place is compared with places of its own kind: ZIPs with ZIPs in their state, counties with counties, and so on.</span></div>
+    <div class="tx-head sx-head">
+      <span class="hm-eye">📈 Outlook scores</span>
+      <h1>How is this place doing?</h1>
+      <p>Three scores from 1 to 10 for every ZIP code, county, metro area, state and the US: how strongly it’s growing, and the outlook for home prices and for rents. Built only from government data.</p>
+      <div class="hm-find"><input id="scorePick" list="countyList" placeholder="🔍 Look up a ZIP code, county, metro area, state or United States" aria-label="Pick a ZIP code, county, metro area, state or the United States" autocomplete="off"></div>
+      <small class="sx-note">Each place is compared with places of its own kind: ZIP codes with ZIP codes in their state, counties with counties, and so on.</small>
+    </div>
     <div class="sgrid">
       <div class="card" id="scoreCard"></div>
       <div class="lists">
         <div class="lvl" role="group" aria-label="Which places to list"><button type="button" data-lvl="metro" class="on">Metro areas</button><button type="button" data-lvl="county">Counties (100k+)</button><button type="button" data-lvl="state">States</button></div>
-        <div class="card"><h3>🟢 Strongest <span class="kname">growth outlook</span></h3><ol id="topShort"></ol></div>
-        <div class="card"><h3>🔴 Weakest <span class="kname">growth outlook</span></h3><ol id="topOver"></ol></div>
+        <div class="card sx-lb up"><h3><i>▲</i>Strongest <span class="kname">growth outlook</span></h3><ol id="topShort"></ol></div>
+        <div class="card sx-lb dn"><h3><i>▼</i>Weakest <span class="kname">growth outlook</span></h3><ol id="topOver"></ol></div>
       </div>
     </div>
   </section>
 
   <section id="tab-buyrent" hidden>
-    <h1>Buy or rent</h1>
-    <p class="lead">For the typical home in any ZIP code, county, metro area, state or the US: is it cheaper to buy now or wait a year, what owning since any year really earned, whether renting and investing the difference would do better, and places like it. Built only from government data: mortgage records (HMDA), FHFA prices, HUD rents, Census, Treasury and the Federal Reserve.</p>
-    <div class="pick"><input id="brPick" list="countyList" placeholder="🔍 A ZIP code, county, metro area, state or United States" aria-label="Pick a ZIP code, county, metro area, state or the United States"></div>
+    <div class="tx-head xh">
+      <span class="hm-eye">🏠 Buy or rent</span>
+      <h1>Buy now, wait, or rent?</h1>
+      <p>For the typical home in any ZIP code, county, metro area, state or the US: buy now or wait a year, what owning really earned, and whether renting and investing the difference would do better. Built only from government data: HMDA mortgage records, FHFA, HUD, Census, Treasury and the Federal Reserve.</p>
+      <div class="hm-find"><input id="brPick" list="countyList" placeholder="🔍 Look up a ZIP code, county, metro area, state or United States" aria-label="Pick a ZIP code, county, metro area, state or the United States" autocomplete="off"></div>
+    </div>
     <div id="brOut"><p class="note">Pick a place above.</p></div>
   </section>
 
   <section id="tab-deal" hidden>
-    <h1>Deal analyzer</h1>
-    <p class="lead">Does a rental property make money? Pick where it is, enter the price, rent and bedrooms, and see the monthly cash flow, returns and the next 10 years. Local property tax, insurance, upkeep, vacancy and HUD rents are filled in from government data; change any of them.</p>
-    <div class="pick"><input id="dlPick" list="countyList" placeholder="🔍 A ZIP code, county or metro area" aria-label="Pick a ZIP code, county or metro area"></div>
+    <div class="tx-head xh">
+      <span class="hm-eye">🧮 Deal analyzer</span>
+      <h1>Does this rental make money?</h1>
+      <p>Pick where it is, enter the price, rent and bedrooms, and see the monthly cash flow, returns and the next 10 years. Local property tax, insurance, upkeep, vacancy and rents are filled in from government data; change any of them.</p>
+      <div class="hm-find"><input id="dlPick" list="countyList" placeholder="🔍 Look up a ZIP code, county or metro area" aria-label="Pick a ZIP code, county or metro area" autocomplete="off"></div>
+    </div>
     <div id="dlOut"><p class="note">Pick a place above.</p></div>
   </section>
 
   <section id="tab-watch" hidden>
-    <h1>Watchlist</h1>
-    <p class="lead">The places you’re keeping an eye on. See how their scores have moved since you saved them. Email alerts are coming soon.</p>
-    <div class="w-alerts">
-      <div><b>🔔 Email alerts · coming soon</b><span>Pick what you want to hear about now. When alerts start, they go to the email on your Premium account, at most once a week, after our twice-monthly data update.</span></div>
-      <label class="w-email">Your email<input type="email" placeholder="you@example.com" disabled title="Email alerts are coming soon"></label>
-      <p class="w-note">For now, your watchlist and alert choices are saved on this device.</p>
+    <div class="tx-head xh">
+      <span class="hm-eye">⭐ Watchlist</span>
+      <h1>Places you’re watching</h1>
+      <p>See how their scores have moved since you saved them. Save places from Home, Top markets or Outlook scores. Your watchlist is saved on this device.</p>
     </div>
     <div class="w-tools"><span id="wSum"></span><button type="button" class="btn" id="wCsv">⬇ Download as spreadsheet (CSV)</button></div>
     <div id="wList"></div>
-    <details class="w-sample"><summary>What an alert email looks like (made-up example)</summary>
-      <div class="w-mail"><b>Open Housing Atlas · Watchlist update</b><p>2 of your places changed since the last update:</p>
-        <p>📈 <b>Austin-Round Rock-San Marcos, TX metro area</b>: Growth outlook rose from <b>7.9</b> to <b>8.5</b> (more people moving in, faster job growth).</p>
-        <p>🚩 <b>ZIP 78704 · Austin, TX</b>: new red flag: home-purchase mortgage applications down 12% from a year before.</p>
-        <p style="color:var(--muted)">Change what you get or stop these emails on your Watchlist page.</p></div>
-    </details>
   </section>
 
   <section id="tab-report" hidden>
-    <h1>Printable report</h1>
-    <p class="lead">A clean two-page report per place, for home buyers or for investors, with your name on it, ready to print or save as PDF and hand to a client. Click the dashed fields to type your own details.</p>
-    <div class="rep-tools"><input id="repPick" class="rep-pick" list="countyList" placeholder="🔍 A ZIP code, county, metro area or state" aria-label="Pick a ZIP code, county, metro area or state for the report"><div class="rtype" role="group" aria-label="Report type"><button type="button" data-rtype="buy" class="on">🏠 Report for buyers</button><button type="button" data-rtype="inv">📈 Report for investors</button></div><button type="button" class="btn rep-print" onclick="print()">🖨️ Print or save as PDF</button></div>
+    <div class="tx-head xh no-print">
+      <span class="hm-eye">🖨️ Printable report</span>
+      <h1>A report with your name on it</h1>
+      <p>A clean two-page report per place, for home buyers or for investors, ready to print or save as PDF and hand to a client. Click the dashed fields to type your own details.</p>
+      <div class="hm-find"><input id="repPick" class="rep-pick" list="countyList" placeholder="🔍 Look up a ZIP code, county, metro area or state" aria-label="Pick a ZIP code, county, metro area or state for the report" autocomplete="off"></div>
+    </div>
+    <div class="rep-tools"><div class="rtype" role="group" aria-label="Report type"><button type="button" data-rtype="buy" class="on">🏠 Report for buyers</button><button type="button" data-rtype="inv">📈 Report for investors</button></div><button type="button" class="btn rep-print" onclick="print()">🖨️ Print or save as PDF</button></div>
     <div class="paper-wrap"><div class="paper" id="paper"></div></div>
   </section>
 
@@ -766,7 +1402,7 @@ const sKey = kind => kind === 'growth' ? 'growth' : kind + '_outlook';
 const tmChip = (c, kk, kind) => { const s = c.sc && c.sc[kk] && c.sc[kk].s; return `<span class="tm-chip${kk === kind ? ' on' : ''}" title="${SCORES[kk].name}"><i>${SCORES[kk].icon}</i>${s == null ? '—' : s.toFixed(1)}<em style="width:${s == null ? 0 : (s - 1) / 9 * 100}%;background:${s == null ? '#e5e7eb' : VERDICT(s)[1]}"></em></span>`; };
 // "Find a place": type a metro, county or ZIP code and see where it ranks (out of every metro / county in the US,
 // or every ZIP code in its state) on the chosen score.
-async function renderFind() {
+async function renderFind(tok) {
   const raw = document.getElementById('tmFind').value.trim(), q = raw.toLowerCase(), el = document.getElementById('tmList');
   const kind = document.getElementById('tmKind').value, k = sKey(kind);
   el._list = [];
@@ -791,20 +1427,39 @@ async function renderFind() {
     ml.forEach((c, i) => { if (c.label.toLowerCase().includes(q)) hits.push({ c, r: i, of: ml.length, what: 'metro areas in the US' }); });
     cl.forEach((c, i) => { if (c.label.toLowerCase().includes(q)) hits.push({ c, r: i, of: cl.length, what: 'counties in the US' }); });
   }
+  if (tok != null && tok !== renderTop.n) return;
   if (!hits.length) {
     el.innerHTML = `<div class="tm-empty">Nothing ranked matches “${esc(raw)}”. Check the spelling, or try the full name of the metro area or county.<br>Counties under 20,000 people and ZIP codes under 2,000 people aren’t ranked.</div>`;
     return;
   }
   const show = hits.slice(0, 30);
   el._list = show.map(h => h.c);
-  el.innerHTML = `<p class="tm-sum">${hits.length === 1 ? '1 place matches' : nf.format(hits.length) + ' places match'} “${esc(raw)}”, ranked by ${SCORES[kind].name.toLowerCase()} (#1 = best).${hits.length > show.length ? ' Showing the first 30: type more of the name to narrow it down.' : ''}</p>`
-    + show.map((h, i) => `<div class="tm-row"><span class="tm-rank${h.r < 3 ? ' r' + (h.r + 1) : ''}" style="font-size:${h.r >= 999 ? 11 : h.r >= 99 ? 13 : 15}px">${h.r + 1}</span>
-      <div class="tm-name"><b>${esc(h.c.label)}</b><small><b class="tm-of">#${nf.format(h.r + 1)} of ${nf.format(h.of)} ${esc(h.what)}</b>${h.c.v.pop ? ' · ' + nf.format(Math.round(h.c.v.pop)) + ' people' : ''}</small></div>
-      <div class="tm-chips">${Object.keys(SCORES).map(kk => tmChip(h.c, kk, kind)).join('')}</div>
-      <div class="tm-act">${saveBtn(h.c, `data-tm="save" data-i="${i}"`)}<button type="button" data-tm="score" data-i="${i}">Scores</button><button type="button" data-tm="report" data-i="${i}">Report</button></div></div>`).join('');
+  el.innerHTML = `<div class="tx-foot"><p class="tm-sum">${hits.length === 1 ? '1 place matches' : nf.format(hits.length) + ' places match'} “${esc(raw)}”, ranked by ${SCORES[kind].name.toLowerCase()} (#1 = best).${hits.length > show.length ? ' Showing the first 30: type more of the name to narrow it down.' : ''}</p></div>`
+    + `<div class="tx-list">${show.map((h, i) => txRow(h.c, i, kind, h.r + 1, `<b class="tm-of">#${nf.format(h.r + 1)} of ${nf.format(h.of)} ${esc(h.what)}</b>`)).join('')}</div>`;
+}
+// one leaderboard row: rank, place, a bar for the chosen score, the other two scores, buttons
+const txColor = s => s == null ? '#e5e7eb' : VERDICT(s)[1];
+const txOthers = (c, kind) => `<div class="tx-mini">${KINDS.filter(k => k !== kind).map(k => { const s = sOf(c, k); return `<span title="${SCORES[k].name}">${SCORES[k].icon} ${s == null ? '—' : s.toFixed(1)}</span>`; }).join('')}</div>`;
+const txAct = (c, i) => `<div class="tm-act">${saveBtn(c, `data-tm="save" data-i="${i}"`)}<button type="button" data-tm="score" data-i="${i}">Scores</button><button type="button" data-tm="report" data-i="${i}">Report</button></div>`;
+function txRow(c, i, kind, rank, sub) {
+  const s = sOf(c, kind), pop = c.v.pop ? nf.format(Math.round(c.v.pop)) + ' people' : '';
+  return `<div class="tx-r"><span class="tx-n" style="font-size:${rank >= 1000 ? 11 : rank >= 100 ? 12.5 : 14}px">${nf.format(rank)}</span>
+    <div class="tx-name"><b title="${esc(c.label)}">${esc(c.label)}</b><small>${sub ? sub + (pop ? ' · ' : '') : ''}${pop}</small></div>
+    <div class="tx-bar2" title="${SCORES[kind].name}: ${s == null ? 'no score' : s.toFixed(1) + ' of 10, ' + VERDICT(s)[0].toLowerCase()}"><em><i style="width:${s == null ? 0 : (s - 1) / 9 * 100}%;background:${txColor(s)}"></i></em><b style="color:${txColor(s)}">${s == null ? '—' : s.toFixed(1)}</b></div>
+    <div class="tx-tail">${txOthers(c, kind)}${txAct(c, i)}</div></div>`;
+}
+function txPodium(list, kind, dir) {
+  const medal = dir < 0 ? ['🥇 #1', '🥈 #2', '🥉 #3'] : ['#1 weakest', '#2 weakest', '#3 weakest'];
+  return `<div class="tx-pod">${list.slice(0, 3).map((c, i) => { const s = sOf(c, kind), v = s == null ? null : VERDICT(s);
+    return `<div class="tx-p${dir < 0 ? ' p' + (i + 1) : ''}"><span class="tx-medal">${medal[i]}</span><h3>${esc(c.label)}</h3><small>${c.v.pop ? nf.format(Math.round(c.v.pop)) + ' people' : '&nbsp;'}</small>
+      <div class="tx-big"><b style="color:${txColor(s)}">${s == null ? '—' : s.toFixed(1)}</b>${v ? `<span style="color:${v[1]}">${v[0]}</span>` : ''}</div>
+      ${txOthers(c, kind)}${txAct(c, i)}</div>`; }).join('')}</div>`;
 }
 async function renderTop(more) {
-  if (document.querySelector('.tm-bar').classList.contains('find')) return renderFind();
+  const tok = ++renderTop.n; // a slow ZIP load must not overwrite a newer list
+  const findOn = !!document.getElementById('tmFind').value.trim();
+  document.querySelector('.tm-bar').classList.toggle('find', findOn);
+  if (findOn) return renderFind(tok);
   const kind = document.getElementById('tmKind').value, st = document.getElementById('tmWhere').value;
   const lvl = document.getElementById('tmLvl').value, dir = +document.getElementById('tmDir').value, el = document.getElementById('tmList');
   if (!more) tmShown = 25;
@@ -813,35 +1468,37 @@ async function renderTop(more) {
     if (!st) { el.innerHTML = '<div class="tm-empty">Pick a state to rank its ZIP codes.</div>'; return; }
     el.innerHTML = '<div class="tm-empty">Loading the ZIP codes…</div>';
     const Z = await loadZipState(st).catch(() => null);
+    if (tok !== renderTop.n) return;
     if (!Z) { el.innerHTML = '<div class="tm-empty">Couldn’t load the ZIP codes for this state.</div>'; return; }
     pool = Z.list.filter(z => (z.v.pop || 0) >= 2000);
     for (const z of pool) if (!z.sc) scoreZip(z);
   } else pool = (lvl === 'metro' ? MET : C.filter(c => c.v.pop >= 20000)).filter(c => !st || c.s === st);
   const k = sKey(kind);
   const list = pool.filter(c => c.v[k] != null).sort((a, b) => dir * (a.v[k] - b.v[k]));
-  const chip = (c, kk) => tmChip(c, kk, kind);
-  const rows = list.slice(0, tmShown).map((c, i) => {
-    return `<div class="tm-row"><span class="tm-rank${dir < 0 && i < 3 ? ' r' + (i + 1) : ''}">${i + 1}</span>
-      <div class="tm-name"><b>${esc(c.label)}</b><small>${c.v.pop ? nf.format(Math.round(c.v.pop)) + ' people' : ''}</small></div>
-      <div class="tm-chips">${Object.keys(SCORES).map(kk => chip(c, kk)).join('')}</div>
-      <div class="tm-act">${saveBtn(c, `data-tm="save" data-i="${i}"`)}<button type="button" data-tm="score" data-i="${i}">Scores</button><button type="button" data-tm="report" data-i="${i}">Report</button></div></div>`;
-  }).join('');
+  const pod = list.length >= 3 ? 3 : 0;
+  const rows = list.slice(pod, tmShown).map((c, j) => txRow(c, j + pod, kind, j + pod + 1)).join('');
   const where = st ? STA.find(x => x.s === st)?.n || st : 'the US';
-  el.innerHTML = list.length ? `<div class="tm-tools"><p class="tm-sum">${dir < 0 ? 'Best' : 'Weakest'} ${SCORES[kind].name.toLowerCase()} among ${nf.format(list.length)} ${lvl === 'zip' ? 'ZIP codes of 2,000+ people' : lvl === 'metro' ? 'metro areas' : 'counties of 20,000+ people'} in ${esc(where)}</p><button type="button" class="btn sm" id="tmCsv">⬇ Download all ${nf.format(list.length)} (CSV)</button></div>${rows}
+  el.innerHTML = list.length ? `<div class="tx-foot"><p class="tm-sum">${dir < 0 ? 'Best' : 'Weakest'} ${SCORES[kind].name.toLowerCase()} among ${nf.format(list.length)} ${lvl === 'zip' ? 'ZIP codes of 2,000+ people' : lvl === 'metro' ? 'metro areas' : 'counties of 20,000+ people'} in ${esc(where)}</p><button type="button" class="btn sm" id="tmCsv">⬇ Download all ${nf.format(list.length)} (CSV)</button></div>
+    ${pod ? txPodium(list, kind, dir) : ''}${rows ? `<div class="tx-list">${rows}</div>` : ''}
     ${list.length > tmShown ? `<button type="button" class="btn tm-more" id="tmMore">Show 25 more</button>` : ''}` : '<div class="tm-empty">No places with this score here.</div>';
   el._list = list;
 }
+renderTop.n = 0;
 document.querySelector('.tm-bar').addEventListener('change', e => { if (e.target.id !== 'tmFind') renderTop(); });
 { let t; document.getElementById('tmFind').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => renderTop(), 250); }); }
-// The two ways to use Top markets: browse the full ranked list, or find one place and see its rank
-document.querySelector('.tm-mode').addEventListener('click', e => {
-  const b = e.target.closest('[data-tmmode]'); if (!b) return;
-  const find = b.dataset.tmmode === 'find';
-  document.querySelectorAll('.tm-mode button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
-  document.querySelector('.tm-bar').classList.toggle('find', find);
+// Score cards and the pill switches set the hidden values the list reads; typing in the search box shows where a place ranks
+document.querySelector('.tx-kinds').addEventListener('click', e => {
+  const b = e.target.closest('[data-tk]'); if (!b) return;
+  document.getElementById('tmKind').value = b.dataset.tk;
+  document.querySelectorAll('.tx-kinds button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
   renderTop();
-  if (find) document.getElementById('tmFind').focus();
 });
+document.querySelectorAll('.tx-seg').forEach(g => g.addEventListener('click', e => {
+  const b = e.target.closest('[data-v]'); if (!b) return;
+  document.getElementById(g.dataset.for).value = b.dataset.v;
+  g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  renderTop();
+}));
 document.getElementById('tmList').addEventListener('click', e => {
   if (e.target.id === 'tmMore') { tmShown += 25; renderTop(true); return; }
   if (e.target.id === 'tmCsv') { csvTop(); return; }
@@ -909,7 +1566,7 @@ const SCORES = {
   price: { name: 'Price appreciation outlook', icon: '🏠', what: 'Signs that home prices will rise faster than elsewhere: buyer demand, price momentum, incomes, affordability and new supply.',
     test: { metro: { grade: 'High', col: '#047857', text: 'Tested on <b>9 years</b>, 2015–2023, with a recipe that was never fitted to them: home prices in the top-rated fifth of metro areas rose more than in the bottom fifth <b>every year</b> (2019: <b>+20.4%</b> vs <b>+12.5%</b> over the next two years; 2021: <b>+27.6%</b> vs <b>+19.6%</b>; even in the cooler 2023 market: <b>+9.3%</b> vs <b>+6.2%</b>).', base: 'Back-tested on 382 US metro areas, using only the figures available at the time.' },
       county: { grade: 'Fair', col: '#0f766e', text: 'Tested on <b>9 years</b>, 2015–2023: home prices in the top-rated fifth of counties rose more than in the bottom fifth <b>every year</b>, by about 6–10 points over two years through 2021 (e.g. 2019: <b>+18.2%</b> vs <b>+12.5%</b>) and about 2 points in the cooler 2022–2023 market (2023: <b>+9.6%</b> vs <b>+7.5%</b>). Single counties are noisier than whole metro areas; interest rates and the national market move prices more than any local sign.' } }, },
-  rent: { name: 'Rent appreciation outlook', icon: '🔑', what: 'Signs that HUD rents will rise faster than elsewhere: home prices pulling ahead, people and jobs arriving, and what tenants really pay vs. HUD’s figure.',
+  rent: { name: 'Rent appreciation outlook', icon: '🔑', what: 'Signs that HUD rents will rise faster than elsewhere: home prices pulling ahead, people and jobs arriving, what tenants really pay vs. HUD’s figure, and the military housing allowance.',
     test: { grade: 'Fair', col: '#0f766e', text: 'Tested on <b>5 years</b> the score never saw, 2020–2024: HUD rents in the top-rated fifth of counties rose more than in the bottom fifth <b>every year</b> (e.g. 2020: <b>+17.4%</b> vs <b>+11.2%</b> over the next two years; 2023: <b>+10.6%</b> vs <b>+5.9%</b>). The edge was smallest in the latest year (+6.8% vs +5.7%).' }, },
 };
 let scoreKind = 'growth';
@@ -934,29 +1591,36 @@ function renderScore(c) {
   document.getElementById('scorePick').value = c.label;
   const card = document.getElementById('scoreCard'), S = SCORES[scoreKind], R = c.sc && c.sc[scoreKind];
   const tabs = `<div class="otabs" role="tablist">${Object.entries(SCORES).map(([kind, X]) => { const s = c.sc && c.sc[kind] && c.sc[kind].s; return `<button type="button" role="tab" data-kind="${kind}" aria-selected="${kind === scoreKind}" class="${kind === scoreKind ? 'on' : ''}"><span>${X.icon} ${X.name}</span><b style="color:${s == null ? '#9ca3af' : VERDICT(s)[1]}">${s == null ? '—' : s.toFixed(1)}<small>/10</small></b><i class="ob"><i style="width:${s == null ? 0 : (s - 1) / 9 * 100}%;background:${s == null ? '#e5e7eb' : VERDICT(s)[1]}"></i></i></button>`; }).join('')}</div>`;
-  const head = `<h3 style="margin:0 0 10px;font:700 20px var(--slab);color:#172b6b">${esc(c.label)}</h3>
-    <div class="s-act">${c.lvl === 'us' ? '' : saveBtn(c, 'data-sact="save"')}<button type="button" data-sact="csv">⬇ Download all measures (CSV)</button></div>${tabs}`;
+  const kindWord = c.zip ? 'ZIP code' : c.lvl === 'metro' ? 'Metro area' : c.lvl === 'state' ? 'State' : c.lvl === 'us' ? 'Nationwide' : 'County';
+  const head = `<div class="sx-place"><div><span class="sx-lv">${kindWord}${c.v.pop ? ' · ' + nf.format(Math.round(c.v.pop)) + ' people' : ''}</span><h2>${esc(c.label)}</h2></div>
+    <div class="s-act">${c.lvl === 'us' ? '' : saveBtn(c, 'data-sact="save"')}<button type="button" data-sact="csv" title="Download all measures (CSV)">⬇ CSV</button></div></div>${tabs}`;
   if (!R || R.s == null) { card.innerHTML = `${head}<p class="note">Not enough data for this score here.</p>`; return; }
   const s = R.s, [vt, col, txt] = VERDICT(s);
   const fac = R.f.filter(([k]) => R.g[k] != null);
   const best = [...fac].sort((a, b) => R.g[b[0]] - R.g[a[0]]), good = best.filter(f => R.g[f[0]] >= 65).slice(0, 2), bad = [...best].reverse().filter(f => R.g[f[0]] <= 35).slice(0, 2);
   const lc = s2 => s2.charAt(0).toLowerCase() + s2.slice(1);
-  const why = [good.length ? `<b>Helping:</b> ${good.map(f => `${lc(f[1])} (${gfmt(R.in[f[0]], f[5])})`).join('; ')}.` : '', bad.length ? `<b>Holding it back:</b> ${bad.map(f => `${lc(f[1])} (${gfmt(R.in[f[0]], f[5])})`).join('; ')}.` : ''].filter(Boolean).join('<br>');
+  const chip = f => `<span>${lc(f[1])} <b>${gfmt(R.in[f[0]], f[5])}</b></span>`;
+  const why = good.length || bad.length ? `<div class="sx-why">${good.length ? `<div class="up"><em>▲ Helping</em>${good.map(chip).join('')}</div>` : ''}${bad.length ? `<div class="dn"><em>▼ Holding it back</em>${bad.map(chip).join('')}</div>` : ''}</div>` : '';
   const wsum = fac.reduce((a, f) => a + f[3], 0);
-  let grp = '';
   const GORD = ['People', 'Jobs and pay', 'Housing supply', 'Prices and buyers', 'Rents', 'Quality'];
-  const rows = [...R.f].sort((a, b) => GORD.indexOf(a[2]) - GORD.indexOf(b[2])).map(([k, l, g, wt, , f, src]) => {
-    const p = R.g[k], sc = p == null ? null : 1 + 9 * p / 100;
-    const head2 = g !== grp ? `<div class="g-grp">${(grp = g)}</div>` : '';
-    return `${head2}<div class="g-row${p == null ? ' off' : ''}"><div><b>${l}</b><small>${src} · ${p == null ? 'no figure here, left out' : `counts ${Math.round(wt / wsum * 100)}%`}</small></div><span class="g-val">${gfmt(R.in[k], f)}</span>
-      <div class="g-track" title="${sc == null ? 'no data' : sc.toFixed(1) + ' / 10'}"><i style="width:${p ?? 0}%;background:${p == null ? '#e5e7eb' : p >= 65 ? '#10b981' : p <= 35 ? '#f87171' : '#9ca3af'}"></i></div><b class="g-sc">${sc == null ? '—' : sc.toFixed(1)}</b></div>`;
+  const GICON = { 'People': '👥', 'Jobs and pay': '💼', 'Housing supply': '🏗️', 'Prices and buyers': '🏷️', 'Rents': '🔑', 'Quality': '🏫' };
+  const groups = [...new Set(R.f.map(f => f[2]))].sort((a, b) => GORD.indexOf(a) - GORD.indexOf(b));
+  const rows = groups.map(g => {
+    const fs = R.f.filter(f => f[2] === g), share = Math.round(fs.filter(f => R.g[f[0]] != null).reduce((a, f) => a + f[3], 0) / wsum * 100);
+    return `<div class="sx-grp"><h4><span>${GICON[g] || '•'} ${g}</span><small>${share ? share + '% of the score' : 'no figures here'}</small></h4>${fs.map(([k, l, , wt, , f, src]) => {
+      const p = R.g[k], sc = p == null ? null : 1 + 9 * p / 100, col = p == null ? '#e5e7eb' : p >= 65 ? '#10b981' : p <= 35 ? '#f87171' : '#94a3b8';
+      return `<div class="g-row${p == null ? ' off' : ''}"><div><b>${l}</b><small>${src} · ${p == null ? 'no figure here, left out' : `counts ${Math.round(wt / wsum * 100)}%`}</small></div><span class="g-val">${gfmt(R.in[k], f)}</span>
+      <div class="g-track" title="${sc == null ? 'no data' : sc.toFixed(1) + ' / 10'}"><i style="width:${p ?? 0}%;background:${col}"></i></div><b class="g-sc" style="color:${p == null ? 'var(--muted)' : p >= 65 ? '#047857' : p <= 35 ? '#b91c1c' : '#334155'}">${sc == null ? '—' : sc.toFixed(1)}</b></div>`;
+    }).join('')}</div>`;
   }).join('');
   const agencies = new Set(fac.flatMap(f => (f[6].match(/Census|Bureau of Labor|HMDA|HUD|FHFA|IRS|FEMA|Education|Community Survey/g) || []).map(x => x === 'Community Survey' ? 'Census' : x)));
   card.innerHTML = `${head}
-    <p class="g-count">Built from <b>${fac.length} measures</b> from ${agencies.size} government sources${c.zip ? ' for this ZIP code itself' : ''}.</p>
-    <div class="dial">${growthDial(s)}<div class="verdict"><span class="pill" style="background:${col}1a;color:${col}">${vt}</span><b>${S.name}</b><p>${S.what} ${txt}</p>${why ? `<p class="g-why">${why}</p>` : ''}</div></div>
-    ${(T => `<div class="trust"><div class="trust-h">🧪 How reliable is this score? <span class="pill" style="background:${T.col}1a;color:${T.col}">${T.grade}</span></div>
-      <p>${T.text}</p><small>${T.base || 'Back-tested on about 1,800 US counties of 20,000+ people, using only the figures available at the time.'}${c.zip ? ' ZIP codes use the same idea with the measures published for ZIPs; there isn’t enough ZIP history to test them separately.' : c.lvl === 'state' ? ' States use the same recipe; there are too few states to test them on their own.' : c.lvl === 'us' ? ' The US score uses the same recipe with national figures, ranked among the states.' : c.lvl === 'metro' && !S.test.metro ? ' Metro areas use the same recipe.' : ''}</small></div>`)(S.test.grade ? S.test : (S.test[c.lvl] || S.test.county))}
+    <div class="dial">${growthDial(s)}<div class="verdict"><span class="pill" style="background:${col}1a;color:${col}">${vt}</span><b>${S.name}</b><p>${S.what} ${txt}</p>
+      <p class="g-count">Built from <b>${fac.length} measures</b> from ${agencies.size} government sources${c.zip ? ' for this ZIP code itself' : ''}.</p></div></div>
+    ${why}
+    ${(T => `<details class="trust"><summary class="trust-h">🧪 How reliable is this score? <span class="pill" style="background:${T.col}1a;color:${T.col}">${T.grade}</span><span class="sx-more">How we tested it</span></summary>
+      <p>${T.text}</p><small>${T.base || 'Back-tested on about 1,800 US counties of 20,000+ people, using only the figures available at the time.'}${c.zip ? ' ZIP codes use the same idea with the measures published for ZIPs; there isn’t enough ZIP history to test them separately.' : c.lvl === 'state' ? ' States use the same recipe; there are too few states to test them on their own.' : c.lvl === 'us' ? ' The US score uses the same recipe with national figures, ranked among the states.' : c.lvl === 'metro' && !S.test.metro ? ' Metro areas use the same recipe.' : ''}</small></details>`)(S.test.grade ? S.test : (S.test[c.lvl] || S.test.county))}
+    <h3 class="sx-h">What goes into it</h3>
     <div class="g-rows">${rows}</div>
     <p class="src">Each measure is scored 1–10 against all ${peerWord(c)}: 10 means better than nearly all of them. The score is the weighted average.${c.zip ? ' ZIP codes use only their own figures; measures the government publishes only for counties or larger areas are left out.' : ''} Based on the latest year of each source: it reads recent signals, it is not a guarantee of future prices or rents.</p>`;
 }
@@ -964,7 +1628,7 @@ let topLvl = 'metro';
 function renderTopLists() {
   const key = scoreKind === 'growth' ? 'growth' : scoreKind + '_outlook';
   const pool = (topLvl === 'metro' ? MET : topLvl === 'state' ? STA : C.filter(c => c.v.pop >= 100000)).filter(c => c.v[key] != null);
-  const li = c => `<li><button type="button" data-name="${esc(c.label)}">${esc(c.label)}</button><span>${c.v[key].toFixed(1)}</span></li>`;
+  const li = c => `<li><button type="button" data-name="${esc(c.label)}" title="${esc(c.label)}">${esc(c.label)}</button><span style="color:${VERDICT(c.v[key])[1]};background:${VERDICT(c.v[key])[1]}14">${c.v[key].toFixed(1)}</span></li>`;
   const by = [...pool].sort((a, b) => b.v[key] - a.v[key]);
   document.getElementById('topShort').innerHTML = by.slice(0, 10).map(li).join('');
   document.getElementById('topOver').innerHTML = by.slice(-10).reverse().map(li).join('');
@@ -1158,7 +1822,7 @@ async function renderReport(c) {
   const hdr = `<div class="ph"><span class="logo"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#1e40af"/><path d="M14 20l11-5 14 5 11-5v29l-11 5-14-5-11 5z" fill="none" stroke="#e8eefc" stroke-width="3.5" stroke-linejoin="round"/><path d="M25 15v29M39 20v29" stroke="#9db4ef" stroke-width="3.5"/></svg>Open Housing Atlas</span>
       <div class="who">Prepared by <span contenteditable="true" spellcheck="false">${esc((window.OHA && window.OHA.name) || 'Your name')}</span></div></div>`;
   const hdr2 = hdr.replace(/<div class="who">[\s\S]*?<\/div><\/div>$/, '</div>');
-  const foot = n => `<div class="foot"><span>Sources: CFPB mortgage data (HMDA, 2025), U.S. Census Bureau (population, American Community Survey), U.S. Bureau of Labor Statistics, HUD Fair Market Rents, FHFA, IRS migration, U.S. Department of Education. For information only: not financial, investment or real-estate advice. Estimates and scores are based on past data and can be wrong. Terms: openhousingatlas.com/terms</span><span>openhousingatlas.com · page ${n} of 2</span></div>`;
+  const foot = n => `<div class="foot"><span>Sources: CFPB mortgage data (HMDA, 2025), U.S. Census Bureau (population, American Community Survey), U.S. Bureau of Labor Statistics, HUD Fair Market Rents, Department of Defense housing allowance, FHFA, IRS migration, U.S. Department of Education. For information only: not financial, investment or real-estate advice. Estimates and scores are based on past data and can be wrong. Terms: openhousingatlas.com/terms</span><span>openhousingatlas.com · page ${n} of 2</span></div>`;
   const top = `${hdr}
     <h2>${esc(c.label)}</h2><p class="sub">${isBuy ? 'Home buyer’s report' : 'Investor’s report'} · ${today}${c.zip ? ` · in ${esc(c.county.label)}` : ''}</p>
     ${c.zip ? `<div class="zipnote">Only this ZIP code's own numbers, compared with other ${esc(c.s)} ZIPs. Figures the government publishes only for counties or larger areas are left out.${c.hmda ? '' : ' <b>Fewer than 20 home-purchase mortgages were made here last year</b>, too few for a reliable ZIP price, loan or buyer figures, so those are left out too.'}</div>` : ''}
@@ -1417,9 +2081,7 @@ async function renderWatch() {
       return `<div class="w-chip"><span>${SCORES[k].icon} ${SCORES[k].name.replace(' outlook', '').replace(' appreciation', '')}</span><b>${now == null ? '—' : now.toFixed(1)}</b><em class="${d > 0 ? 'up' : d < 0 ? 'dn' : 'eq'}">${d == null ? '' : d > 0 ? '▲ ' + d.toFixed(1) : d < 0 ? '▼ ' + Math.abs(d).toFixed(1) : 'no change'}</em></div>`; };
     return `<div class="w-row" data-w="${i}"><div class="tm-name"><b>${esc(c.label)}</b><small>Saved ${new Date(w.at + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}${newFl.length ? `<span class="w-new">🚩 ${newFl.length} new red flag${newFl.length > 1 ? 's' : ''}</span>` : ''}</small></div>
       <div class="w-sc">${KINDS.map(chip).join('')}</div>
-      <div class="w-opts"><span style="font-weight:600">Email me when:</span>
-        <label><input type="checkbox" data-al="move" ${w.alerts.move ? 'checked' : ''}>a score moves by 0.5 or more</label>
-        <label><input type="checkbox" data-al="flag" ${w.alerts.flag ? 'checked' : ''}>a new red flag appears</label>
+      <div class="w-opts">
         <div class="tm-act"><button type="button" data-wa="score">Scores</button><button type="button" data-wa="report">Report</button><button type="button" data-wa="rm" title="Remove from your watchlist">✕ Remove</button></div></div></div>`;
   }).join('');
 }
@@ -1437,9 +2099,9 @@ document.getElementById('wList').addEventListener('click', e => {
 });
 document.getElementById('wCsv').addEventListener('click', async () => {
   const W = wLoad(), P = document.getElementById('wList')._p || await Promise.all(W.map(wPlace));
-  const rows = [['Place', 'Saved on', ...KINDS.flatMap(k => [SCORES[k].name + ' when saved', SCORES[k].name + ' now', 'Change']), 'New red flags since saved', 'Alert: score moves 0.5+', 'Alert: new red flag']];
+  const rows = [['Place', 'Saved on', ...KINDS.flatMap(k => [SCORES[k].name + ' when saved', SCORES[k].name + ' now', 'Change']), 'New red flags since saved']];
   W.forEach((w, i) => { const c = P[i]; const nf2 = c ? redFlags(c).map(f => f[1]).filter(f => !w.flags.includes(f)) : [];
-    rows.push([w.label, w.at, ...KINDS.flatMap(k => { const now = c ? sOf(c, k) : null; return [r2(w.sc[k]), r2(now), now != null && w.sc[k] != null ? r2(now - w.sc[k]) : '']; }), nf2.join('; '), w.alerts.move ? 'on' : 'off', w.alerts.flag ? 'on' : 'off']); });
+    rows.push([w.label, w.at, ...KINDS.flatMap(k => { const now = c ? sOf(c, k) : null; return [r2(w.sc[k]), r2(now), now != null && w.sc[k] != null ? r2(now - w.sc[k]) : '']; }), nf2.join('; ')]); });
   download(`watchlist-${today()}.csv`, [...rows, ...CSV_FOOT]);
 });
 
@@ -1449,10 +2111,101 @@ function showTab(t) {
   document.querySelectorAll('main > section').forEach(s => { s.hidden = s.id !== 'tab-' + t; });
   if (t === 'report') fitPaper();
   if (t === 'watch') renderWatch();
+  if (t === 'home') hmWatch();
   // leave a sign-in link's details in the address bar until the sign-in code has read them
   if (!/access_token|error_description/.test(location.hash)) history.replaceState(null, '', '#' + t);
 }
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
+
+// ---------- Home (members): look up a place, watchlist at a glance, top places, the tools ----------
+let hmNow = null, hmLvl = 'metro';
+const hmScore = (c, k) => { const s = sOf(c, k); return s == null ? '—' : s.toFixed(1); };
+async function hmShow(c) {
+  const el = document.getElementById('hmPlace');
+  if (!c) { el.hidden = false; el.innerHTML = '<p class="hm-empty">No match. Try a ZIP code, a county like “Travis County, TX” or a metro area.</p>'; return; }
+  if (c.zip && !c.sc && typeof scoreZip === 'function') scoreZip(c);
+  hmNow = c;
+  document.getElementById('hmPick').value = c.label;
+  const noDeal = c.lvl === 'state' || c.lvl === 'us', noRep = c.lvl === 'us';
+  el.hidden = false;
+  el.innerHTML = `<h3>${esc(c.label)}</h3>
+    <div class="hm-sc">${KINDS.map(k => `<div><span>${SCORES[k].icon} ${esc(SCORES[k].name.replace(' appreciation', ''))}</span><b>${hmScore(c, k)}</b></div>`).join('')}</div>
+    <div class="hm-go"><button type="button" data-hm="score">📈 Scores</button><button type="button" data-hm="buyrent">🏠 Buy or rent</button>
+      <button type="button" data-hm="deal" ${noDeal ? 'disabled title="The deal analyzer works for ZIP codes, counties and metro areas"' : ''}>🧮 Deal analyzer</button>
+      <button type="button" data-hm="report" ${noRep ? 'disabled title="Reports are for ZIP codes, counties, metro areas and states"' : ''}>🖨️ Report</button>
+      ${c.lvl === 'us' ? '' : `<button type="button" data-hm="save" class="${isWatched(c) ? 'saved' : ''}">${isWatched(c) ? '★ Saved' : '☆ Save'}</button>`}</div>`;
+}
+async function hmWatch() {
+  const el = document.getElementById('hmWatch'), W = wLoad();
+  if (!W.length) { el.innerHTML = '<p class="hm-empty">Nothing saved yet. Look up a place above and tap ☆ Save, or save places from Top markets.</p>'; return; }
+  const top = W.slice(0, 5), P = await Promise.all(top.map(wPlace)), k = KINDS[0];
+  el.innerHTML = top.map((w, i) => {
+    const c = P[i], now = c ? sOf(c, k) : null, d = now != null && w.sc[k] != null ? Math.round((now - w.sc[k]) * 10) / 10 : null;
+    return `<div class="hm-row" data-hmw="${i}"><span class="hm-n">${esc(w.label)}</span><span class="hm-v" title="${SCORES[k].name}">${now == null ? '—' : now.toFixed(1)}</span>
+      <span class="hm-d ${d > 0 ? 'up' : d < 0 ? 'dn' : 'eq'}">${d == null ? '' : d > 0 ? '▲ ' + d.toFixed(1) : d < 0 ? '▼ ' + Math.abs(d).toFixed(1) : 'same'}</span></div>`;
+  }).join('') + (W.length > 5 ? `<p class="hm-empty">and ${W.length - 5} more</p>` : '');
+  el._p = P;
+}
+function hmTop() {
+  const k = KINDS[0], src = hmLvl === 'state' ? STA : hmLvl === 'county' ? C.filter(c => c.v.pop >= 100000) : MET;
+  const list = src.filter(c => sOf(c, k) != null).sort((a, b) => sOf(b, k) - sOf(a, k)).slice(0, 5);
+  const el = document.getElementById('hmTop'); el._list = list;
+  el.innerHTML = list.map((c, i) => `<li><div class="hm-row" data-hmt="${i}"><span class="hm-n">${esc(c.label)}</span><span class="hm-v">${sOf(c, k).toFixed(1)}</span></div></li>`).join('');
+}
+function hmStart() {
+  const hello = document.getElementById('hmHello'), O = window.OHA || {};
+  const first = (O.name || '').trim().split(/\s+/)[0];
+  hello.textContent = first ? `Welcome back, ${first}` : 'Welcome back';
+  const pick = document.getElementById('hmPick');
+  attachSuggest(pick, { us: true, onPick: v => brFind(v).then(hmShow) });
+  pick.addEventListener('change', () => { if (pick.value.trim()) brFind(pick.value).then(hmShow); });
+  const root = document.getElementById('tab-home');
+  root.addEventListener('click', async e => {
+    const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); showTab(g.dataset.go); scrollTo(0, 0); return; }
+    const lv = e.target.closest('[data-hmlvl]');
+    if (lv) { hmLvl = lv.dataset.hmlvl; root.querySelectorAll('[data-hmlvl]').forEach(b => b.classList.toggle('on', b === lv)); hmTop(); return; }
+    const t = e.target.closest('[data-hmt]'); if (t) { hmShow(document.getElementById('hmTop')._list[+t.dataset.hmt]); document.getElementById('hmPick').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    const w = e.target.closest('[data-hmw]'); if (w) { const c = document.getElementById('hmWatch')._p[+w.dataset.hmw]; if (c) { hmShow(c); document.getElementById('hmPick').scrollIntoView({ behavior: 'smooth', block: 'center' }); } return; }
+    const a = e.target.closest('[data-hm]'), c = hmNow; if (!a || !c || a.disabled) return;
+    const go = a.dataset.hm;
+    if (go === 'save') { toggleWatch(c); hmShow(c); hmWatch(); return; }
+    if (go === 'score') renderScore(c);
+    if (go === 'buyrent' && typeof renderBR === 'function') renderBR(c);
+    if (go === 'deal' && typeof renderDeal === 'function') renderDeal(c);
+    if (go === 'report') renderReport(c);
+    showTab(go); scrollTo(0, 0);
+  });
+  document.addEventListener('oha-account', () => { const f = ((window.OHA || {}).name || '').trim().split(/\s+/)[0]; hello.textContent = f ? `Welcome back, ${f}` : 'Welcome back'; });
+  hmTop(); hmWatch();
+}
+
+// ---------- the Premium landing (visitors without Premium) ----------
+// Sample previews switch with the tabs; the plan buttons sign visitors up first, then open Stripe's checkout
+// (window.OHA_ACT, from the accounts script below).
+function lpSetup() {
+  const root = document.getElementById('tab-locked');
+  root.querySelector('.lp-ptabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-peek]'); if (!b) return;
+    root.querySelectorAll('[data-peek]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+    root.querySelectorAll('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== b.dataset.peek; });
+  });
+  root.addEventListener('click', e => {
+    const s = e.target.closest('[data-lp-signin]'), b = e.target.closest('[data-lp-buy]');
+    if (!s && !b) return;
+    e.preventDefault();
+    const A = window.OHA_ACT;
+    if (!A) { location.href = '/premium/?signin'; return; }
+    if (s || !(window.OHA && window.OHA.user)) { A.signin(); return; } // an account first (just their email)
+    A.buy(b.dataset.lpBuy, b);
+  });
+  const sync = () => {
+    const u = window.OHA && window.OHA.user, code = window.OHA_ACT && window.OHA_ACT.promo();
+    document.getElementById('lpHow').hidden = !!u;
+    const p = document.getElementById('lpPromo');
+    p.hidden = !code; if (code) p.textContent = `🎉 Code ${code} will be applied at checkout if it's valid.`;
+  };
+  document.addEventListener('oha-account', sync); sync();
+}
 
 (async () => {
   // Without Premium: show what Premium includes, and load nothing else.
@@ -1461,8 +2214,11 @@ document.querySelector('.tabs').addEventListener('click', e => { const b = e.tar
     document.getElementById('loading').remove();
     document.querySelector('nav.tabs').style.display = 'none';
     document.getElementById('tab-locked').hidden = false;
+    document.body.classList.add('locked');
+    lpSetup();
     return;
   }
+  document.body.classList.add('member'); // (no sales row, even while loading)
   document.getElementById('loading').textContent = 'Loading 3,100+ counties…';
   // the live site's data (it has HUD rents and Census survey numbers that a local build may lack)
   const d = await withPriv(await fetch('https://openhousingatlas.com/data/county.json').then(r => r.json()).catch(() => fetch('/data/county.json').then(r => r.json())), 'county.json');
@@ -1485,7 +2241,8 @@ document.querySelector('.tabs').addEventListener('click', e => { const b = e.tar
   const travis = C.find(c => c.id === '48453');
   renderScore(travis); renderReport(travis);
   wBadge();
-  showTab(['top', 'score', 'buyrent', 'deal', 'report', 'watch'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'top');
+  hmStart();
+  showTab(['home', 'top', 'score', 'buyrent', 'deal', 'report', 'watch'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home');
   if (typeof brStart === 'function') brStart(travis); // 🏠 Buy or rent (buyrent.js): a place from the map's link, else Travis County
   if (typeof dealStart === 'function') dealStart(travis); // 🧮 Deal analyzer (deal.js)
 })();
@@ -1545,13 +2302,33 @@ if (!cfg.url || !cfg.key || /PASTE/i.test(cfg.key)) {
       // their name (optional, saved on their account) is shown instead of the email; the email stays in the tooltip
       const nm = ((user.user_metadata || {}).name || '').trim();
       window.OHA.name = nm;
-      acct.innerHTML = `<span class="who" title="${escA(user.email)}">${escA(nm || user.email)}</span>`
-        + `<a href="#" class="nm-edit" id="acctName" title="${nm ? 'Change the name shown here' : 'Show your name instead of your email'}">${nm ? '✎' : 'Add your name'}</a>`
-        + `<span class="st${premium ? ' on' : ''}">${premium ? '★ Premium active' : 'Free account'}</span>`
-        + '<button type="button" id="acctOut">Sign out</button>';
+      // one round button (initial, name, Premium badge) with a menu: who, plan and renewal, subscription, name, sign out
+      const shown = nm || String(user.email || '').split('@')[0], ini = escA((shown || '?').charAt(0).toUpperCase());
+      const paid = window.OHA.paid;
+      const planLine = paid
+        ? `<em>★ Premium · ${m.plan === 'yearly' ? 'Yearly' : 'Monthly'} plan</em><br>${m.cancel_at_period_end ? `Cancelled: Premium stays on until ${fmtDate(m.current_period_end)}.` : `Renews on ${fmtDate(m.current_period_end)}.`}`
+        : premium ? '<em>★ Premium · free access</em>' : `<em class="off">Free account</em>${m && m.status === 'canceled' ? '<br>Your previous subscription has ended.' : ''}`;
+      const hp = document.getElementById('hmPlan');
+      if (hp && premium) hp.innerHTML = paid ? `${m.plan === 'yearly' ? 'Yearly' : 'Monthly'} plan · ${m.cancel_at_period_end ? 'ends' : 'renews'} ${fmtDate(m.current_period_end)}` : 'Every outlook score, ranking and report for every US place.';
+      acct.innerHTML = `<span class="m-wrap"><button type="button" class="m-chip${premium ? ' prem' : ''}" id="acctChip" aria-haspopup="true" aria-expanded="false" title="Signed in as ${escA(user.email)}">`
+        + `<span class="m-av" aria-hidden="true">${ini}</span><span class="m-nm">${escA(shown)}</span>${premium ? '<span class="m-pb">★ Premium</span>' : ''}<span aria-hidden="true" style="color:var(--muted);font-size:11px">▾</span></button>`
+        + `<div class="m-menu" id="acctMenu" role="menu" hidden><div class="m-who"><b>${escA(shown)}</b><span>${escA(user.email)}</span><div class="m-plan">${planLine}</div></div>`
+        + (paid ? '<button type="button" role="menuitem" data-portal><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg> Manage subscription</button>' : premium ? '<button type="button" role="menuitem" data-buy="monthly">Test checkout: $12 / month</button><button type="button" role="menuitem" data-buy="yearly">Test checkout: $120 / year</button>' : '')
+        + `<button type="button" role="menuitem" id="acctName"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg> ${nm ? 'Change your name' : 'Add your name'}</button>`
+        + '<button type="button" role="menuitem" class="m-out" id="acctOut">Sign out</button></div></span>';
+      const chip = document.getElementById('acctChip'), menu = document.getElementById('acctMenu');
+      const showM = on => { menu.hidden = !on; chip.setAttribute('aria-expanded', on); };
+      chip.onclick = e => { e.stopPropagation(); showM(menu.hidden); };
+      document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('#acctMenu')) showM(false); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { showM(false); chip.focus(); } });
+      menu.addEventListener('click', e => {
+        const b = e.target.closest('[data-portal], [data-buy]'); if (!b) return;
+        showM(false);
+        if (b.hasAttribute('data-portal')) callFn('Customer-Portal', {}, null); else callFn('Create-Checkout', { plan: b.dataset.buy, promo: promo() }, null);
+      });
       document.getElementById('acctOut').onclick = async () => { await sb.auth.signOut(); };
       document.getElementById('acctName').onclick = async e => {
-        e.preventDefault();
+        e.preventDefault(); showM(false);
         const v = prompt('Your name (shown at the top of the page and on your printable reports):', nm);
         if (v === null) return;
         const name = v.replace(/[<>]/g, '').trim().slice(0, 60);
@@ -1611,21 +2388,20 @@ if (!cfg.url || !cfg.key || /PASTE/i.test(cfg.key)) {
       html = `<div class="pb-t"><b>★ Get Premium: $12 / month or $120 / year (2 months free)</b><br>Create your account with just your email (no password), then choose a plan. Cancel any time, online.</div>`
         + `<div class="pb-b"><button type="button" data-signin>Sign up for Premium</button><span class="pb-have">Already a member? <a href="#" data-signin>Sign in</a></span></div>`
         + promoRow(code);
-    } else if (O.paid) {
+    } else if (O.paid && m.status === 'past_due') { // the one plan message members still need to see on the page
+      html = `<div class="pb-t"><b>Your last payment didn't go through</b><br>Please update your card to keep Premium.</div>`
+        + `<div class="pb-b"><button type="button" data-portal>Update payment</button></div>`;
+    } else if (O.paid || O.premium) {
+      // plan, renewal and "Manage subscription" live in the account menu (top right); no box here
+      if (!err && checkoutNote !== 'cancel') { planBox.hidden = true; planBox.innerHTML = ''; return; }
       cls = 'ok';
-      const plan = m.plan === 'yearly' ? 'Yearly plan' : 'Monthly plan';
-      const when = m.cancel_at_period_end ? `Cancelled: Premium stays on until ${fmtDate(m.current_period_end)}.` : `Renews on ${fmtDate(m.current_period_end)}.`;
-      html = `<div class="pb-t"><b>★ Premium is active</b> · ${plan}<br>${when}${m.status === 'past_due' ? ' Your last payment failed; please update your card.' : ''}</div>`
-        + `<div class="pb-b"><button type="button" data-portal>Manage subscription</button></div>`;
-    } else if (O.premium) {
-      cls = 'ok';
-      html = `<div class="pb-t"><b>★ Free Premium access</b><br>Your account has Premium without paying. (The buttons are only for testing the checkout.)</div>`
-        + `<div class="pb-b"><button type="button" data-buy="monthly" class="alt">Test: $12 / month</button><button type="button" data-buy="yearly" class="alt">Test: $120 / year</button></div>`;
+      html = '';
     } else {
       html = buy(m && m.status === 'canceled' ? 'Your previous subscription has ended.' : '');
     }
     if (checkoutNote === 'cancel' && !O.paid) html += '<div class="pb-err">Checkout was cancelled. Nothing was charged.</div>';
     if (err) html += `<div class="pb-err">${escA(err)}</div>`;
+    if (err || (checkoutNote === 'cancel' && !O.paid)) cls += ' has-msg'; // news that shows even above the landing
     planBox.className = 'planbox no-print' + (cls ? ' ' + cls : '');
     planBox.innerHTML = html; planBox.hidden = false;
   }
@@ -1634,7 +2410,12 @@ if (!cfg.url || !cfg.key || /PASTE/i.test(cfg.key)) {
     planBox.querySelectorAll('button').forEach(b => { b.disabled = true; });
     if (btn) btn.textContent = 'Opening secure page…';
     const { data, error } = await sb.functions.invoke(name, { body });
-    if (error || !data || !data.url) { renderPlan('Sorry, that did not work. Please try again in a moment.'); return; }
+    if (error || !data || !data.url) {
+      renderPlan('Sorry, that did not work. Please try again in a moment.');
+      document.querySelectorAll('[data-lp-buy]').forEach(x => { x.disabled = false; x.textContent = x.dataset.lpBuy === 'yearly' ? 'Get yearly' : 'Get monthly'; });
+      planBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     location.href = data.url;
   }
   planBox.addEventListener('click', e => {
@@ -1661,6 +2442,8 @@ if (!cfg.url || !cfg.key || /PASTE/i.test(cfg.key)) {
     dlg.showModal(); emailIn.focus();
   }
   document.getElementById('signinCancel').onclick = () => dlg.close();
+  // for the landing's plan buttons
+  window.OHA_ACT = { signin: openSignin, promo, buy: (plan, btn) => { if (btn) btn.disabled = true; callFn('Create-Checkout', { plan, promo: promo() }, btn); } };
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const email = emailIn.value.trim().toLowerCase();

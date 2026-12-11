@@ -3472,6 +3472,20 @@ def yoy_series(s):
     return {y: tidy((v / s[str(int(y) - 1)] - 1) * 100) for y, v in (s or {}).items() if v and s.get(str(int(y) - 1))}
 
 
+def bah_series(a):
+    """The military housing allowance in the rent outlook (Department of Defense; the E-6 with-family rate, about a
+    3-bedroom, as in the Deal analyzer): its 3-year change, and the latest rate vs. the rent tenants actually pay
+    (latest Census survey). Back-tested with drafts/tune.py [long] on 2017-2019, checked on 2020-2024."""
+    b = {int(y): v for y, v in (a.get("bah_e6_dep") or {}).items() if isinstance(v, (int, float)) and v}
+    rc = {int(y): v for y, v in (a.get("rent_census") or {}).items() if isinstance(v, (int, float)) and v}
+    out = {}
+    if b:
+        out["bah_3y"] = {str(y): tidy((v / b[y - 3] - 1) * 100) for y, v in b.items() if b.get(y - 3)}
+        if rc:
+            out["bah_vs_market"] = {str(max(b)): tidy((b[max(b)] / rc[max(rc)] - 1) * 100)}
+    return {k: s for k, s in out.items() if s}
+
+
 def outlook_series(a):
     """Extra yearly figures the Premium outlook scores use, from a place's own yearly series (nothing borrowed):
     3-year changes in FHFA prices, jobs, income, HUD 2-bedroom rent and Census median rent; last year's Census rent
@@ -3493,6 +3507,7 @@ def outlook_series(a):
            "rent_census_yoy": change(rc, 1), "rent_census_3y": change(rc, 3)}
     if fmr and rc:  # latest HUD year vs the latest Census survey
         out["fmr_vs_market"] = {str(max(fmr)): tidy((fmr[max(fmr)] / rc[max(rc)] - 1) * 100)}
+    out.update(bah_series(a))
     if out["fmr_3y"] and out["income_3y"]:
         fy, iy = max(out["fmr_3y"], key=int), max(out["income_3y"], key=int)
         out["rent_vs_income_3y"] = {fy: tidy(out["fmr_3y"][fy] - out["income_3y"][iy])}
@@ -5062,6 +5077,7 @@ def build_zips(county_to_cbsa, county_income, rate, fc_hist, zillow_month, acs_z
             a["school_score"] = zip_school_scores[z]
         for k, ser in ((zip_hmda or {}).get(z) or {}).items():  # the ZIP's own mortgages (CFPB HMDA, by census tract)
             a[k] = ser
+        a.update(bah_series(a))  # (the ZIP's own military housing allowance vs. its own Census rent)
         for k, v in (zip_haz.get(z) or {}).items():
             a[k] = {haz_year: v}
         if z in zip_walk:
