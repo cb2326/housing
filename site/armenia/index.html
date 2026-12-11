@@ -94,6 +94,12 @@
   .leaflet-control-attribution a { color: var(--muted); }
   .topbar { position: absolute; top: 14px; left: 14px; right: 14px; z-index: 500; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; pointer-events: none; }
   .topbar > * { pointer-events: auto; }
+  /* signed-in button (same as the US map): its own spot in the map's top-right corner; the buttons bar leaves room for it */
+  .acct-map:empty { display: none; }
+  .acct-map { position: absolute; top: 14px; right: 14px; z-index: 510; }
+  .acct-map .oa-chip { box-shadow: var(--shadow); }
+  .acct-map .oa-in { display: inline-flex; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px; box-shadow: var(--shadow); color: var(--text); }
+  @media (max-width: 760px) { .acct-map { top: 10px; right: 10px; } }
   .place-search { position: relative; flex: 1 1 260px; max-width: 420px; }
   .place-search input { width: 100%; padding: 11px 16px 11px 40px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow); }
   .place-search input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
@@ -374,6 +380,7 @@
       <button class="pill-btn" id="overviewBtn">Armenia overview</button>
       <button class="pill-btn cmp-pill" id="cmpBtn" type="button" title="Compare up to 4 places side by side"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 18V9M10 18V5M16 18v-7M3 21h18"/></svg><span id="cmpBtnTxt">Compare</span></button>
     </div>
+    <div id="acctMap" class="acct-map"></div>
     <section class="cmp-view" id="cmpView" aria-label="Compare places">
       <div class="tv-head"><h3>Compare places</h3>
         <div class="cmp-find"><input id="cmpSearch" type="search" placeholder="Add a place: district, zone, town, marz…" autocomplete="off" aria-label="Add a place to compare"><div class="results" id="cmpResults"></div></div>
@@ -2186,6 +2193,25 @@ Promise.all([fetch('data/armenia.json', { cache: 'no-cache' }).then(r => r.json(
     $('#loading').remove();
   })
   .catch(err => { $('#loading').textContent = 'The Armenia data could not be loaded. Please try again later.'; console.error(err); });
+
+// ---------- account button (top-right corner, as on the US map) ----------
+// The shared /premium/account.js draws it: "Sign up / Sign in" for visitors; for signed-in visitors, their initial,
+// name and a Premium badge for members, with a small menu. Only visitors who signed in before load the sign-in library.
+// The Armenia map is free, so nothing here is locked: this is only the button.
+{
+  const slot = $('#acctMap'), bar = document.querySelector('.topbar');
+  // The buttons bar never runs under the button: it stops short of it (on phones, too).
+  const fit = () => {
+    const w = slot.firstElementChild ? slot.offsetWidth + 10 : 0, edge = innerWidth <= 760 ? 10 : 14;
+    bar.style.right = w ? (w + edge) + 'px' : '';
+  };
+  new ResizeObserver(fit).observe(slot);
+  addEventListener('resize', fit);
+  const s = document.createElement('script');
+  s.src = '/premium/account.js';
+  s.onload = () => { if (window.OHA_ACCOUNT) OHA_ACCOUNT.mount(slot, { onMap: true }).then(fit, fit); };
+  document.head.appendChild(s);
+}
 </script>
 <!-- Visitor counts (GoatCounter: no cookies, no personal data) -->
 <script data-goatcounter="https://openhousingatlas.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>

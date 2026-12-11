@@ -839,6 +839,11 @@ if (!/^https?:$/.test(location.protocol)) {
   /* the plan box steps aside for the landing's own pricing, unless it has news (checkout cancelled, an error) */
   body.locked .planbox:not(.ok):not(.has-msg) { display: none; }
   body.locked .lockrow { display: none; }
+  /* while Premium access is being checked: no members' tool bar or sales cards yet */
+  body:not(.locked):not(.member) nav.tabs, body:not(.locked):not(.member) .lockrow { display: none; }
+  /* no saved sign-in on this device: the landing page shows straight away (set by the script at the top of <body>) */
+  body.locked #tab-locked[hidden] { display: block; }
+  body.locked nav.tabs, body.locked #loading { display: none; }
   body.locked main { max-width: none; padding: 0; }
   body.locked main > .no-print:last-of-type { max-width: 1100px; margin: 0 auto !important; padding: 0 20px 40px; }
   body.locked .planbox { max-width: 1060px; margin: 18px auto 0; }
@@ -997,6 +1002,9 @@ if (!/^https?:$/.test(location.protocol)) {
   }</style>
 </head>
 <body>
+<script>/* Nobody signed in on this device (and not arriving from a sign-in link): show the landing page at once instead of
+   "Checking your Premium access…". If a member turns out to be signed in after all, the page switches over. */
+try { if (!/access_token|error_description/.test(location.hash) && !/[?&]token_hash=/.test(location.search) && !Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k))) document.body.classList.add('locked'); } catch (x) {}</script>
 <header class="top"><div class="in">
   <a class="logo" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#1e40af"/><path d="M14 20l11-5 14 5 11-5v29l-11 5-14-5-11 5z" fill="none" stroke="#e8eefc" stroke-width="3.5" stroke-linejoin="round"/><path d="M25 15v29M39 20v29" stroke="#9db4ef" stroke-width="3.5"/></svg>Open Housing Atlas</a>
   <span class="maplinks"><a class="maplink" href="/us/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span>US map</span></a><a class="maplink" href="/armenia/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span>Armenia map</span></a></span>
@@ -2218,6 +2226,7 @@ function lpSetup() {
     lpSetup();
     return;
   }
+  document.body.classList.remove('locked'); // (in case the page guessed "not signed in" too early)
   document.body.classList.add('member'); // (no sales row, even while loading)
   document.getElementById('loading').textContent = 'Loading 3,100+ counties…';
   // the live site's data (it has HUD rents and Census survey numbers that a local build may lack)
