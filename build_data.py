@@ -2418,6 +2418,289 @@ def nominal_gdp():
         return s
 
 
+def _quarter_month(period):
+    """'2026-06-30' or '1991:4' or '1991Q4' -> '2026-06' / '1991-12' (the quarter's last month, like the other quarterly series)."""
+    m = re.match(r"(\d{4})-(\d\d)", period)
+    if m:
+        return f"{m[1]}-{m[2]}"
+    m = re.match(r"(\d{4})\s*[:Q]\s*([1-4])$", period.strip())
+    return f"{m[1]}-{int(m[2]) * 3:02d}" if m else None
+
+
+def fed_sdmx(url, cache_name, wanted):
+    """Series from one of the Federal Reserve Board's release XML files (the format the Board points users to now that
+    its Data Download Program is being retired): {series name: {"YYYY-MM": value}} for the names in `wanted`, quarterly
+    periods keyed by the quarter's last month. Saved, so a failed download keeps the last copy."""
+    import xml.etree.ElementTree as ET
+    cached = load_dcache(cache_name) or {}
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(fetch(url, cache_name.replace(".json", ".zip"), UA, timeout=180, tries=2)))
+        name = next(n for n in zf.namelist() if n.lower().endswith("_data.xml"))
+        out = {}
+        for _, el in ET.iterparse(io.BytesIO(zf.read(name))):
+            if el.tag.endswith("Series"):
+                sid = el.get("SERIES_NAME")
+                if sid in wanted:
+                    s = {}
+                    for o in el:
+                        if o.tag.endswith("Obs"):
+                            v, k = num(o.get("OBS_VALUE")), _quarter_month(o.get("TIME_PERIOD") or "")
+                            if v is not None and v > -9000 and k:
+                                s[k] = round(v, 2)
+                    out[sid] = s
+                el.clear()
+        if any(len(out.get(w, {})) < len(cached.get(w, {})) * 0.9 or w not in out for w in wanted):
+            raise ValueError(f"missing series: {[w for w in wanted if w not in out]}")
+        save_dcache(cache_name, out)
+        return out
+    except Exception as e:
+        print(f"  ({url.rsplit('/', 1)[-1]} not available: {e}); using the saved copy")
+        return cached
+
+
+def recession_probability(t10_monthly):
+    """The New York Fed's recession model: the chance of a US recession 12 months ahead, from the gap between the 10-year
+    Treasury yield and the 3-month Treasury bill (bond-equivalent), P = N(-0.5333 - 0.6330 x gap), as published with
+    its data (reproduces the New York Fed's figures exactly). Keyed by the month the reading is taken; complete months
+    only. The 3-month bill: FRED TB3MS (Federal Reserve H.15), with the Treasury's own daily bill rates for months it
+    lacks. Returns {"prob": {...}, "gap": {...}, "date": last month}."""
+    tb = {k[:7]: v for k, v in fred_series("TB3MS", min_rows=700).items()}
+    this_month = date.today().strftime("%Y-%m")
+    for y in sorted({int(max(tb)[:4]) if tb else date.today().year - 1, date.today().year}):
+        try:
+            data = fetch("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/"
+                         f"{y}/all?type=daily_treasury_bill_rates&field_tdr_date_value={y}&page&_format=csv",
+                         f"treasury_bills_{y}.csv", UA, timeout=90, tries=2)
+            r = list(rows(data))
+            col = r[0].index("13 WEEKS BANK DISCOUNT")
+            days = {}
+            for row in r[1:]:
+                if len(row) > col and (v := num(row[col])) is not None and re.match(r"\d\d/\d\d/\d{4}$", row[0]):
+                    days.setdefault(f"{row[0][6:]}-{row[0][:2]}", []).append(v)
+            for m, vs in days.items():
+                if m not in tb:
+                    tb[m] = round(sum(vs) / len(vs), 2)
+        except Exception as e:
+            print(f"  (Treasury bill rates {y} not available: {e})")
+    gap, prob = {}, {}
+    for m in sorted(set(tb) & set(t10_monthly or {})):
+        if m >= this_month:
+            continue
+        d = tb[m] / 100
+        g = t10_monthly[m] - 365 * d / (360 - 91 * d) * 100
+        gap[m] = round(g, 2)
+        prob[m] = round(50 * (1 + math.erf((-0.5333 - 0.6330 * g) / math.sqrt(2))), 1)
+    if len(prob) < 500:
+        print(f"  (recession probability: only {len(prob)} months; left out)")
+        return {}
+    print(f"  Recession probability {min(prob)} to {max(prob)}: {prob[max(prob)]}%")
+    return {"prob": prob, "gap": gap, "date": max(prob)}
+
+
+NYFED_DEBT = {"total": "debt_pc", "mortgage": "debt_mtg_pc", "creditcard": "debt_cc_pc", "auto": "debt_auto_pc",
+              "studentloan": "debt_student_pc", "mortgage_delinq": "late90_mtg", "creditcard_delinq": "late90_cc",
+              "auto_delinq": "late90_auto", "studentloan_delinq": "late90_student"}
+
+
+def state_household_debt(A, cpi_years=None, cpi_now=None):
+    """Household debt per person and the share of it 90+ days late, by state and for the US, at the end of each year since
+    2003 (New York Fed Consumer Credit Panel / Equifax, its yearly state file): total, mortgage, credit card, auto and
+    student loans (Premium). Added to A["state"] and A["us"]; saved, so a failed download keeps the last copy."""
+    cached = load_dcache("nyfed_state_debt.json") or {}
+    try:
+        data = fetch("https://www.newyorkfed.org/medialibrary/interactives/householdcredit/data/xls/area_report_by_year.xlsx",
+                     "nyfed_area_report_by_year.xlsx", UA, timeout=120, tries=2)
+        zf = zipfile.ZipFile(io.BytesIO(data))
+        sheets = re.findall(r'<sheet [^>]*name="([^"]+)"', zf.read("xl/workbook.xml").decode("utf-8"))
+        out = {}
+        for i, name in enumerate(sheets, 1):
+            key = NYFED_DEBT.get(name.strip().lower())
+            if not key:
+                continue
+            years = None
+            for row in xlsx_rows(data, i):
+                if row and row[0].strip().lower() == "state":
+                    years = [(j, h[3:]) for j, h in enumerate(row) if re.fullmatch(r"Q4_\d{4}", h.strip())]
+                    continue
+                if years and row and row[0].strip():
+                    pid = "US" if row[0].strip() == "allUS" else ABBR_TO_FIPS.get(row[0].strip().upper())
+                    if not pid:
+                        continue
+                    s = {y: (round(v) if key.startswith("debt") else round(v, 2)) for j, y in years
+                         if len(row) > j and (v := num(row[j])) is not None}
+                    if s:
+                        out.setdefault(pid, {})[key] = s
+        n = sum(1 for p in out if p != "US")
+        if n < 50 or len(out.get("US", {})) < len(NYFED_DEBT) or len(out) < len(cached) * 0.9:
+            raise ValueError(f"only {n} states, {len(out.get('US', {}))} US series")
+        save_dcache("nyfed_state_debt.json", out)
+    except Exception as e:
+        print(f"  (New York Fed state debt not available: {e}); using the saved copy")
+        out = cached
+    for pid, series in out.items():
+        lvl = "us" if pid == "US" else "state"
+        if pid in A[lvl]:
+            A[lvl][pid].update(series)
+            # real debt per person: each year's dollars restated in today's (BLS CPI yearly average -> latest month)
+            for k in ("debt_pc", "debt_mtg_pc", "debt_cc_pc", "debt_auto_pc", "debt_student_pc"):
+                if cpi_years and cpi_now and series.get(k):
+                    A[lvl][pid][k + "_real"] = {y: round(v * cpi_now / cpi_years[y]) for y, v in series[k].items() if cpi_years.get(y)}
+    us = out.get("US", {})
+    if us.get("debt_pc"):
+        y = max(us["debt_pc"])
+        print(f"  Household debt by state: {len(out) - 1} states to {y}; US ${us['debt_pc'][y]:,} per person, "
+              f"{us.get('late90_mtg', {}).get(y)}% of mortgage debt 90+ days late")
+
+
+HEALTH_FIELDS = {"obesity": "h_obesity", "csmoking": "h_smoking", "diabetes": "h_diabetes", "bphigh": "h_bp",
+                 "depression": "h_depression", "lpa": "h_inactive", "access2": "h_uninsured", "ghlth": "h_poor_health",
+                 "housinsecu": "h_housing_insecure"}
+
+
+def cdc_places(kind):
+    """CDC PLACES health estimates (% of adults) for every county or ZIP code (kind "County" / "ZCTA"), from the
+    newest yearly release on data.cdc.gov (each release is its own dataset, found through the site's catalog). Returns
+    {"year": survey year (release year - 2), "data": {id: {key: value}}, "pop": {id: population}}; saved copy on failure."""
+    cache = f"cdc_places_{kind.lower()}.json"
+    cached = load_dcache(cache) or {}
+    try:
+        q = urllib.parse.quote(f"PLACES: {kind} Data (GIS Friendly Format)")
+        cat = json.loads(fetch(f"https://data.cdc.gov/api/catalog/v1?q={q}&limit=20&domains=data.cdc.gov", f"cdc_places_cat_{kind}.json", UA, timeout=60, tries=2))
+        rel = []
+        for r in cat.get("results", []):
+            m = re.fullmatch(rf"PLACES: {kind} Data \(GIS Friendly Format\),? (\d{{4}}) release", r["resource"]["name"].strip())
+            if m:
+                rel.append((int(m[1]), r["resource"]["id"]))
+        year, did = max(rel)
+        data = fetch(f"https://data.cdc.gov/api/views/{did}/rows.csv?accessType=DOWNLOAD", f"cdc_places_{kind.lower()}_{year}.csv", UA, timeout=300, tries=2)
+        r = list(rows(data))
+        head = [h.strip().lower() for h in r[0]]
+        idc = head.index("countyfips" if kind == "County" else "zcta5")
+        popc = head.index("totalpopulation")
+        # the share of adults as it is (crude): the only kind published for ZIP codes, so every level matches
+        cols = {key: head.index(f"{f}_crudeprev") for f, key in HEALTH_FIELDS.items() if f"{f}_crudeprev" in head}
+        out, pop = {}, {}
+        for row in r[1:]:
+            if len(row) < len(head):
+                continue
+            pid = row[idc].strip().zfill(5)
+            vals = {key: v for key, c in cols.items() if (v := num(row[c])) is not None}
+            if vals:
+                out[pid] = vals
+                pop[pid] = num(row[popc]) or 0
+        if len(out) < max(2500 if kind == "County" else 25000, len(cached.get("data", {})) * 0.9):
+            raise ValueError(f"only {len(out)} places")
+        res = {"year": str(year - 2), "data": out, "pop": pop}
+        save_dcache(cache, res)
+        print(f"  CDC PLACES {kind}: {year} release ({year - 2} survey), {len(out)} places, {len(cols)} measures")
+        return res
+    except Exception as e:
+        print(f"  (CDC PLACES {kind} not available: {e}); using the saved copy")
+        return cached
+
+
+def life_expectancy(county_names):
+    """Life expectancy at birth, 2010-15 (CDC/NCHS small-area estimates, the newest it publishes below the state): each
+    county is the average of its census tracts' estimates, matched by name ("Autauga County, AL"); states use the CDC's
+    own state figure. county_names: {fips: "Autauga County, AL"}. Returns {"county": {...}, "state": {...}}."""
+    cached = load_dcache("cdc_life_expectancy.json") or {}
+    try:
+        data = fetch("https://data.cdc.gov/api/views/5h56-n989/rows.csv?accessType=DOWNLOAD", "cdc_life_expectancy.csv", UA, timeout=300, tries=2)
+        r = list(rows(data))
+        head = r[0]
+        si, ci, li = head.index("State"), head.index("County"), head.index("Life Expectancy")
+        by_name = {n.lower(): f for f, n in county_names.items()}
+        state_fips = {n.lower(): f for f, (a, n) in STATES.items()}
+        acc, st = {}, {}
+        for row in r[1:]:
+            if len(row) <= li or (v := num(row[li])) is None:
+                continue
+            state, county = row[si].strip(), row[ci].strip()
+            if county in ("", "(blank)"):
+                if (f := state_fips.get(state.lower())):
+                    st[f] = v
+                continue
+            if "," not in county and (f := state_fips.get(state.lower())):
+                county = f"{county}, {STATES[f][0]}"
+            f = by_name.get(county.lower())
+            if f:
+                acc.setdefault(f, []).append(v)
+        out = {"county": {f: round(sum(v) / len(v), 1) for f, v in acc.items()}, "state": st}
+        if len(out["county"]) < 2500 or len(st) < 50:
+            raise ValueError(f"only {len(out['county'])} counties, {len(st)} states matched")
+        save_dcache("cdc_life_expectancy.json", out)
+        print(f"  Life expectancy (2010-15): {len(out['county'])} counties, {len(st)} states")
+        return out
+    except Exception as e:
+        print(f"  (life expectancy not available: {e}); using the saved copy")
+        return cached
+
+
+def health_data(A, metro_counties, by_state, county_pop, county_names):
+    """CDC health (Premium): the PLACES measures for counties (metros and states: population-weighted averages of their
+    counties) and life expectancy for counties and states. Returns the ZIP codes' own PLACES measures for the ZIP files."""
+    places = cdc_places("County")
+    y = places.get("year")
+    pops = places.get("pop") or {}
+    for f, vals in (places.get("data") or {}).items():
+        a = A["county"].setdefault(f, {})
+        for k, v in vals.items():
+            a[k] = {y: v}
+    for lvl, groups in (("metro", metro_counties), ("state", by_state)):
+        for pid, members in groups.items():
+            for k in HEALTH_FIELDS.values():
+                acc = [(places["data"][c][k], pops.get(c) or county_pop.get(c) or 1) for c in members
+                       if c in (places.get("data") or {}) and k in places["data"][c]]
+                if acc:
+                    A[lvl].setdefault(pid, {})[k] = {y: round(sum(v * w for v, w in acc) / sum(w for _, w in acc), 1)}
+    le = life_expectancy(county_names)
+    for lvl in ("county", "state"):
+        for f, v in (le.get(lvl) or {}).items():
+            A[lvl].setdefault(f, {})["life_exp"] = {"2015": v}
+    zp = cdc_places("ZCTA")
+    return {z: {k: {zp["year"]: v} for k, v in vals.items()} for z, vals in (zp.get("data") or {}).items()}
+
+
+def bank_mortgage_delinquency():
+    """Delinquency rate on single-family residential mortgages at all US banks, seasonally adjusted, quarterly since 1991
+    (Federal Reserve, charge-off and delinquency rates release; read from the Board's own table)."""
+    cached = load_dcache("fed_delinquency.json") or {}
+    try:
+        page = fetch("https://www.federalreserve.gov/releases/chargeoff/delallsa.htm", "fed_delallsa.htm", UA, timeout=90, tries=2).decode("utf-8", "replace")
+        labels = dict(re.findall(r'<th id="(date\d+)">\s*(\d{4}:[1-4])\s*</th>', page))
+        out = {}
+        for hdr, v in re.findall(r'<td[^>]*headers="[^"]*\bRERES\b[^"]*\b(date\d+)"[^>]*>\s*([-\d.]+)', page):
+            if hdr in labels and (x := num(v)) is not None:
+                out[_quarter_month(labels[hdr])] = x
+        if len(out) < max(100, len(cached) * 0.9):
+            raise ValueError(f"only {len(out)} quarters")
+        save_dcache("fed_delinquency.json", out)
+        print(f"  Mortgage delinquency (banks) {min(out)} to {max(out)}: {out[max(out)]}%")
+        return out
+    except Exception as e:
+        print(f"  (mortgage delinquency not available: {e}); using the saved copy")
+        return cached
+
+
+def credit_conditions(t10_monthly):
+    """Nationwide credit charts (Premium): recession probability, household debt payments as a share of income (total and
+    mortgage, Fed, since 2005), banks tightening mortgage standards (Fed survey, since 1990: all mortgages to 2007,
+    prime 2007-14, GSE-eligible since 2015, joined as one line) and bank mortgage delinquency since 1991."""
+    dsr = fed_sdmx("https://www.federalreserve.gov/releases/dsr/data/FRB_dsr_xml.zip", "fed_dsr.json",
+                   {"DSR_RATIO", "MORTGAGE_DSR_RATIO"})
+    sl = fed_sdmx("https://www.federalreserve.gov/releases/sloos/data/FRB_SLOOS_xml.zip", "fed_sloos.json",
+                  {"H0.SUBLPDHMS_N.Q", "SUBLPDHMSP_N.Q", "SUBLPDHMSE_N.Q"})
+    lending = {}
+    for sid in ("H0.SUBLPDHMS_N.Q", "SUBLPDHMSP_N.Q", "SUBLPDHMSE_N.Q"):  # later series take over from earlier ones
+        lending.update(sl.get(sid) or {})
+    out = {"recession": recession_probability(t10_monthly), "dsr": dsr.get("DSR_RATIO") or {},
+           "dsr_mtg": dsr.get("MORTGAGE_DSR_RATIO") or {}, "lending": lending, "delinq": bank_mortgage_delinquency()}
+    for k in ("dsr", "lending"):
+        if out[k]:
+            print(f"  {k}: {min(out[k])} to {max(out[k])}: {out[k][max(out[k])]}")
+    return {k: v for k, v in out.items() if v}
+
+
 def gdp_growth(gdp):
     """Nominal GDP (BEA, quarterly, seasonally adjusted, via FRED GDP): its change from the same quarter a year earlier
     in %, keyed by the quarter's last month ("YYYY-03", like the other quarterly series), since 1948."""
@@ -3646,6 +3929,8 @@ def main():
     t10 = treasury_10y()
     equity, rmix = home_equity(), rate_mix()
     fed_funds, rstar = policy_rates()
+    print("Credit: recession probability, debt payments, lending standards, delinquency")
+    credit = credit_conditions(t10.get("monthly") or {})
     print("Inflation (CPI)")
     cpi, cpi_index = cpi_inflation()
     # yardsticks for the home-value-in-… charts: M2 money supply (Federal Reserve H.6), gold (World Bank), Bitcoin (Coinbase via FRED)
@@ -3958,6 +4243,13 @@ def main():
                 if acc:
                     yr = next(iter(A["county"][[c for c in members if c in A["county"] and A["county"][c].get(k)][0]][k]))
                     A[lvl].setdefault(pid, {})[k] = {yr: round(sum(v * w for v, w in acc) / sum(w for _, w in acc), 1)}
+    print("Health (CDC PLACES) and life expectancy (CDC)")
+    health_zip = {}
+    try:
+        cn = {f: f"{n}, {STATES[f[:2]][0]}" for f, n in (pop_names or {}).items() if f[:2] in STATES}
+        health_zip = health_data(A, metro_counties, by_state, county_pop, cn)
+    except Exception as e:
+        print(f"  (health data skipped: {e})")
     print("Military housing allowance (DoD)")
     bah = {}
     try:
@@ -4004,6 +4296,8 @@ def main():
     ins_meta = insurance_and_land(A, metro_counties)
     print("Mortgages behind on payments (CFPB)")
     mpt_month = mortgage_delinquency(A)
+    print("Household debt and late payments by state (New York Fed)")
+    state_household_debt(A, LONG.get("cpi"), LONG.get("cpi_now"))
     for lvl in ("us", "state", "metro", "county"):
         for a in A[lvl].values():
             outlook_series(a)
@@ -4187,6 +4481,8 @@ def main():
         # M2 money supply growth over the past year (%, monthly since 1960) and nominal GDP growth (%, quarterly since 1948)
         # for the charts "Money supply growth" and "Fed funds rate minus nominal GDP growth" (Premium)
         "money": money,
+        # recession probability, debt payments vs income, banks' mortgage standards, bank mortgage delinquency (Premium; see credit_conditions)
+        "credit": credit,
         # the market value of all US stocks (Fed Z.1), yearly + latest quarter: a yardstick in "What did owning earn?" (Premium)
         "stocks": stock_market(),
         # how the country's home purchases were paid for, each year: cash vs. mortgage by loan type (see cash_vs_mortgage)
@@ -4241,6 +4537,8 @@ def main():
     for z, r in (bah.get("zip") or {}).items():  # (the ZIP's own military housing allowance)
         for k, ser in r.items():
             zip_hmda.setdefault(z, {})[k] = dict(ser)
+    for z, r in health_zip.items():  # (the ZIP's own CDC health estimates)
+        zip_hmda.setdefault(z, {}).update(r)
     for rec in zip_hmda.values():
         ch = yoy_series(rec.get("apps"))
         if ch:
