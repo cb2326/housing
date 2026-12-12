@@ -2380,6 +2380,61 @@ def policy_rates():
     return fed, rstar
 
 
+def money_supply_growth(m2):
+    """The M2 money supply (Federal Reserve H.6, seasonally adjusted, monthly since 1959, via FRED M2SL): its change from
+    the same month a year earlier in % (monthly since 1960), the latest month and the latest level ($ billions)."""
+    mm = {k[:7]: v for k, v in (m2 or {}).items() if v}
+    yoy = {m: round((v / mm[months_back(m, 12)] - 1) * 100, 2) for m, v in sorted(mm.items()) if mm.get(months_back(m, 12))}
+    if len(yoy) < 100:
+        print(f"  (money supply growth: only {len(yoy)} months; left out)")
+        return {}
+    last = max(yoy)
+    print(f"  Money supply (M2) growth {min(yoy)} to {last}; {last}: {yoy[last]}%")
+    return {"yoy": yoy, "date": last, "level": round(mm[last], 1)}
+
+
+def nominal_gdp():
+    """Nominal GDP, quarterly, $ billions, as {"YYYY-MM-01": value} (FRED GDP). When FRED is down or its saved copy is
+    over 7 months old, the BEA's own file of all quarterly national accounts (about 35 MB, series A191RC, $ millions)
+    is read instead and saved as FRED's copy: on 2026-12-11 FRED stopped answering for hours."""
+    s = fred_series("GDP", min_rows=200)
+    if s and max(s) >= date.fromordinal(date.today().toordinal() - 215).isoformat():
+        return s
+    try:
+        data = fetch("https://apps.bea.gov/national/Release/TXT/NipaDataQ.txt", "bea_nipa_q.txt", UA, timeout=180, tries=2)
+        out = {}
+        for r in csv.reader(io.StringIO(data.decode("utf-8", "replace"))):
+            if len(r) == 3 and r[0] == "A191RC" and re.fullmatch(r"\d{4}Q[1-4]", r[1]):
+                v = num(r[2].replace(",", ""))
+                if v:
+                    out[f"{r[1][:4]}-{(int(r[1][-1]) - 1) * 3 + 1:02d}-01"] = round(v / 1000, 3)
+        if len(out) < max(200, len(s) * 0.9):
+            raise ValueError(f"only {len(out)} quarters")
+        save_dcache("fred_GDP.json", out)
+        print(f"  Nominal GDP from the BEA's file (FRED unavailable), to {max(out)}")
+        return out
+    except Exception as e:
+        print(f"  (BEA GDP not available: {e})")
+        return s
+
+
+def gdp_growth(gdp):
+    """Nominal GDP (BEA, quarterly, seasonally adjusted, via FRED GDP): its change from the same quarter a year earlier
+    in %, keyed by the quarter's last month ("YYYY-03", like the other quarterly series), since 1948."""
+    qs = {k[:7]: v for k, v in (gdp or {}).items() if v}
+    out = {}
+    for k, v in sorted(qs.items()):
+        prev = qs.get(f"{int(k[:4]) - 1}{k[4:]}")
+        if prev:
+            out[f"{k[:4]}-{int(k[5:7]) + 2:02d}"] = round((v / prev - 1) * 100, 2)
+    if len(out) < 100:
+        print(f"  (nominal GDP growth: only {len(out)} quarters; left out)")
+        return {}
+    last = max(out)
+    print(f"  Nominal GDP growth {min(out)} to {last}; {last}: {out[last]}%")
+    return {"gdp_yoy": out, "gdp_date": last}
+
+
 def xlsx_rows(data, sheet_no=1):
     """Rows of one sheet of an Excel file (the first by default), as lists of text (empty cells are ''). Standard library only."""
     import xml.etree.ElementTree as ET
@@ -3594,8 +3649,10 @@ def main():
     print("Inflation (CPI)")
     cpi, cpi_index = cpi_inflation()
     # yardsticks for the home-value-in-… charts: M2 money supply (Federal Reserve H.6), gold (World Bank), Bitcoin (Coinbase via FRED)
-    LONG = long_view(rate_hist, cpi_index, fred_series("M2SL", min_rows=500), gold_prices(), btc_prices(),
+    m2_raw = fred_series("M2SL", min_rows=500)
+    LONG = long_view(rate_hist, cpi_index, m2_raw, gold_prices(), btc_prices(),
                      fred_series("CES0500000003", min_rows=200))
+    money = {**money_supply_growth(m2_raw), **gdp_growth(nominal_gdp())}
 
     print("Zillow")
     LV = (("county", "County"), ("metro", "Metro"), ("state", "State"))
@@ -4127,6 +4184,9 @@ def main():
         # homes' value and mortgage debt ($ trillions, quarterly since 1945) and the rate mix of outstanding mortgages
         # (% in each rate band + average rate, quarterly since 2013, for the US and each state)
         "equity": equity, "rate_mix": rmix, "fed_funds": fed_funds, "rstar": rstar,
+        # M2 money supply growth over the past year (%, monthly since 1960) and nominal GDP growth (%, quarterly since 1948)
+        # for the charts "Money supply growth" and "Fed funds rate minus nominal GDP growth" (Premium)
+        "money": money,
         # the market value of all US stocks (Fed Z.1), yearly + latest quarter: a yardstick in "What did owning earn?" (Premium)
         "stocks": stock_market(),
         # how the country's home purchases were paid for, each year: cash vs. mortgage by loan type (see cash_vs_mortgage)

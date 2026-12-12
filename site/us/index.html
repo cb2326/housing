@@ -947,6 +947,8 @@ const M = {
   t10:           { l: '10-year Treasury yield', f: 'pct2', src: 'fed', national: 1, i: "The interest rate on 10-year US government bonds (constant maturity), the benchmark that mortgage rates follow. Federal Reserve data, monthly averages since January 1962; today's value is the latest day. The same for every place." },
   fed_funds:     { l: 'Fed funds rate', f: 'pct2', src: 'fedfunds', national: 1, i: "The interest rate banks charge each other overnight, which the Federal Reserve steers to speed the economy up or slow it down. Every other rate, mortgages included, moves with it or with what markets expect it to do. Monthly averages since July 1954; today's value is the latest day. The dashed line shows the average. The same for every place." },
   real_fed:      { l: 'Real Fed funds rate (after inflation)', f: 'pct2', d: 1, src: 'fedreal', national: 1, i: "The Fed funds rate minus inflation over the past year (CPI), monthly since 1975. It shows how tight or loose the Federal Reserve really is once rising prices are taken out: above zero, borrowing costs more than prices rise and the economy (and home buying) is held back; below zero, money is cheap and tends to push asset prices, homes included, up. Deeply negative in the 1970s and 2021–22, very high in the early 1980s. The dashed line shows the average since 1975. The same for every place." },
+  m2_yoy:        { l: 'Money supply growth (M2, past 12 months)', f: 'pct', src: 'm2', warm: 1, national: 1, i: "How much the US money supply grew over the past 12 months: M2, which is cash plus checking, savings and money market deposits (Federal Reserve, seasonally adjusted, monthly since 1960). When money grows much faster than the economy, prices of homes and other assets tend to rise; when it shrinks, as in 2023 for the first time since the 1930s, they tend to cool. The dashed line shows the average. The same for every place." },
+  fed_gdp:       { l: 'Fed funds rate minus nominal GDP growth', f: 'pct2', d: 1, src: 'fedgdp', national: 1, i: "The Fed funds rate minus how fast the economy grew in dollars over the past year (nominal GDP: real growth plus inflation, Bureau of Economic Analysis), every quarter since 1954. It compares what borrowing costs with how fast incomes, sales and profits are growing. Below zero, money is loose: debts get easier to carry, so people borrow and buy, homes included (as low as −17% in 2021). Above zero, money is tight: interest grows faster than incomes, as in the early 1980s (up to +9%) when housing slumped. The dashed line shows the average. The same for every place." },
   curve_spread:  { l: 'Yield curve: 10-year minus Fed funds', f: 'pct2', d: 1, src: 'curve', national: 1, i: "How far the 10-year Treasury yield sits above the Fed funds rate (monthly since 1962). Normally long-term rates are higher, so the spread is positive. When it turns negative (an 'inverted yield curve'), markets expect the Fed to cut rates, and that has come before most US recessions since the 1960s. The dashed line shows the average. The same for every place." },
   rstar_gap:     { l: 'Real Fed rate vs. R* (neutral rate)', f: 'pct2', d: 1, src: 'rstar', custom: 'rstar', national: 1, i: "Is the Fed pressing the brake or the gas? The real Fed rate (the Fed funds rate minus the inflation people expect over the next 12 months) compared with R*, the neutral rate that neither speeds the economy up nor slows it down. Nobody can measure R* directly, so the chart shows four independent estimates as a band. Below the whole band = accommodative (easy money); above it = restrictive (tight money). Today's value is the real rate minus the middle R* estimate. The same for every place." },
   inflation:     { l: 'Inflation (CPI, past 12 months)', f: 'pct', src: 'cpi', warm: 1, national: 1, i: "How much consumer prices rose over the past 12 months: the BLS Consumer Price Index for all urban consumers (CPI-U, all items), monthly since 1914, so it covers both World Wars, the Great Depression's falling prices and the 1970s. The Federal Reserve aims for about 2% a year. The dashed line shows the average. The same for every place." },
@@ -1010,7 +1012,7 @@ const GROUPS = [
   ['Affordability', ['salary_needed', 'mtg_pmt', 'mtg_pct_income', 'hv_income', 'buy_vs_rent', 'prop_tax', 'prop_tax_rate', 'ins_est', 'mtg_long', 'mtg_real'], 'dollar'],
   ['Value and outlook', ['fair_value', 'overvalued', 'rent_overvalued', 'fc_1y', 'growth_score', 'market_heat'], 'target'],
   ['Market activity', ['inv', 'inv_yoy', 'inv_mom', 'inv_vs_2019', 'sfr_inv', 'sfr_inv_yoy', 'newl', 'newl_yoy', 'sales', 'sales_yoy', 'sales_vs_2019', 'days_to_pending', 'dom', 'dom_yoy', 'pending_ratio', 'months_supply', 'sale_to_list', 'pct_above_list', 'cut', 'price_up', 'lp', 'lp_yoy', 'ppsf', 'med_sqft', 'inv_pct_houses'], 'activity'],
-  ['Markets, mortgages and home equity', ['mtg_rate', 'real_rate', 'rate_spread', 'rate_mix', 'cash_share', 'equity_share', 't10', 'curve_spread', 'fed_funds', 'real_fed', 'inflation', 'rstar_gap'], 'percent'],
+  ['Markets, mortgages and home equity', ['mtg_rate', 'real_rate', 'rate_spread', 'rate_mix', 'cash_share', 'equity_share', 't10', 'curve_spread', 'fed_funds', 'real_fed', 'inflation', 'rstar_gap', 'm2_yoy', 'fed_gdp'], 'percent'],
   ['Mortgage lending', ['apps', 'origs', 'denial', 'avg_rate', 'hmda_real_rate', 'hmda_spread', 'loan_amt', 'price_med', 'buyer_income', 'ltv', 'dti', 'dti43', 'mtg_late90', 'mtg_late30', 'conv_pct', 'govt_pct', 'fha_pct', 'va_pct', 'usda_pct', 'second_pct', 'investor_pct', 'si_pct', 'close_loan_pct', 'close_loan_pct_inv'], 'bank'],
   ['Jobs and income', ['income', 'income_growth', 'income_today', 'income_m2', 'income_gold', 'income_real', 'poverty', 'rpp_all', 'rpp_housing', 'jobs', 'job_growth', 'unemployment', 'avg_pay', 'pay_growth', 'college', 'remote', 'commute'], 'briefcase'],
   ['Population and migration', ['pop', 'pop_growth', 'pop_growth_5y', 'density', 'mig_net', 'mig_net_pct', 'mig_in', 'mig_out', 'mig_in_income', 'mig_out_income', 'dom_mig', 'dom_mig_pct', 'intl_mig', 'intl_mig_pct', 'births', 'births_pct', 'deaths', 'deaths_pct', 'birth_death', 'natural', 'natural_pct'], 'people'],
@@ -1293,6 +1295,8 @@ function sourceLine(k, meta, yr) {
   if (s === 'curve') return `Federal Reserve, ${(meta.rates || {}).t10_date || ''}`;
   if (s === 'cpi') return `BLS consumer price index, through ${ymLabel(Object.keys(meta.cpi || {}).sort().pop())}`;
   if (s === 'fedfunds') return `Federal Reserve, ${(meta.fed_funds || {}).date || ''}`;
+  if (s === 'm2') return `Federal Reserve (M2), ${ymLabel((meta.money || {}).date)}`;
+  if (s === 'fedgdp') { const q = (meta.money || {}).gdp_date; return `Federal Reserve; GDP (BEA) to ${q ? q.slice(0, 4) + ' Q' + Math.ceil(+q.slice(5) / 3) : ''}`; }
   if (s === 'fedreal') return `Federal Reserve, ${(meta.fed_funds || {}).date || ''}; inflation (BLS) to ${ymLabel(Object.keys(meta.cpi || {}).sort().pop())}`;
   if (s === 'rstar') { const r = rstarRows(), d = r[r.length - 1]; return `Cleveland Fed, NY Fed, Richmond Fed, FOMC, TIPS${d ? ', ' + d.label : ''}`; }
   if (s === 'fed') return `Federal Reserve (${(meta.rates || {}).t10_date || ''}) and Freddie Mac (${(meta.mortgage || {}).date || ''})`;
@@ -1606,6 +1610,10 @@ function prepData() {
     if (cpiLast) nationalNow.inflation = D.meta.cpi[cpiLast];
     if (mr != null && cpiLast) nationalNow.real_rate = Math.round((mr - D.meta.cpi[cpiLast]) * 100) / 100;
     if ((D.meta.fed_funds || {}).now != null && cpiLast) nationalNow.real_fed = Math.round((D.meta.fed_funds.now - D.meta.cpi[cpiLast]) * 100) / 100;
+    { const M = (D.meta.money || {}).yoy || {}, mLast = Object.keys(M).sort().pop();
+      if (mLast) nationalNow.m2_yoy = M[mLast];
+      const g = fedGdpSeries(), gLast = g && Object.keys(g).sort().pop(); // (the latest quarter, as on the chart)
+      if (gLast) nationalNow.fed_gdp = g[gLast]; }
     const eq = D.meta.equity || {}, eqLast = Object.keys(eq).sort().pop();
     if (eqLast) nationalNow.equity_share = Math.round((1 - eq[eqLast][1] / eq[eqLast][0]) * 1000) / 10;
     const cs = D.meta.cash || {}, csLast = Object.keys(cs).sort().pop();
@@ -2130,15 +2138,25 @@ function fairGapSeries(s, h, minMonths) {
   const f = fairLine(s, incomeHist(h), minMonths);
   return f && mapSeries(s, (v, k) => f[k] ? (v / f[k] - 1) * 100 : null);
 }
+// Fed funds rate (average of the quarter's 3 months) minus nominal GDP growth over the past year, by quarter ("YYYY-MM" = the quarter's last month)
+function fedGdpSeries() {
+  const F = (D.meta.fed_funds || {}).monthly, G = (D.meta.money || {}).gdp_yoy; if (!F || !G) return null;
+  const s = {};
+  for (const k in G) {
+    const y = +k.slice(0, 4), m = +k.slice(5), ms = [m - 2, m - 1, m].map(x => `${y}-${String(x).padStart(2, '0')}`);
+    if (ms.every(x => F[x] != null)) s[k] = Math.round((ms.reduce((a, x) => a + F[x], 0) / 3 - G[k]) * 100) / 100;
+  }
+  return Object.keys(s).length ? s : null;
+}
 // Reference lines a chart can show next to its data point (the checkbox above the chart).
 const REF_CPI = new Set(['hv_yoy', 'sfr_yoy', 'condo_yoy', 'rent_yoy', 'sale_price_yoy', 'lp_yoy', 'pay_growth', 'income_growth']);
 const REF_TREND = { hv: 60, sfr: 60, condo: 60, rent: 48 };
 let showRef = true;
 function refFor(k, h, p) {
-  if (k === 'rate_spread' || k === 'real_rate' || k === 'fed_funds' || k === 'curve_spread' || k === 'real_fed' || k === 'inflation') { // a flat line at the average over the whole history
+  if (k === 'rate_spread' || k === 'real_rate' || k === 'fed_funds' || k === 'curve_spread' || k === 'real_fed' || k === 'inflation' || k === 'm2_yoy' || k === 'fed_gdp') { // a flat line at the average over the whole history
     const s = seriesFor(k, h, p); if (!s) return null;
     const ks = Object.keys(s), avg = ks.reduce((a, x) => a + s[x], 0) / ks.length;
-    return { s: Object.fromEntries(ks.map(x => [x, avg])), l: `Average since ${ks.sort()[0].slice(0, 4)}: ${avg.toFixed(2)}%`, short: k === 'real_rate' || k === 'real_fed' ? 'Show average real rate' : k === 'fed_funds' ? 'Show average Fed funds rate' : k === 'inflation' ? 'Show average inflation' : k === 'curve_spread' ? 'Show average spread' : 'Show average spread', avg: 1 };
+    return { s: Object.fromEntries(ks.map(x => [x, avg])), l: `Average since ${ks.sort()[0].slice(0, 4)}: ${avg.toFixed(2)}%`, short: k === 'real_rate' || k === 'real_fed' ? 'Show average real rate' : k === 'fed_funds' ? 'Show average Fed funds rate' : k === 'inflation' ? 'Show average inflation' : k === 'm2_yoy' ? 'Show average money growth' : k === 'fed_gdp' ? 'Show average gap' : 'Show average spread', avg: 1 };
   }
   if (k === 'hv_m2' || k === 'hv_gold' || k === 'income_m2' || k === 'income_gold') { // same flat average line, for home value / income in money supply / gold (not Bitcoin: owner's choice)
     const s = seriesFor(k, h, p); if (!s) return null;
@@ -2239,6 +2257,8 @@ function seriesFor(key, h, p) {
     case 'fed_funds': return (D.meta.fed_funds || {}).monthly || null;
     case 'inflation': return D.meta.cpi && Object.keys(D.meta.cpi).length ? D.meta.cpi : null;
     case 'real_fed': { const F = (D.meta.fed_funds || {}).monthly, C = D.meta.cpi || {}; if (!F) return null; const s = {}; for (const k in F) if (C[k] != null) s[k] = Math.round((F[k] - C[k]) * 100) / 100; return Object.keys(s).length ? s : null; }
+    case 'm2_yoy': { const M = (D.meta.money || {}).yoy; return M && Object.keys(M).length ? M : null; }
+    case 'fed_gdp': return fedGdpSeries();
     case 'curve_spread': { const t = (D.meta.rates || {}).t10, f = (D.meta.fed_funds || {}).monthly; return t && f ? mapSeries(t, (x, k) => f[k] != null ? Math.round((x - f[k]) * 100) / 100 : null) : null; }
     case 'rstar_gap': { const r = rstarRows(); return r.length ? Object.fromEntries(r.map(d => [d.key, Math.round((d.real - d.rs) * 100) / 100])) : null; }
     case 'real_rate': { const R = D.meta.rates || {}, C = D.meta.cpi || {}; return R.mortgage ? mapSeries(R.mortgage, (x, k) => C[k] != null ? Math.round((x - C[k]) * 100) / 100 : null) : null; }
@@ -2531,7 +2551,7 @@ const INTENT = {
   inv: 'inventory supply listings sale available', dom: 'days market slow fast selling sell time', sale_to_list: 'bidding war over asking competition hot',
   cut: 'cuts price reductions discount dropping', market_heat: 'hot cold competitive demand market', newl: 'new listings supply', sales: 'sales demand buyers',
   mtg_rate: 'interest rate rates mortgage borrowing loan', real_rate: 'inflation adjusted real mortgage rate', t10: 'bond bonds treasury yield yields',
-  fed_funds: 'fed federal reserve policy interest rate', inflation: 'inflation cpi consumer prices cost of living', real_fed: 'real fed funds federal reserve inflation adjusted policy tight loose easy',rstar_gap: 'neutral rate star fed policy tight loose easy', curve_spread: 'yield curve recession inversion',
+  fed_funds: 'fed federal reserve policy interest rate', inflation: 'inflation cpi consumer prices cost of living', real_fed: 'real fed funds federal reserve inflation adjusted policy tight loose easy',rstar_gap: 'neutral rate star fed policy tight loose easy', m2_yoy: 'money supply m2 printing growth liquidity', fed_gdp: 'fed funds nominal gdp growth economy tight loose easy', curve_spread: 'yield curve recession inversion',
   rate_spread: 'spread mortgage treasury', hmda_real_rate: 'real interest rate inflation local hmda', hmda_spread: 'spread mortgage treasury local hmda',rate_mix: 'locked rates lock in', equity_share: 'equity homeowners wealth debt owe', cash_share: 'cash all-cash buyers financed financing mortgage paid',
   income: 'income salary salaries wages earnings rich money', income_today: 'income inflation adjusted real', income_m2: 'income money supply m2 printing adjusted salary', income_gold: 'income gold ounces precious metal salary', unemployment: 'jobs jobless unemployment work',
   jobs: 'employment jobs labor work', job_growth: 'jobs growth economy hiring', avg_pay: 'pay wages salary', rpp_all: 'cost living expensive cheap prices',
@@ -2555,7 +2575,7 @@ const RELATED = {
   rent: ['income', 'hv', 'rent_pct_income', 'price_rent'], income: ['hv', 'rent', 'salary_needed', 'rpp_all'],
   mtg_rate: ['t10', 'fed_funds', 'real_rate', 'rate_spread'], mtg_pmt: ['income', 'mtg_rate', 'rent', 'salary_needed'],
   inv: ['dom', 'sales', 'newl', 'hv_yoy'], dom: ['inv', 'sale_to_list', 'cut'], pop: ['jobs', 'units', 'mig_net', 'hv'],
-  fed_funds: ['real_fed', 't10', 'mtg_rate', 'curve_spread', 'rstar_gap'], inflation: ['real_fed', 'real_rate', 'fed_funds', 'mtg_rate'], real_fed: ['fed_funds', 'real_rate', 'rstar_gap', 'mtg_rate'], t10: ['mtg_rate', 'fed_funds', 'rate_spread'],
+  fed_funds: ['real_fed', 't10', 'mtg_rate', 'curve_spread', 'rstar_gap'], inflation: ['real_fed', 'real_rate', 'fed_funds', 'mtg_rate'], real_fed: ['fed_funds', 'real_rate', 'rstar_gap', 'fed_gdp'], m2_yoy: ['inflation', 'fed_funds', 'fed_gdp', 'hv_yoy'], fed_gdp: ['real_fed', 'fed_funds', 'm2_yoy', 'rstar_gap'], t10: ['mtg_rate', 'fed_funds', 'rate_spread'],
 };
 const STOP = new Set('a an the is are was be to of in on for and or my me i we it its at by with what whats which how much many do does can should would will there their this that than good best time right now place places area areas live living near where who why when show see find get me about any most lot lots very really least highest lowest biggest largest smallest greatest top fastest slowest more less go goes city cities town towns county counties state states zip zips neighborhood neighborhoods'.split(' '));
 // Everyday words -> words or phrases our data points use (each is tried as an alternative for that word).
@@ -2765,6 +2785,8 @@ const SRC = {
   cpi: ['U.S. Bureau of Labor Statistics (Consumer Price Index, CPI-U)', 'https://www.bls.gov/cpi/'],
   fedfunds: ['Federal Reserve (effective Fed funds rate)', 'https://fred.stlouisfed.org/series/FEDFUNDS'],
   fedreal: ['Federal Reserve (effective Fed funds rate)', 'https://fred.stlouisfed.org/series/FEDFUNDS'],
+  m2: ['Federal Reserve H.6 (M2 money supply)', 'https://fred.stlouisfed.org/series/M2SL'],
+  fedgdp: ['Federal Reserve (Fed funds rate); Bureau of Economic Analysis (nominal GDP)', 'https://fred.stlouisfed.org/series/GDP'],
   rstar: ['Federal Reserve (Fed funds rate); Cleveland Fed (expected inflation); New York Fed and Richmond Fed (R* models); FOMC projections; U.S. Treasury (TIPS yields)', 'https://www.clevelandfed.org/indicators-and-data/inflation-expectations'],
   fed: ['Federal Reserve (H.15 interest rates); Freddie Mac (mortgage rates)', 'https://www.federalreserve.gov/releases/h15/'],
   fhfa: ['FHFA House Price Index (scaled to Zillow’s typical value)', 'https://www.fhfa.gov/data/hpi'],
@@ -2796,7 +2818,7 @@ const RELEASE = {
   hmda: { every: 'year', m: 3 },
   cash: { every: 'year', m: 4, note: 'a new year once the mortgage data comes out each spring; the existing-home sales total is added by hand each January' },
   nmdb: { every: 'year', m: 3, note: 'FHFA adds a quarter about every three months' }, mpt: { every: 'quarter', note: 'the CFPB adds three months at a time, several months after they end' }, z1: { every: 'year', m: 3, note: 'the Federal Reserve adds a quarter about every three months' },
-  fedfunds: { every: 'week', note: 'the Federal Reserve publishes it daily' }, cpi: { every: 'month', day: 13, note: 'the BLS publishes each month’s prices about two weeks after it ends; refreshed here on the 5th and 20th' }, fedreal: { every: 'month', note: 'inflation (CPI) comes out monthly' }, curve: { every: 'week', note: 'the Federal Reserve publishes both rates daily' }, rstar: { every: 'week', note: 'expected inflation monthly; R* models quarterly' },
+  fedfunds: { every: 'week', note: 'the Federal Reserve publishes it daily' }, cpi: { every: 'month', day: 13, note: 'the BLS publishes each month’s prices about two weeks after it ends; refreshed here on the 5th and 20th' }, fedreal: { every: 'month', note: 'inflation (CPI) comes out monthly' }, m2: { every: 'month', day: 5, note: 'the Federal Reserve publishes M2 about four weeks after the month ends; refreshed here on the 5th and 20th' }, fedgdp: { every: 'quarter', note: 'the BEA publishes GDP about a month after each quarter ends, then revises it' }, curve: { every: 'week', note: 'the Federal Reserve publishes both rates daily' }, rstar: { every: 'week', note: 'expected inflation monthly; R* models quarterly' },
   freddie: { every: 'week' }, fed: { every: 'week', note: 'the Federal Reserve publishes Treasury yields daily' },
   fhfa: { every: 'year', m: 3 }, bea: { every: 'year', m: 12, note: 'usually December to February' }, hud: { every: 'year', m: 9, note: 'for the year starting in October' }, dod: { every: 'year', m: 12, note: 'each January’s rates come out in mid-December' },
 };

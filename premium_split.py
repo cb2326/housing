@@ -24,7 +24,8 @@ MAP = os.path.join(HERE, "site", "us", "index.html")
 
 # Sources that are government only: their data points are Premium.
 PREMIUM_SRC = {"acs", "dod", "age", "bea", "bls", "epa", "epa_air", "fema", "fhfa", "hmda", "hud", "income", "ins", "irs", "nfip",
-               "nmdb", "mpt", "cpi", "permits", "pop", "rstar", "curve", "fedreal", "schools", "temp", "units", "z1"}
+               "nmdb", "mpt", "cpi", "permits", "pop", "rstar", "curve", "fedreal", "schools", "temp", "units", "z1",
+               "m2", "fedgdp"}  # (money supply growth: Federal Reserve; Fed rate minus nominal GDP growth: Fed + BEA)
 # Government, but free by the owner's choice (or needed by a free tool).
 FREE_ANYWAY = {"t10", "fed_funds",
                "prop_tax", "prop_tax_rate",  # the free "Can I afford it?" uses the local property-tax rate
@@ -43,7 +44,7 @@ PREMIUM_EXTRA = {"mig_out_income", "flood_zone_pct", "flood_claims_rate", "hurri
 # Pieces of a place's history bundle that are government-only (besides its yearly "a" figures).
 PREMIUM_HIST_PARTS = {"mig", "sch"}
 # Nationwide Premium series in meta.json.
-PREMIUM_META = {"rstar", "equity", "rate_mix", "ins_index", "stocks"}  # ("assets", the M2 / gold / Bitcoin prices for the home-value-in-… charts, stays public)
+PREMIUM_META = {"rstar", "equity", "rate_mix", "ins_index", "stocks", "money"}  # ("assets", the M2 / gold / Bitcoin prices for the home-value-in-… charts, stays public)
 # ZIP rankings lists built on government data.
 PREMIUM_RANKINGS = {"schools_under_500k", "walkable", "low_risk"}
 
