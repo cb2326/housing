@@ -2564,7 +2564,14 @@ def cdc_places_release(kind, year, did):
     cached = load_dcache(cache)
     if cached:
         return cached
-    data = fetch(f"https://data.cdc.gov/api/views/{did}/rows.csv?accessType=DOWNLOAD", f"cdc_places_{kind.lower()}_{year}.csv", UA, timeout=300, tries=2)
+    # only the columns used (the full ZIP code files are tens of MB and timed out on GitHub's servers): read the
+    # release's column names first, then ask the CDC's data API for just those, every row at once
+    idn = "countyfips" if kind == "County" else "zcta5"
+    first = list(rows(fetch(f"https://data.cdc.gov/resource/{did}.csv?$limit=1", f"cdc_places_{kind.lower()}_{year}_head.csv", UA, timeout=60, tries=2)))
+    have = {h.strip().lower() for h in first[0]}
+    want = [idn, "totalpopulation"] + [f"{f}_crudeprev" for f in HEALTH_FIELDS if f"{f}_crudeprev" in have]
+    data = fetch(f"https://data.cdc.gov/resource/{did}.csv?$select={','.join(want)}&$limit=100000",
+                 f"cdc_places_{kind.lower()}_{year}_cols.csv", UA, timeout=300, tries=2)
     r = list(rows(data))
     head = [h.strip().lower() for h in r[0]]
     idc = head.index("countyfips" if kind == "County" else "zcta5")
