@@ -5,7 +5,7 @@ Kept apart from the US build on purpose: if anything here fails, the US map is n
 keeps showing the last data that passed its checks.
 
 Sources (all free and official):
-  - State Committee of the Real Estate Cadastre (cadastre.am): monthly market reports (PDF, Armenian). Apartment
+  - State Committee of the Real Estate Cadastre (cadastre.gov.am, formerly cadastre.am): monthly market reports (PDF, Armenian). Apartment
     prices per m2 by Yerevan district and regional town, and transaction counts. Read with the pypdf library.
   - Statistical Committee of Armenia (statbank.armstat.am, PxWeb API): poverty, wages, housing space, new housing
     and population by marz; apartments by Yerevan district; inflation.
@@ -105,13 +105,29 @@ def marz_from_english(text):
 # ---------------------------------------------------------------- Cadastre reports
 HY_MONTHS = ["հունվար", "փետրվար", "մարտ", "ապրիլ", "մայիս", "հունիս", "հուլիս", "օգոստոս", "սեպտեմբեր",
              "հոկտեմբեր", "նոյեմբեր", "դեկտեմբեր"]
-LISTING_URL = "https://cadastre.am/en/market_analysis"
+# The Cadastre moved to a new website (cadastre.gov.am) in late 2026; the old cadastre.am/en/market_analysis page
+# is gone. The new "Market analysis" page (Armenian only) lists every report by year. Its links are written as
+# "cms-file:/<id>" inside the page's embedded data and are served as /api/assets/<id>.
+LISTING_URL = "https://cadastre.gov.am/" + urllib.parse.quote("շուկայի-վերլուծություն")
 
 def cadastre_monthly_reports():
     """Return {"YYYY-MM": pdf_url} for every monthly report on the Cadastre listing page."""
     page = fetch(LISTING_URL).decode("utf-8", "replace")
+    chunks = [page]
+    m = re.search(r'<script[^>]*id="__NUXT_DATA__"[^>]*>(.*?)</script>', page, flags=re.S)
+    if m:   # the year sections are folded, so the links are in the page's embedded data, not its HTML
+        try:
+            chunks += [s for s in json.loads(m.group(1)) if isinstance(s, str) and "<a" in s]
+        except ValueError:
+            pass
     found = {}
-    for href, title in re.findall(r'<a[^>]+href="([^"]+\.pdf)"[^>]*>(.*?)</a>', page, flags=re.S):
+    links = [a for chunk in chunks for a in re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', chunk, flags=re.S)]
+    for href, title in links:
+        href = html.unescape(href)
+        if href.startswith("cms-file:"):
+            href = "/api/assets/" + href.split(":", 1)[1].strip("/")
+        elif not (href.lower().endswith(".pdf") or "/api/assets/" in href):
+            continue
         title = html.unescape(re.sub(r"<[^>]+>", " ", title)).strip().lower()
         if "ամս" not in title:       # "ամսվա" = "of the month"; quarterly/annual reports don't have it
             continue
