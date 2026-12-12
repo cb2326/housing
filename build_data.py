@@ -2557,46 +2557,61 @@ HEALTH_FIELDS = {"obesity": "h_obesity", "csmoking": "h_smoking", "diabetes": "h
                  "housinsecu": "h_housing_insecure"}
 
 
+def cdc_places_release(kind, year, did):
+    """One CDC PLACES release (kind "County" / "ZCTA"): {"data": {id: {key: % of adults}}, "pop": {id: population}}.
+    A release never changes once out, so each is saved in data_cache/cdc_places/ and downloaded only once."""
+    cache = f"cdc_places/{kind.lower()}_{year}.json"
+    cached = load_dcache(cache)
+    if cached:
+        return cached
+    data = fetch(f"https://data.cdc.gov/api/views/{did}/rows.csv?accessType=DOWNLOAD", f"cdc_places_{kind.lower()}_{year}.csv", UA, timeout=300, tries=2)
+    r = list(rows(data))
+    head = [h.strip().lower() for h in r[0]]
+    idc = head.index("countyfips" if kind == "County" else "zcta5")
+    popc = head.index("totalpopulation")
+    # the share of adults as it is (crude): the only kind published for ZIP codes, so every level matches
+    cols = {key: head.index(f"{f}_crudeprev") for f, key in HEALTH_FIELDS.items() if f"{f}_crudeprev" in head}
+    out, pop = {}, {}
+    for row in r[1:]:
+        if len(row) < len(head):
+            continue
+        pid = row[idc].strip().zfill(5)
+        vals = {key: v for key, c in cols.items() if (v := num(row[c])) is not None}
+        if vals:
+            out[pid] = vals
+            pop[pid] = num(row[popc]) or 0
+    if len(out) < (2500 if kind == "County" else 25000):
+        raise ValueError(f"only {len(out)} places")
+    res = {"data": out, "pop": pop}
+    save_dcache(cache, res)
+    print(f"  CDC PLACES {kind}: {year} release, {len(out)} places, {len(cols)} measures")
+    return res
+
+
 def cdc_places(kind):
-    """CDC PLACES health estimates (% of adults) for every county or ZIP code (kind "County" / "ZCTA"), from the
-    newest yearly release on data.cdc.gov (each release is its own dataset, found through the site's catalog). Returns
-    {"year": survey year (release year - 2), "data": {id: {key: value}}, "pop": {id: population}}; saved copy on failure."""
-    cache = f"cdc_places_{kind.lower()}.json"
-    cached = load_dcache(cache) or {}
+    """CDC PLACES health estimates (% of adults) for every county or ZIP code (kind "County" / "ZCTA"), from every
+    yearly release on data.cdc.gov (each release is its own dataset, found through the site's catalog; the first is
+    2020). Each release is labeled with its survey year, the release year - 2. Returns {survey year: release}."""
+    rel = {}
     try:
         q = urllib.parse.quote(f"PLACES: {kind} Data (GIS Friendly Format)")
-        cat = json.loads(fetch(f"https://data.cdc.gov/api/catalog/v1?q={q}&limit=20&domains=data.cdc.gov", f"cdc_places_cat_{kind}.json", UA, timeout=60, tries=2))
-        rel = []
+        cat = json.loads(fetch(f"https://data.cdc.gov/api/catalog/v1?q={q}&limit=40&domains=data.cdc.gov", f"cdc_places_cat_{kind}.json", UA, timeout=60, tries=2))
         for r in cat.get("results", []):
             m = re.fullmatch(rf"PLACES: {kind} Data \(GIS Friendly Format\),? (\d{{4}}) release", r["resource"]["name"].strip())
             if m:
-                rel.append((int(m[1]), r["resource"]["id"]))
-        year, did = max(rel)
-        data = fetch(f"https://data.cdc.gov/api/views/{did}/rows.csv?accessType=DOWNLOAD", f"cdc_places_{kind.lower()}_{year}.csv", UA, timeout=300, tries=2)
-        r = list(rows(data))
-        head = [h.strip().lower() for h in r[0]]
-        idc = head.index("countyfips" if kind == "County" else "zcta5")
-        popc = head.index("totalpopulation")
-        # the share of adults as it is (crude): the only kind published for ZIP codes, so every level matches
-        cols = {key: head.index(f"{f}_crudeprev") for f, key in HEALTH_FIELDS.items() if f"{f}_crudeprev" in head}
-        out, pop = {}, {}
-        for row in r[1:]:
-            if len(row) < len(head):
-                continue
-            pid = row[idc].strip().zfill(5)
-            vals = {key: v for key, c in cols.items() if (v := num(row[c])) is not None}
-            if vals:
-                out[pid] = vals
-                pop[pid] = num(row[popc]) or 0
-        if len(out) < max(2500 if kind == "County" else 25000, len(cached.get("data", {})) * 0.9):
-            raise ValueError(f"only {len(out)} places")
-        res = {"year": str(year - 2), "data": out, "pop": pop}
-        save_dcache(cache, res)
-        print(f"  CDC PLACES {kind}: {year} release ({year - 2} survey), {len(out)} places, {len(cols)} measures")
-        return res
+                rel[int(m[1])] = r["resource"]["id"]
     except Exception as e:
-        print(f"  (CDC PLACES {kind} not available: {e}); using the saved copy")
-        return cached
+        print(f"  (CDC PLACES {kind} list not available: {e}); using saved releases")
+    out = {}
+    for year in range(2020, THIS_YEAR + 2):
+        try:
+            got = cdc_places_release(kind, year, rel[year]) if year in rel else load_dcache(f"cdc_places/{kind.lower()}_{year}.json")
+        except Exception as e:
+            print(f"  (CDC PLACES {kind} {year} release not available: {e})")
+            got = load_dcache(f"cdc_places/{kind.lower()}_{year}.json")
+        if got:
+            out[str(year - 2)] = got
+    return out
 
 
 def life_expectancy(county_names):
@@ -2640,25 +2655,29 @@ def health_data(A, metro_counties, by_state, county_pop, county_names):
     """CDC health (Premium): the PLACES measures for counties (metros and states: population-weighted averages of their
     counties) and life expectancy for counties and states. Returns the ZIP codes' own PLACES measures for the ZIP files."""
     places = cdc_places("County")
-    y = places.get("year")
-    pops = places.get("pop") or {}
-    for f, vals in (places.get("data") or {}).items():
-        a = A["county"].setdefault(f, {})
-        for k, v in vals.items():
-            a[k] = {y: v}
-    for lvl, groups in (("metro", metro_counties), ("state", by_state)):
-        for pid, members in groups.items():
-            for k in HEALTH_FIELDS.values():
-                acc = [(places["data"][c][k], pops.get(c) or county_pop.get(c) or 1) for c in members
-                       if c in (places.get("data") or {}) and k in places["data"][c]]
-                if acc:
-                    A[lvl].setdefault(pid, {})[k] = {y: round(sum(v * w for v, w in acc) / sum(w for _, w in acc), 1)}
+    for y, rel in places.items():
+        data, pops = rel.get("data") or {}, rel.get("pop") or {}
+        for f, vals in data.items():
+            a = A["county"].setdefault(f, {})
+            for k, v in vals.items():
+                a.setdefault(k, {})[y] = v
+        for lvl, groups in (("metro", metro_counties), ("state", by_state), ("us", {"US": list(data)})):
+            for pid, members in groups.items():
+                for k in HEALTH_FIELDS.values():
+                    acc = [(data[c][k], pops.get(c) or county_pop.get(c) or 1) for c in members if k in data.get(c, {})]
+                    if acc:
+                        A[lvl].setdefault(pid, {}).setdefault(k, {})[y] = round(sum(v * w for v, w in acc) / sum(w for _, w in acc), 1)
     le = life_expectancy(county_names)
     for lvl in ("county", "state"):
         for f, v in (le.get(lvl) or {}).items():
             A[lvl].setdefault(f, {})["life_exp"] = {"2015": v}
-    zp = cdc_places("ZCTA")
-    return {z: {k: {zp["year"]: v} for k, v in vals.items()} for z, vals in (zp.get("data") or {}).items()}
+    out = {}
+    for y, rel in cdc_places("ZCTA").items():
+        for z, vals in (rel.get("data") or {}).items():
+            rec = out.setdefault(z, {})
+            for k, v in vals.items():
+                rec.setdefault(k, {})[y] = v
+    return out
 
 
 def bank_mortgage_delinquency():
