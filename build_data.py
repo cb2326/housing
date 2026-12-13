@@ -2674,6 +2674,7 @@ def health_data(A, metro_counties, by_state, county_pop, county_names):
     """CDC health (Premium): the PLACES measures for counties (metros and states: population-weighted averages of their
     counties) and life expectancy for counties and states. Returns the ZIP codes' own PLACES measures for the ZIP files."""
     places = cdc_places("County")
+    A_us = {"us": {}}  # (the nation: added to A["us"] by main once that exists)
     for y, rel in places.items():
         data, pops = rel.get("data") or {}, rel.get("pop") or {}
         for f, vals in data.items():
@@ -2681,11 +2682,12 @@ def health_data(A, metro_counties, by_state, county_pop, county_names):
             for k, v in vals.items():
                 a.setdefault(k, {})[y] = v
         for lvl, groups in (("metro", metro_counties), ("state", by_state), ("us", {"US": list(data)})):
+            store = A_us if lvl == "us" else A
             for pid, members in groups.items():
                 for k in HEALTH_FIELDS.values():
                     acc = [(data[c][k], pops.get(c) or county_pop.get(c) or 1) for c in members if k in data.get(c, {})]
                     if acc:
-                        A[lvl].setdefault(pid, {}).setdefault(k, {})[y] = round(sum(v * w for v, w in acc) / sum(w for _, w in acc), 1)
+                        store[lvl].setdefault(pid, {}).setdefault(k, {})[y] = round(sum(v * w for v, w in acc) / sum(w for _, w in acc), 1)
     le = life_expectancy(county_names)
     for lvl in ("county", "state"):
         for f, v in (le.get(lvl) or {}).items():
@@ -2696,7 +2698,7 @@ def health_data(A, metro_counties, by_state, county_pop, county_names):
             rec = out.setdefault(z, {})
             for k, v in vals.items():
                 rec.setdefault(k, {})[y] = v
-    return out
+    return {"zip": out, "us": A_us["us"].get("US", {})}
 
 
 def bank_mortgage_delinquency():
@@ -4282,10 +4284,11 @@ def main():
                     yr = next(iter(A["county"][[c for c in members if c in A["county"] and A["county"][c].get(k)][0]][k]))
                     A[lvl].setdefault(pid, {})[k] = {yr: round(sum(v * w for v, w in acc) / sum(w for _, w in acc), 1)}
     print("Health (CDC PLACES) and life expectancy (CDC)")
-    health_zip = {}
+    health_zip, health_us = {}, {}
     try:
         cn = {f: f"{n}, {STATES[f[:2]][0]}" for f, n in (pop_names or {}).items() if f[:2] in STATES}
-        health_zip = health_data(A, metro_counties, by_state, county_pop, cn)
+        h = health_data(A, metro_counties, by_state, county_pop, cn)
+        health_zip, health_us = h["zip"], h["us"]
     except Exception as e:
         print(f"  (health data skipped: {e})")
         CDC_STATUS["stopped"] = f"{type(e).__name__}: {e}"
@@ -4331,6 +4334,7 @@ def main():
     for lvl in A:
         growth_scores(A[lvl])
     A["us"] = {"US": us_yearly(A, R, hpi)}
+    A["us"]["US"].update(health_us)  # (CDC health, nationwide)
     # Premium outlook scores: each place's own extra figures (the whole US from its national series)
     for src, key in (("apps", "apps_yoy"), ("fmr_2br", "fmr_yoy")):
         ch = yoy_series(A["us"]["US"].get(src))
