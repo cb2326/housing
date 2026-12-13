@@ -2595,6 +2595,9 @@ def cdc_places_release(kind, year, did):
     return res
 
 
+CDC_STATUS = {}  # what happened with the CDC downloads this run: saved to data_cache/cdc_places/_status.json
+
+
 def cdc_places(kind):
     """CDC PLACES health estimates (% of adults) for every county or ZIP code (kind "County" / "ZCTA"), from every
     yearly release on data.cdc.gov (each release is its own dataset, found through the site's catalog; the first is
@@ -2609,15 +2612,24 @@ def cdc_places(kind):
                 rel[int(m[1])] = r["resource"]["id"]
     except Exception as e:
         print(f"  (CDC PLACES {kind} list not available: {e}); using saved releases")
+        CDC_STATUS.setdefault(kind, {})["list"] = f"{type(e).__name__}: {e}"
+    CDC_STATUS.setdefault(kind, {})["releases found"] = sorted(rel)
     out = {}
     for year in range(2020, THIS_YEAR + 2):
-        try:
-            got = cdc_places_release(kind, year, rel[year]) if year in rel else load_dcache(f"cdc_places/{kind.lower()}_{year}.json")
-        except Exception as e:
-            print(f"  (CDC PLACES {kind} {year} release not available: {e})")
-            got = load_dcache(f"cdc_places/{kind.lower()}_{year}.json")
+        got = None
+        for attempt in range(3):  # (the CDC's site asks busy visitors to slow down: wait and try again)
+            try:
+                got = cdc_places_release(kind, year, rel[year]) if year in rel else load_dcache(f"cdc_places/{kind.lower()}_{year}.json")
+                CDC_STATUS[kind].pop(str(year), None)
+                break
+            except Exception as e:
+                print(f"  (CDC PLACES {kind} {year} release not available: {e})")
+                CDC_STATUS[kind][str(year)] = f"{type(e).__name__}: {e}"
+                if attempt < 2:
+                    time.sleep(30 * (attempt + 1))
         if got:
             out[str(year - 2)] = got
+    CDC_STATUS[kind]["years kept"] = sorted(out)
     return out
 
 
@@ -4276,6 +4288,12 @@ def main():
         health_zip = health_data(A, metro_counties, by_state, county_pop, cn)
     except Exception as e:
         print(f"  (health data skipped: {e})")
+        CDC_STATUS["stopped"] = f"{type(e).__name__}: {e}"
+    CDC_STATUS["ZIP codes with health data"] = len(health_zip)
+    try:
+        save_dcache("cdc_places/_status.json", CDC_STATUS)
+    except Exception:
+        pass
     print("Military housing allowance (DoD)")
     bah = {}
     try:
