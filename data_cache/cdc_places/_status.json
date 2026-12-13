@@ -1,1 +1,1 @@
-{"County":{"releases found":[2020,2021,2022,2023,2024,2025],"years kept":["2018","2019","2020","2021","2022","2023"]},"stopped":"KeyError: 'us'","ZIP codes with health data":0}
+{"County":{"releases found":[2020,2021,2022,2023,2024,2025],"years kept":["2018","2019","2020","2021","2022","2023"]},"ZCTA":{"releases found":[2020,2021,2022,2023,2024,2025],"years kept":["2018","2019","2020","2021","2022","2023"]},"ZIP codes with health data":32977}
