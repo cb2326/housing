@@ -689,7 +689,7 @@
     <div class="saved-box" id="savedBox" hidden></div>
     <div class="groups" id="groups"></div>
     <a class="side-support" href="https://ko-fi.com/chrisbogh" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.1C.8 8.4 2.9 4.5 6.7 4.5c2.1 0 3.6 1.1 5.3 3 1.7-1.9 3.2-3 5.3-3 3.8 0 5.9 3.9 4.3 7.4C19.5 16.4 12 21 12 21z"/></svg><span><b>Support on Ko-fi</b><small>Keep this atlas free for everyone</small></span></a>
-    <div class="side-foot"><a href="/markets/" style="display:block;margin-bottom:6px;font-weight:600;color:#1e40af">Browse all markets: state, metro and county reports →</a>Created by Chris B. Data: Zillow Research, Realtor.com, U.S. Census Bureau, BLS, IRS, FEMA, EPA, NOAA, U.S. Department of Education, MIT Election Lab, Freddie Mac. Updated twice a month. Personal use; not financial advice. <a href="/accessibility/" style="color:#1e40af;font-weight:600">Accessibility</a> · <a href="/privacy/" style="color:#1e40af;font-weight:600">Privacy</a> · <a href="/terms/" style="color:#1e40af;font-weight:600">Terms</a></div>
+    <div class="side-foot"><a href="/markets/" style="display:block;margin-bottom:6px;font-weight:600;color:#1e40af">Browse all markets: state, metro and county reports →</a>Created by Chris B. Data: Zillow Research, Realtor.com, Freddie Mac, U.S. Census Bureau, BLS, IRS, HUD, FHFA, CFPB, FEMA, EPA, NOAA, CDC, U.S. Department of Education, Department of Defense, Federal Reserve, New York Fed, Treasury, BEA, MIT Election Lab. Updated twice a month. Personal use; not financial advice. <a href="/accessibility/" style="color:#1e40af;font-weight:600">Accessibility</a> · <a href="/privacy/" style="color:#1e40af;font-weight:600">Privacy</a> · <a href="/terms/" style="color:#1e40af;font-weight:600">Terms</a></div>
   </aside>
   <main class="stage">
     <div class="nudge" id="nudge" role="dialog" aria-label="Support this site" hidden>
@@ -2648,12 +2648,19 @@ const SYN = {
   migration: ['moving'], move: ['moving'], moving: ['moving'], leaving: ['moving out'], arriving: ['moving in'],
   population: ['population'], people: ['population', 'people'], politics: ['vote share'], political: ['vote share'], republican: ['republican'], democrat: ['democratic'],
   build: ['permitted', 'construction'], building: ['permitted'], construction: ['permitted'], builder: ['permitted'],
+  debt: ['debt'], owe: ['debt'], borrow: ['debt', 'mortgage'], credit: ['credit card'], card: ['credit card'], student: ['student loan'], car: ['car loan'], auto: ['car loan'],
+  late: ['late', '90+ days'], delinquent: ['late', 'delinquen'], delinquency: ['late', 'delinquen'], default: ['late', 'delinquen'], behind: ['late'],
+  health: ['health'], healthy: ['health'], sick: ['health'], fat: ['obesity'], obese: ['obesity'], weight: ['obesity'], smoker: ['smoke'], smoking: ['smoke'], cigarette: ['smoke'], tobacco: ['smoke'],
+  sugar: ['diabetes'], hypertension: ['blood pressure'], mental: ['depression'], depressed: ['depression'], exercise: ['exercise'], fitness: ['exercise'], uninsured: ['health insurance'],
+  lifespan: ['life expectancy'], longevity: ['life expectancy'], die: ['life expectancy'], death: ['life expectancy'], live: ['life expectancy'],
+  recession: ['recession'], downturn: ['recession'], lending: ['tightening', 'lending'], bank: ['tightening', 'banks'], tight: ['tightening'],
+  money: ['money supply'], printing: ['money supply'], gdp: ['gdp'], growth: ['growth'],
 };
 // Things people ask for that this map doesn't have (yet): said plainly instead of "nothing matches".
 const NOPE = [
   [/^crim|^violen|^theft|^burglar/, 'crime rates'], [/^hoa$|^hoas$/, 'HOA fees'], [/^closing$/, 'closing costs'],
-  [/^insurance$|^insur/, 'home insurance costs (only flood insurance)'], [/^airbnb|^vrbo|^short$/, 'short-term rental (Airbnb) data'],
-  [/^foreclos/, 'foreclosures'], [/^evict/, 'evictions'], [/^homeless/, 'homelessness'],
+ [/^airbnb|^vrbo|^short$/, 'short-term rental (Airbnb) data'],
+[/^evict/, 'evictions'], [/^homeless/, 'homelessness'],
   [/^race$|^racial|^ethnic|^divers|^hispanic|^latino|^black$|^white$|^asian$/, 'race and ethnicity'],
   [/^snow|^rainfall|^rain$/, 'snow and rainfall'], [/^townho/, 'townhouse prices (only all homes, single-family homes and condos)'],
   [/^restaurant|^shop|^grocer|^park$|^parks$/, 'shops, restaurants and parks'], [/^broadband|^internet/, 'internet access'],
@@ -2688,6 +2695,14 @@ const DP_BEST = {
   'recession': ['curve_spread', 'unemployment', 'crash_2007'], 'price down': ['hv_yoy', 'fc_1y', 'overvalued', 'cut'], 'home price down': ['hv_yoy', 'fc_1y', 'overvalued', 'cut'],
   'price up': ['hv_yoy', 'fc_1y'], 'home price up': ['hv_yoy', 'fc_1y'], 'buy': ['buy_vs_rent', 'salary_needed', 'fc_1y'],
   'school': ['school_score'], 'safe': ['risk'], 'density': ['density'], 'population density': ['density'],
+  'debt': ['debt_pc', 'debt_pc_real', 'debt_service'], 'household debt': ['debt_pc', 'debt_pc_real', 'debt_service'], 'real debt': ['debt_pc_real', 'debt_mtg_pc_real'],
+  'credit card': ['debt_cc_pc', 'debt_cc_pc_real', 'late90_cc'], 'credit card debt': ['debt_cc_pc', 'debt_cc_pc_real', 'late90_cc'], 'student loan': ['debt_student_pc', 'debt_student_pc_real', 'late90_student'],
+  'car loan': ['debt_auto_pc', 'debt_auto_pc_real', 'late90_auto'], 'auto loan': ['debt_auto_pc', 'debt_auto_pc_real', 'late90_auto'], 'mortgage debt': ['debt_mtg_pc', 'debt_mtg_pc_real', 'mtg_service'],
+  'late payment': ['late90_mtg', 'late90_cc', 'mtg_late_us'], 'delinquency': ['mtg_late_us', 'late90_mtg', 'late90_cc'], 'mortgage delinquency': ['mtg_late_us', 'late90_mtg'], 'foreclosure': ['late90_mtg', 'mtg_late_us'],
+  'health': ['h_poor_health', 'life_exp', 'h_uninsured'], 'healthy': ['h_poor_health', 'life_exp', 'h_inactive'], 'life expectancy': ['life_exp'], 'live longest': ['life_exp'],
+  'health insurance': ['h_uninsured'], 'insurance': ['h_uninsured', 'flood_paid'], 'obesity': ['h_obesity'], 'smoke': ['h_smoking'], 'mental health': ['h_depression'],
+  'recession': ['rec_prob', 'curve_spread', 'unemployment', 'lending_std'], 'recession probability': ['rec_prob'], 'money supply': ['m2_yoy', 'fed_gdp'], 'loose money': ['fed_gdp', 'real_fed', 'rstar_gap'],
+  'bank lending': ['lending_std'], 'debt payment': ['debt_service', 'mtg_service'], 'housing stress': ['h_housing_insecure', 'rent_burden', 'late90_mtg'],
 };
 const dpBestKey = q => q.toLowerCase().split(/[^a-z0-9%*]+/).filter(w => w && !STOP.has(w)).map(dpStem).join(' ');
 let dpBestCache = null; // (DP_BEST with its questions shortened the same way as what's typed)
@@ -3868,7 +3883,7 @@ document.getElementById('timePlay').addEventListener('click', () => {
 
 init();
 </script>
-<script src="/us/ask.js"></script>
+<script src="/us/ask.js?v=20261218"></script>
 <script src="/us/hoods.js"></script>
 <!-- Visitor counts (GoatCounter: no cookies, no personal data; stats at https://openhousingatlas.goatcounter.com) -->
 <script data-goatcounter="https://openhousingatlas.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>

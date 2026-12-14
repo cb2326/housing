@@ -30,7 +30,9 @@ const CHANGE = /\b(losing|gaining|growing|shrinking|rising|falling|dropping|decl
 // data points where a lower number is better (for "best" and "worst")
 const LOW_GOOD = new Set(['risk', 'flood_risk', 'fire_risk', 'hurricane_risk', 'tornado_risk', 'heat_risk', 'quake_risk', 'flood_zone_pct', 'flood_claims', 'flood_claims_rate', 'flood_paid',
   'aqi_bad_days', 'aqi_median', 'noise_db', 'noise_loud', 'unemployment', 'poverty', 'commute', 'denial', 'overvalued', 'rent_overvalued', 'prop_tax', 'prop_tax_rate', 'mtg_pct_income',
-  'rent_pct_income', 'rent_burden', 'owner_burden', 'salary_needed', 'hv_income', 'price_rent', 'mtg_pmt', 'rpp_all', 'rpp_housing', 'dti43', 'mtg_late90', 'mtg_late30']);
+  'rent_pct_income', 'rent_burden', 'owner_burden', 'salary_needed', 'hv_income', 'price_rent', 'mtg_pmt', 'rpp_all', 'rpp_housing', 'dti43', 'mtg_late90', 'mtg_late30',
+  'late90_mtg', 'late90_cc', 'late90_auto', 'late90_student', 'mtg_late_us', 'debt_service', 'mtg_service', 'rec_prob',
+  'h_poor_health', 'h_obesity', 'h_smoking', 'h_diabetes', 'h_bp', 'h_depression', 'h_inactive', 'h_uninsured', 'h_housing_insecure']);
 // "losing population" means the change, not the size
 const CHANGE_OF = { hv: 'hv_yoy', pop: 'pop_growth', rent: 'rent_yoy', income: 'income_growth', jobs: 'job_growth', avg_pay: 'pay_growth', inv: 'inv_yoy', sales: 'sales_yoy',
   units: 'units_growth', sfr: 'sfr_yoy', condo: 'condo_yoy', lp: 'lp_yoy', sale_price: 'sale_price_yoy', dom: 'dom_yoy', newl: 'newl_yoy', sfr_inv: 'sfr_inv_yoy' };
@@ -314,7 +316,7 @@ async function understand(q) {
   }
   const LW = new Set(Object.values(LEVEL_WORDS).flat().flatMap(w => w.split(' ')));
   const words = toks.filter((t, i) => !used.has(i) && /^[a-z]/.test(t.w) && t.w.length > 1).map(t => t.w)
-    .filter(w => (!QWORDS.has(w) || KEEP.has(w)) && !LW.has(w)).map(w => ({ cheapest: 'cheap', priciest: 'expensive', safest: 'safe', warmest: 'warm', coldest: 'cold', hottest: 'hot', richest: 'rich', oldest: 'old', youngest: 'young', walkable: 'walk', quietest: 'noise', quiet: 'noise', loudest: 'noise', cleanest: 'air' }[w] || w));
+    .filter(w => (!QWORDS.has(w) || KEEP.has(w)) && !LW.has(w)).map(w => ({ cheapest: 'cheap', priciest: 'expensive', safest: 'safe', warmest: 'warm', coldest: 'cold', hottest: 'hot', richest: 'rich', oldest: 'old', youngest: 'young', walkable: 'walk', quietest: 'noise', quiet: 'noise', loudest: 'noise', cleanest: 'air', healthiest: 'health', unhealthiest: 'health', healthy: 'health', unhealthy: 'health', longest: 'life' }[w] || w));
   let metric = findMetric(words.filter(w => !['price', 'prices', 'cost', 'home', 'cheap', 'expensive', 'afford', 'affordable', 'fastest', 'slowest'].includes(w)), nq)
     || findMetric(words, nq) || metricFromSearch(words);
   // everyday phrasings the words alone get wrong
@@ -322,6 +324,12 @@ async function understand(q) {
   else if (/\b(job market|labor market|economy|employment)\b/.test(nq) && (!metric || ['jobs', 'market_heat'].includes(metric))) metric = 'job_growth';
   else if (/\b(famil(y|ies)|kids|children)\b/.test(nq) && !/\bsingle.?family\b/.test(nq) && (!metric || /^(sfr|family_hh)/.test(metric))) metric = 'school_score';
   else if (/\breal (fed|interest rate|rate)/.test(nq) && M.real_fed) metric = 'real_fed';
+  else if (/\b(life expectancy|lifespans?|live (the )?longest|longest (lives|life|living)|longevity|how long (do )?people live)\b/.test(nq) && M.life_exp) metric = 'life_exp';
+  else if (/\b(recession|recessions)\b/.test(nq) && /\b(chance|odds|probability|likely|likelihood|coming|risk|heading|will there|is there)\b/.test(nq) && M.rec_prob) metric = 'rec_prob';
+  else if (/\b(healthiest|unhealthiest|healthy|unhealthy)\b/.test(nq) && (!metric || !/^h_|life_exp/.test(metric)) && M.h_poor_health) metric = 'h_poor_health';
+  else if (/\bdebt\b/.test(nq) && /\b(payments?|service|share of income)\b/.test(nq) && !/\b(late|behind|delinquen\w*)\b/.test(nq) && M.debt_service) metric = /\bmortgage\b/.test(nq) && M.mtg_service ? 'mtg_service' : 'debt_service';
+  else if (/\b(debt|owe|indebted)\b/.test(nq) && (!metric || !/debt_|late90/.test(metric) || (/service/.test(metric) && !/\b(payment|payments|service|share of income|of income)\b/.test(nq))) && M.debt_pc)
+    metric = /\b(real|inflation|today'?s dollars)\b/.test(nq) ? 'debt_pc_real' : /\bstudent\b/.test(nq) ? 'debt_student_pc' : /\bcredit card\b/.test(nq) ? 'debt_cc_pc' : /\b(car|auto)\b/.test(nq) ? 'debt_auto_pc' : /\bmortgage\b/.test(nq) ? 'debt_mtg_pc' : 'debt_pc';
   else if ((/\b(earn|earns|earning|earnings|salary|salaries|wages?|paycheck|incomes?)\b/.test(nq) || /\b(people|they|households?|families|folks|residents|locals) (make|makes|get paid)\b/.test(nq))
     && (!metric || !/income|pay|wage/.test(metric))) metric = 'income';
   // "2 bedroom", "three-bedroom", "studio": HUD's rent for that size (the Census survey's for 3 and 4 bedrooms when asked)
@@ -335,13 +343,26 @@ async function understand(q) {
 
 // ----- answering -----
 // Visitors asking about ★ Premium data get a short "this is Premium" answer; free questions are answered as usual.
+let last = { place: '', k: null }; // the last question's place and data point, for follow-ups
 async function answer(q) {
+  const fu = /^\s*(and|what about|how about|what of|same for|same in|now|ok and|then)\b/i.test(q) || q.trim().split(/\s+/).length <= 3;
+  if (fu && (last.place || last.k)) {
+    const u = await understand(q);
+    const hasPlace = u.places.some(m => !m.us) || u.places.some(m => m.us);
+    if (!hasPlace && last.place && u.metric) q = q.replace(/[?.!\s]*$/, '') + ' in ' + last.place;
+    else if (hasPlace && !u.metric && last.k && M[last.k] && /^\s*(and|what about|how about|what of|same for|same in|now|ok and|then)\b/i.test(q)) q = q.replace(/[?.!\s]*$/, '') + ' ' + shortLabel(last.k).toLowerCase();
+  }
   const a = await answerAll(q);
-  return a && a.k && locked(a.k) ? premiumAnswer(a.k) : a;
+  try {
+    const u = await understand(q), m = u.places.find(x => !x.us) || u.places.find(x => x.us);
+    if (m) last.place = m.us ? 'the US' : m.text;
+    if (a && a.k) last.k = a.k;
+  } catch (e) {}
+  return a && a.k && locked(a.k) && !a.free ? premiumAnswer(a.k) : a;
 }
 function premiumAnswer(k) {
   return { k, locked: true, html: `<p>🔒 <b>${esc(M[k].l)}</b> is <b>★ Premium</b> data, so this answer is for Premium members.</p>` +
-    `<p>Premium unlocks 100+ government data points (income, jobs, schools, natural hazards, people and more), outlook scores and printable reports: $12 a month or $120 a year (2 months free).</p>` +
+    `<p>Premium unlocks ${premCount()} government data points (income, jobs, schools, natural hazards, household debt, health, people and more), outlook scores and printable reports: $12 a month or $120 a year (2 months free).</p>` +
     `<div class="ask-acts"><button type="button" class="ask-act" data-signin="">Sign up / Sign in</button><a class="ask-act" href="/premium/">See what's in Premium</a></div>` +
     `<p class="ask-note">Questions about home values, rents, the market and mortgage rates stay free. For example:</p>` + chips(['Tell me about Austin', 'Is Boise overvalued?', 'Cheapest metros in Texas', 'How much is rent in Denver?']) };
 }
@@ -376,6 +397,20 @@ async function answerAll(q) {
   if (has(/\b(crime|crimes|criminal|murder|theft|police|violent)\b/)) return { html: `<p>I don't have crime data yet, so I can't rank places by safety from crime. What I can show is <b>natural hazard risk</b> (floods, wildfires, hurricanes and more, from FEMA).</p>` + chips(['Lowest natural hazard risk counties in ' + (within[0] ? within[0].text : 'Texas'), 'Lowest flood risk counties in Florida']) };
   if (has(/\b(hoa|hoas|zestimate of my|my house worth|my home worth|value of my)\b/)) return { html: `<p>I don't have values for single homes. I can tell you the typical home value for a ZIP code, though. Try typing your ZIP code, e.g. “Tell me about 78701”.</p>` };
 
+  // free or Premium? ("is household debt free?", "what's in Premium?")
+  if (has(/\b(premium|paid|subscription|members? only|locked|free)\b/) && has(/\b(is|are|what|whats|which|does|do|can)\b/) && !has(/\b(price|prices|home|homes|value|rent)\b.*\bfree\b.*\b(fall|drop)/))
+    return freeOrPremium(metric, u);
+  // a chart, its history, or a download ("chart of rent in Denver since 2015", "download mortgage rates")
+  const chartQ = has(/\b(chart|charts|graph|graphs|plot|history|historical|trend|trends|over time|over the (last|past) \d+ years|since (19|20)\d\d|download|csv|png|excel|spreadsheet|export)\b/);
+  if (chartQ && named.length + (named.length && within.length === 1 && has(/\b(vs|versus|compare|and|or)\b/) ? 1 : 0) < 2 && !twoMetrics(u)) {
+    const k = metric || (has(/\brent\b/) ? 'rent' : has(/\b(mortgage rate|rates?)\b/) ? 'mtg_rate' : 'hv');
+    const m = named[0] || within[0] || nearM;
+    const c = M[k].national || !m ? { level: 'us', id: 'US' } : choose(m, 'named');
+    if (c.level !== 'city') return chartAnswer(c, k, u);
+  }
+  // the nationwide figures that aren't interest rates: recession odds, household debt payments, bank lending, ...
+  if (metric && M[metric].national && !RATE_KEYS.has(metric) && !named.length && !within.length) return chartAnswer({ level: 'us', id: 'US' }, metric, u);
+
   // 1. explain a term
   if (has(/\b(mean|means|meaning|define|definition|explain|stand for)\b/) || (has(/^(what|whats) (is|are|s)? ?(a|an) /) && !places.length) || (has(/^(what|whats) (is|are)? ?/) && metric && !places.length && !M[metric].national && !has(/\b(the|today|now|current|currently|average)\b/))) {
     const k = metric || (has(/r ?star|neutral rate/) ? 'rstar_gap' : null);
@@ -384,13 +419,22 @@ async function answerAll(q) {
   }
 
   // 2. rates and the economy (nationwide numbers)
-  const ratesQ = has(/\b(mortgage rates?|interest rates?|fed|federal reserve|treasury|treasuries|yield curve|inflation|recession|r ?star|neutral rate|economy|bond|bonds|rates)\b/) && !named.some(m => m.cands[0].level !== 'us') && !within.length && !has(/\b(average mortgage rate in|denial|loans?)\b/);
+  const ratesQ = has(/\b(mortgage rates?|interest rates?|fed|federal reserve|treasury|treasuries|yield curve|inflation|r ?star|neutral rate|economy|bond|bonds|rates)\b/) && !named.some(m => m.cands[0].level !== 'us') && !within.length && !has(/\b(average mortgage rate in|denial|loans?)\b/);
   if ((metric && M[metric].national && !named.length && !within.length) || ratesQ) return rates(u);
   // "is now a good time to buy?" with no place: the whole country right now
   if (!places.length && has(/\b(good|right|best|bad|smart) time to (buy|sell)\b|\btime to buy\b|\bshould i (buy|wait)\b|\bbuy now\b|\bwait to buy\b/)) return timeToBuy(u);
 
-  // 3. compare places
   const pickList = named.concat(places.filter(m => m.role === 'near' && has(/\b(vs|versus|compare|or)\b/)));
+  if (named.length >= 1 && within.length === 1 && has(/\b(vs|versus|compare|and|or)\b/) && !has(/\b(where|which|cheapest|priciest|best|worst|top|list|rank|most|least|highest|lowest|counties|metros|zips?|cities)\b/)) pickList.unshift(within[0]);
+  // two data points on one chart for one place
+  const two = twoMetrics(u);
+  if (two && pickList.length <= 1) {
+    const m = named[0] || within[0] || nearM;
+    const c = m ? choose(m, 'named') : { level: 'us', id: 'US' };
+    if (c.level !== 'city') return overlayAnswer(c, two, u);
+  }
+
+  // 3. compare places
   if (pickList.length >= 2 || (has(/\b(compare|vs|versus)\b/) && pickList.length >= 2)) return compare(pickList.slice(0, 4).map(m => ({ m, c: choose(m, 'named') })), metric, u);
 
   // 4. can I afford
@@ -457,12 +501,250 @@ async function answerAll(q) {
 }
 
 // ----- answer types -----
+const RATE_KEYS = new Set(['mtg_rate', 't10', 'fed_funds', 'real_fed', 'rstar_gap', 'curve_spread', 'real_rate', 'rate_spread', 'inflation']);
+const isPrem = k => typeof PREM !== 'undefined' && PREM.keys && PREM.keys.has(k);
+// Premium data points visitors can pick on the map (the list also holds a few that only feed Premium tools)
+function premCount() { try { const n = GROUPS.flatMap(g => g[1]).filter(k => M[k] && isPrem(k)).length; return n >= 100 ? n : 160; } catch (e) { return 160; } }
+function freeOrPremium(k, u) {
+  const member = typeof PREM !== 'undefined' && PREM.on;
+  const price = '$12 a month or $120 a year (2 months free)';
+  if (k && M[k]) {
+    const prem = isPrem(k);
+    return { free: true, k, html: `<p><b>${esc(M[k].l)}</b> is ${prem ? '<b>★ Premium</b> (government data, for members)' : '<b>free</b> for everyone'}.${prem && member ? ' You have Premium, so it is open for you.' : ''}</p>` +
+      `<p class="ask-note">Source: ${esc(src(k))}</p><div class="ask-acts">${M[k].national ? usBtn(k) : mapBtn(k, levelHas(k, 'metro') ? 'metro' : levelHas(k, 'county') ? 'county' : 'state')}` +
+      (prem && !member ? `<button type="button" class="ask-act" data-signin="">Sign up / Sign in</button>` : '') + '</div>' };
+  }
+  const n = premCount();
+  return { html: `<p><b>Free for everyone:</b> home values and rents (Zillow), listings and the market (Realtor.com), forecasts, mortgage rates, the 10-year Treasury and the Fed funds rate, and market reports. Ask the Atlas charts and downloads of free data are free too.</p>` +
+    `<p><b>★ Premium</b> (${esc(price)}): ${n} government data points (income, jobs, people and migration, schools, natural hazards, household debt, health and life expectancy, recession odds and more), outlook scores, top markets, buy-or-rent answers, the deal analyzer, neighborhoods and printable reports. In Ask the Atlas: several data points on one chart, and downloads of Premium data.</p>` +
+    `<p class="ask-note">On the map, 🔒 marks Premium data points.${member ? ' You have Premium, so everything is open for you.' : ''}</p>` +
+    `<div class="ask-acts"><a class="ask-act" href="/premium/">See what's in Premium</a>${member ? '' : '<button type="button" class="ask-act" data-signin="">Sign up / Sign in</button>'}</div>` };
+}
+// A place's history for one data point: a small chart, the story in words, and buttons to download the chart or its numbers.
+async function chartAnswer(c, k, u) {
+  const { level, id } = c;
+  if (level === 'zip' && !D.zip[id]) await loadZipState(c.st[0]);
+  const p = D[level] && D[level][id];
+  if (!p) return fallback(u);
+  if (!levelHas(k, level)) {
+    if (levelHas(k, 'us') && M[k].national) return chartAnswer({ level: 'us', id: 'US' }, k, u);
+    return { k, html: `<p>I don't have <b>${esc(M[k].l.toLowerCase())}</b> for ${esc(nm(level, id))}.</p>` + chips([`Tell me about ${nm(level, id)}`]) };
+  }
+  if (locked(k)) return premiumAnswer(k);
+  let s = null;
+  try { s = seriesFor(k, await loadHist(level, id), p); } catch (e) { s = null; }
+  const where = level === 'us' ? 'the US' : nm(level, id);
+  const btns = `<div class="ask-acts"><button type="button" class="ask-act" data-dl="png" data-l="${level}" data-i="${esc(id)}" data-k="${k}">Download chart (PNG)</button>` +
+    `<button type="button" class="ask-act" data-dl="csv" data-l="${level}" data-i="${esc(id)}" data-k="${k}">Download data (CSV)</button>` +
+    `<button type="button" class="ask-act" data-l="${level}" data-i="${esc(id)}" data-k="${k}">Open the full chart</button></div>`;
+  let ks = s ? Object.keys(s).filter(x => s[x] != null && isFinite(s[x])).sort() : [];
+  const since = (u.nq.match(/\b(?:since|from|after) ((?:19|20)\d\d)\b/) || [])[1], lastN = (u.nq.match(/\b(?:last|past) (\d{1,2}) years\b/) || [])[1];
+  const from = since || (lastN && ks.length ? String(+ks[ks.length - 1].slice(0, 4) - +lastN) : null);
+  if (from) { const f = ks.filter(x => x.slice(0, 4) >= from); if (f.length >= 2) ks = f; }
+  if (ks.length < 2) {
+    const v = val(level, id, k);
+    return { k, html: `<p>${esc(M[k].l)} in ${plBtn(level, id, k, where)}: <b class="ask-big">${fv(k, v)}</b></p><p class="ask-note">There is only one value so far, so there is no history to chart yet. ${esc(M[k].i)}</p>` + btns };
+  }
+  const vals = ks.map(x => s[x]), a = vals[0], b = vals[vals.length - 1];
+  const hi = ks[vals.indexOf(Math.max(...vals))], lo = ks[vals.indexOf(Math.min(...vals))];
+  const lab = x => x.length === 4 ? x : ymLabel(x);
+  const pctLike = /^pct/.test(M[k].f) || M[k].d || /_yoy$|_pct$|_growth$/.test(k);
+  const chg = pctLike ? `${b - a >= 0 ? 'up' : 'down'} ${Math.abs(b - a).toFixed(2).replace(/\.?0+$/, '')} percentage points`
+    : a ? `${b >= a ? 'up' : 'down'} ${fmt(Math.abs(b / a - 1) * 100, 'pct')}` : '';
+  const say = `<p>${esc(M[k].l)} in ${plBtn(level, id, k, where)} went from <b>${fv(k, a)}</b> (${esc(lab(ks[0]))}) to <b>${fv(k, b)}</b> (${esc(lab(ks[ks.length - 1]))})${chg ? `, ${chg}` : ''}. ` +
+    `Highest: ${fv(k, s[hi])} (${esc(lab(hi))}); lowest: ${fv(k, s[lo])} (${esc(lab(lo))}).</p>`;
+  const art = saveArt({ title: `${M[k].l} · ${where}`, k, lines: [{ name: shortLabel(k), k, s }], since: ks[0].slice(0, 4) > Object.keys(s).sort()[0].slice(0, 4) ? ks[0].slice(0, 4) : null });
+  return { k, html: `<p class="ask-h">${esc(M[k].l)} · ${esc(level === 'us' ? 'United States' : nm(level, id))}</p>` + say + multiChart(art) +
+    `<p class="ask-note">Source: ${esc(src(k))}. The downloads show the full history; the PNG has the source and the site's name on it.</p>` + btns };
+}
+// "rent vs income", "home value and income", "mortgage rate compared to inflation": two different data points
+function twoMetrics(u) {
+  const strong = /\b(vs|versus|against|compared (to|with)|on top of)\b/.test(u.nq);
+  const chartW = /\b(chart|charts|graph|plot|history|trend|over time|since (19|20)\d\d|together|same chart)\b/.test(u.nq);
+  const listQ = (u.q.match(/,/g) || []).length >= 1;
+  if (!strong && !chartW && !listQ) return null;
+  if (/\b(where|which|cheapest|priciest|best|worst|top|list|rank|most|least|highest|lowest)\b/.test(u.nq)) return null;
+  const parts = u.q.split(/[,;&+]/).map(norm).flatMap(x => x.split(/\b(?:vs|versus|against|compared (?:to|with)|and|with|plus|on top of|over)\b/)).map(x => x.trim()).filter(Boolean);
+  if (parts.length < 2) return null;
+  const pick = txt => {
+    const ws = txt.split(' ').filter(w => w.length > 1 && (!QWORDS.has(w) || KEEP.has(w)) && !/^(chart|graph|plot|history|compare|show|same|one|together|in|since|\d+)$/.test(w));
+    return ws.length ? (findMetric(ws, txt) || metricFromSearch(ws)) : null;
+  };
+  const ks = [...new Set(parts.map(pick).filter(Boolean))].slice(0, 4);
+  return ks.length >= (strong || chartW ? 2 : 3) ? ks : null;
+}
+async function overlayAnswer(c, KS, u) {
+  const { level, id } = c;
+  if (level === 'zip' && !D.zip[id]) await loadZipState(c.st[0]);
+  const p = D[level] && D[level][id];
+  if (!p) return fallback(u);
+  const lk = KS.find(locked); if (lk) return premiumAnswer(lk);
+  if (typeof PREM === 'undefined' || !PREM.on) {
+    const where = level === 'us' ? 'the US' : nm(level, id);
+    return { k: KS[0], html: `<p>🔒 Putting several data points on one chart (${esc(KS.map(k => shortLabel(k).toLowerCase()).join(', '))}) is a <b>★ Premium</b> extra: $12 a month or $120 a year (2 months free).</p>` +
+      `<p class="ask-note">You can still see each one on its own chart for free (free data only):</p>` + chips(KS.filter(k => !isPrem(k)).slice(0, 4).map(k => `Chart of ${shortLabel(k).toLowerCase()} in ${where}`)) +
+      `<div class="ask-acts"><button type="button" class="ask-act" data-signin="">Sign up / Sign in</button><a class="ask-act" href="/premium/">See what's in Premium</a></div>` };
+  }
+  // keep the place: leave out a data point it doesn't have (and say so), unless fewer than two are left
+  // not all here: try the ZIP's county, then its metro area, then its state, then the US (the first with two or more)
+  const tries = [[level, id]];
+  if (level === 'zip' || level === 'county') { if (p.k && D.county[p.k]) tries.push(['county', p.k]); if (p.m && D.metro[p.m]) tries.push(['metro', p.m]); }
+  if (p.s && D.state && D.state[p.s] && level !== 'state') tries.push(['state', p.s]);
+  tries.push(['us', 'US']);
+  const natl = k => M[k].national && levelHas(k, 'us');
+  const has2 = l => KS.filter(k => levelHas(k, l) || natl(k)).length >= 2 && KS.some(k => levelHas(k, l) && !natl(k) || l === 'us');
+  const hit = tries.find(([l, i]) => i && D[l] && D[l][i] && has2(l));
+  const [L, I] = hit || [level, id];
+  const moved = L !== level || I !== id;
+  if (!hit) { const miss = KS.filter(k => !levelHas(k, level)); return { k: KS[0], html: `<p>I don't have ${(miss.length ? miss : KS).map(k => `<b>${esc(M[k].l.toLowerCase())}</b>`).join(' or ')} for ${esc(nm(level, id))}${level === 'zip' ? ', its county or its metro area' : ''}, so I can't put them on one chart.</p>` + chips(KS.filter(k => levelHas(k, level)).slice(0, 2).map(k => `Chart of ${shortLabel(k).toLowerCase()} in ${nm(level, id)}`)) }; }
+  const movedNote = moved ? `<p class="ask-note">${esc(nm(level, id))} doesn't have ${esc(KS.filter(k => !levelHas(k, level) && !natl(k)).map(k => M[k].l.toLowerCase()).join(', '))}, so this chart is for ${esc(L === 'us' ? 'the United States' : nm(L, I))}.</p>` : '';
+  const h = await loadHist(L, I).catch(() => ({}));
+  const hUS = L !== 'us' && KS.some(k => natl(k) && !levelHas(k, L)) ? await loadHist('us', 'US').catch(() => ({})) : null;
+  const lines = KS.map(k => {
+    const us = hUS && natl(k) && !levelHas(k, L);
+    return { name: shortLabel(k), k, us, s: seriesFor(k, us ? hUS : h, us ? D.us.US : D[L][I]) || {} };
+  }).filter(l => Object.keys(l.s).length > 1);
+  const missing = KS.filter(k => !lines.some(l => l.k === k));
+  if (lines.length < 2) return { k: KS[0], html: `<p>I don't have the history of ${KS.map(k => `<b>${esc(M[k].l.toLowerCase())}</b>`).join(' and ')} for ${esc(nm(L, I))}.</p>` };
+  const since = (u.nq.match(/\b(?:since|from|after) ((?:19|20)\d\d)\b/) || [])[1];
+  const where = L === 'us' ? 'United States' : nm(L, I);
+  const art = saveArt({ title: `${lines.map(l => M[l.k].l).join(', ')} · ${where}`, lines, since, own: true });
+  lines.forEach(l => { const ks = Object.keys(l.s).sort(); l.name = `${shortLabel(l.k)}${l.us ? ', US' : ''} (${fmtV(l.k, l.s[ks[ks.length - 1]])})`; });
+  const k1 = lines[0].k, k2 = lines[1].k;
+  return { k: k1, html: `<p class="ask-h">${esc(lines.map(l => shortLabel(l.k)).join(' · '))} · ${plBtn(L, I, k1, where)}</p>` + movedNote + multiChart(art) +
+    `<p class="ask-note">${lines.length === 2 ? 'Each line has its own scale: the left labels are for the first, the right labels for the second. The legend shows each one\'s latest value.' : ''}` +
+    `${missing.length ? ` No history here for ${esc(missing.map(k => M[k].l).join(', '))}.` : ''} Sources: ${esc([...new Set(lines.map(l => src(l.k)))].join('; '))}.</p>` +
+    `<div class="ask-acts"><button type="button" class="ask-act" data-ov="${k2}" data-l="${L}" data-i="${esc(I)}" data-k="${k1}">Open ${lines.length > 2 ? 'the first two' : 'both'} on the full chart</button>` +
+    `<button type="button" class="ask-act" data-art="${art.id}" data-fmt="png">Download chart (PNG)</button><button type="button" class="ask-act" data-art="${art.id}" data-fmt="csv">Download data (CSV)</button></div>` };
+}
+// A download is for members when any data point in it is ★ Premium (like the map's own downloads).
+function dlLocked(b) {
+  if (typeof PREM !== 'undefined' && PREM.on) return false;
+  const a = b.dataset.art != null ? ARTS[+b.dataset.art] : null;
+  const ks = a ? a.lines.map(l => l.k || a.k) : [b.dataset.k];
+  return ks.some(k => !k || isPrem(k));
+}
+// Charts drawn in an answer are kept here (by number) so their download buttons and timeframe buttons can use them later.
+const ARTS = [];
+function saveArt(a) {
+  a.id = ARTS.length;
+  // one row per date that any line has; "since 2015" / "last 5 years" trims the start
+  a.full = [...new Set(a.lines.flatMap(l => Object.keys(l.s)))].filter(x => a.lines.some(l => l.s[x] != null && isFinite(l.s[x]))).sort();
+  a.ks = a.full;
+  // several data points: start where they all have numbers (a 1971 mortgage rate next to a 2008 home value starts in 2008)
+  if (a.own) { const st = a.lines.map(l => Object.keys(l.s).filter(x => l.s[x] != null).sort()[0]).sort().pop(); const f = a.full.filter(x => x.slice(0, 4) >= st.slice(0, 4)); if (f.length >= 2) a.ks = f; }
+  if (a.since) { const f = a.full.filter(x => x.slice(0, 4) >= a.since); if (f.length >= 2) a.ks = f; }
+  ARTS.push(a);
+  return a;
+}
+const COLORS = ['#1e40af', '#b45309', '#047857', '#9d174d'];
+const tOf = x => +x.slice(0, 4) + (x.length > 4 ? (+x.slice(5, 7) - 1) / 12 : 0);
+// short labels for the axis: $490K, $1.2M, 7.2%
+function axisV(k, v) {
+  const t = fmtV(k, v);
+  if (/^[−-]?\$/.test(t)) { const a = Math.abs(v), sg = v < 0 ? '−' : ''; return a >= 1e6 ? `${sg}$${+(a / 1e6).toFixed(a >= 1e7 ? 0 : 1)}M` : a >= 1e4 ? `${sg}$${Math.round(a / 1e3)}K` : a >= 1e3 ? `${sg}$${+(a / 1e3).toFixed(1)}K` : t; }
+  return t.length > 8 ? String(+v.toFixed(1)) : t;
+}
+const nice = raw => { const p = Math.pow(10, Math.floor(Math.log10(raw || 1))), n = raw / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; };
+// round grid values covering mn..mx in n steps
+function ticks(mn, mx, n = 4) {
+  if (mn === mx) { mn -= Math.abs(mn) * 0.05 || 1; mx += Math.abs(mx) * 0.05 || 1; }
+  let st = nice((mx - mn) / n), lo = Math.floor(mn / st) * st;
+  for (let i = 0; i < 6 && lo + st * n < mx - 1e-9; i++) { st = nice(st * 1.05); lo = Math.floor(mn / st) * st; }
+  return { lo, hi: lo + st * n, list: Array.from({ length: n + 1 }, (_, i) => lo + st * i) };
+}
+// The chart in an answer: real axes (values left, and right for a second line; years along the bottom) and timeframe buttons.
+// One unit (one data point, or several places): one shared scale. Two data points: one scale on each side.
+// Three or four data points: each line as its % change since the first year shown, so they share one axis.
+function multiChart(a, W = 380, H = 172) {
+  const ks = a.ks, n = a.lines.length;
+  const mode = !a.own ? 'shared' : n === 2 ? 'dual' : 'index';
+  const T = 10, B = 22, L = 46, R = mode === 'dual' ? 46 : 12, PW = W - L - R, PH = H - T - B;
+  const t0 = tOf(ks[0]), t1 = tOf(ks[ks.length - 1]) || t0 + 1;
+  const xs = x => L + PW * (tOf(x) - t0) / ((t1 - t0) || 1);
+  const vis = l => ks.filter(x => l.s[x] != null && isFinite(l.s[x]));
+  // the numbers each line draws (index mode: % change from its first value shown)
+  const drawn = a.lines.map(l => { const kk = vis(l); if (mode !== 'index') return kk.map(x => [x, l.s[x]]); const b = kk.length ? l.s[kk[0]] : null; return b ? kk.map(x => [x, (l.s[x] / b - 1) * 100]) : []; });
+  const span = arr => { const v = arr.map(p => p[1]); return [Math.min(...v), Math.max(...v)]; };
+  const allV = drawn.flat();
+  const sc = [];
+  if (mode === 'dual') drawn.forEach(d => { const [mn, mx] = span(d); sc.push(ticks(mn, mx)); });
+  else { const [mn, mx] = span(allV); const tk = ticks(mn, mx); drawn.forEach(() => sc.push(tk)); }
+  const ys = (j, v) => T + PH * (1 - (v - sc[j].lo) / ((sc[j].hi - sc[j].lo) || 1));
+  const lab = (j, v) => mode === 'index' ? `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(+v.toFixed(Math.abs(v) < 10 ? 1 : 0))}%` : axisV(a.lines[j].k || a.k, v);
+  let svg = `<svg class="ask-chart" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="${esc(a.title)}"><rect width="${W}" height="${H}" fill="#ffffff"/>`;
+  // grid and value labels
+  sc[0].list.forEach((v, i) => {
+    const y = ys(0, v).toFixed(1);
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#e5e7eb"/>`;
+    svg += `<text x="${L - 5}" y="${+y + 3}" font-size="9.5" fill="${mode === 'dual' ? COLORS[0] : '#6b7280'}" text-anchor="end">${esc(lab(0, v))}</text>`;
+    if (mode === 'dual') svg += `<text x="${W - R + 5}" y="${+y + 3}" font-size="9.5" fill="${COLORS[1]}">${esc(lab(1, sc[1].list[i]))}</text>`;
+  });
+  if (mode === 'index' && sc[0].lo < 0 && sc[0].hi > 0) svg += `<line x1="${L}" x2="${W - R}" y1="${ys(0, 0).toFixed(1)}" y2="${ys(0, 0).toFixed(1)}" stroke="#9ca3af"/>`;
+  // years along the bottom
+  const yrs = t1 - t0, stp = yrs <= 3 ? 1 : yrs <= 7 ? 1 : yrs <= 14 ? 2 : yrs <= 35 ? 5 : 10;
+  for (let y = Math.ceil(t0 / stp) * stp; y <= t1 + 1e-9; y += stp) {
+    const x = (L + PW * (y - t0) / ((t1 - t0) || 1)).toFixed(1);
+    svg += `<line x1="${x}" x2="${x}" y1="${T + PH}" y2="${T + PH + 4}" stroke="#9ca3af"/><text x="${x}" y="${H - 6}" font-size="9.5" fill="#6b7280" text-anchor="middle">${y}</text>`;
+  }
+  svg += `<line x1="${L}" x2="${W - R}" y1="${T + PH}" y2="${T + PH}" stroke="#9ca3af"/>`;
+  drawn.forEach((d, j) => {
+    const path = d.map(([x, v], i) => `${i ? 'L' : 'M'}${xs(x).toFixed(1)},${ys(j, v).toFixed(1)}`).join('');
+    if (path) svg += `<path d="${path}" fill="none" stroke="${COLORS[j]}" stroke-width="2" stroke-linejoin="round"/>`;
+  });
+  svg += '</svg>';
+  a.svg = svg;
+  const legend = n > 1 ? `<div class="ask-legend">${a.lines.map((l, j) => `<span><i style="background:${COLORS[j]}"></i>${esc(l.name)}</span>`).join('')}</div>` : '';
+  const yrsAll = tOf(a.full[a.full.length - 1]) - tOf(a.full[0]);
+  const rngs = [['5', '5Y'], ['10', '10Y'], ['20', '20Y'], ['all', 'All']].filter(([r]) => r === 'all' || yrsAll > +r);
+  const cur = a.rng || (ks.length === a.full.length ? 'all' : '');
+  const btns = rngs.length > 1 ? `<div class="ask-rng" role="group" aria-label="Timeframe">${rngs.map(([r, t]) => `<button type="button" data-rng="${r}" data-art-id="${a.id}" class="${cur === r ? 'on' : ''}">${t}</button>`).join('')}` +
+    `<span>${esc(ks[0].length > 4 ? ymLabel(ks[0]) : ks[0])} – ${esc(ks[ks.length - 1].length > 4 ? ymLabel(ks[ks.length - 1]) : ks[ks.length - 1])}</span></div>` : '';
+  const note = mode === 'index' ? `<p class="ask-note ask-idx">Each line shows its % change since ${esc(ks[0].slice(0, 4))}, so data points in different units share one scale; the legend has each one's latest value.</p>` : '';
+  return `<div class="ask-cw" data-art-wrap="${a.id}">${svg}${legend}${btns}${note}</div>`;
+}
+function setRange(a, r) {
+  a.rng = r;
+  const last = tOf(a.full[a.full.length - 1]);
+  const f = r === 'all' ? a.full : a.full.filter(x => tOf(x) >= last - +r);
+  a.ks = f.length >= 2 ? f : a.full;
+  const el = document.querySelector(`[data-art-wrap="${a.id}"]`);
+  if (el) el.outerHTML = multiChart(a);
+}
+function downloadArt(a, fmtName) {
+  const file = a.title.replace(/[^\w\s.-]+/g, '').replace(/\s+/g, ' ').trim();
+  if (fmtName === 'csv') {
+    saveCsv(a.title, [[a.ks[0] && a.ks[0].length === 4 ? 'Year' : 'Month', ...a.lines.map(l => l.k ? M[l.k].l : l.name)],
+      ...a.ks.map(x => [x, ...a.lines.map(l => rawV(l.k || a.k, l.s[x]))]), [],
+      [`Source: ${[...new Set(a.lines.map(l => src(l.k || a.k)))].join('; ')}`], ...csvFoot([])]);
+    return;
+  }
+  const W = 760, H = 300, TOP = 64, BOT = 70, S = 2;
+  const big = a.svg.replace(/viewBox="0 0 (\d+) (\d+)"/, 'viewBox="0 0 $1 $2" width="' + W + '" height="' + H + '"');
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'); c.width = W * S; c.height = (H + TOP + BOT) * S;
+    const g = c.getContext('2d'); g.scale(S, S);
+    const font = '"Inter", "Segoe UI", system-ui, sans-serif';
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H + TOP + BOT);
+    g.fillStyle = '#1e40af'; g.font = `700 18px ${font}`; g.fillText(a.title.slice(0, 90), 18, 30);
+    let x = 18; g.font = `600 12.5px ${font}`;
+    a.lines.forEach((l, j) => { g.fillStyle = COLORS[j]; g.fillRect(x, 44, 14, 4); g.fillStyle = '#111827'; g.fillText(l.name, x + 20, 50); x += 30 + g.measureText(l.name).width; });
+    g.drawImage(img, 0, TOP, W, H);
+    g.fillStyle = '#6b7280'; g.font = `11px ${font}`;
+    g.fillText(('Source: ' + [...new Set(a.lines.map(l => src(l.k || a.k)))].join('; ')).slice(0, 140), 18, TOP + H + 20);
+    g.fillStyle = '#1e40af'; g.font = `700 13px ${font}`; g.fillText('Open Housing Atlas · openhousingatlas.com', 18, TOP + H + 46);
+    c.toBlob(b => { const el = document.createElement('a'); el.href = URL.createObjectURL(b); el.download = file + '.png'; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(el.href), 2000); }, 'image/png');
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(big);
+}
 const EXAMPLES = ['Tell me about Austin', 'Compare Denver vs Salt Lake City', 'Where can I afford a home on $90K?', 'Cheapest metros in Texas', 'Where are prices rising fastest?', 'Is Boise overvalued?',
-  'Should I buy or rent in Seattle?', 'Highest rental yield in Florida under $300K', "Is it a buyer's market in Dallas?", 'Best schools near Austin', 'Where are people moving to?', "What's the mortgage rate?", 'What is cap rate?'];
+  'Should I buy or rent in Seattle?', 'Highest rental yield in Florida under $300K', "Is it a buyer's market in Dallas?", 'Best schools near Austin', 'Where are people moving to?', "What's the mortgage rate?",
+  'Chart of rent in Denver since 2015', 'Download mortgage rate history', 'Rent vs income in Austin', 'Home value, rent and income in Boise since 2010', 'Compare home values in Miami and Tampa', 'Is household debt free or Premium?', 'Healthiest counties in Colorado', 'What is cap rate?'];
 const chips = list => `<div class="ask-chips">${list.map(x => `<button type="button" class="ask-chip" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
 function help() {
   const visitor = typeof PREM !== 'undefined' && PREM.keys.size && !PREM.on;
-  return { html: `<p>Ask a question about US housing in plain English. I answer from this map's data (Zillow, Realtor.com, Census, HUD, FEMA, the Fed and more). Try one of these:</p>` + chips(EXAMPLES) +
+  return { html: `<p>Ask a question about US housing in plain English. I answer from this map's data (Zillow, Realtor.com, Census, HUD, FEMA, CDC, the Fed and more), and I can download charts for you. Try one of these:</p>` + chips(EXAMPLES) +
     (visitor ? `<p class="ask-note" style="margin-top:8px">Questions about home values, rents, the market and mortgage rates are free. Answers that use ★ Premium data (income, jobs, schools, natural hazards, people…) are for members: <button type="button" class="ask-link" data-signin="">Sign up / Sign in</button></p>` : '') };
 }
 // "Is now a good time to buy?": the country's numbers that bear on it, then the overview
@@ -595,8 +877,15 @@ async function cityAnswer(c, k, u) {
 }
 async function compare(list, k, u) {
   for (const x of list) if (x.c.level === 'zip' && !D.zip[x.c.id]) await loadZipState(x.c.st[0]);
-  const ps = list.filter(x => x.c.level !== 'city' && D[x.c.level] && D[x.c.level][x.c.id]);
-  if (ps.length < 2) return fallback(u);
+  // the same place typed twice ("91326 with 91326") is shown once
+  const seen = new Set(), twice = [];
+  const ps = list.filter(x => x.c.level !== 'city' && D[x.c.level] && D[x.c.level][x.c.id]).filter(x => {
+    const key = x.c.level + ':' + x.c.id;
+    if (seen.has(key)) { twice.push(nm(x.c.level, x.c.id)); return false; }
+    seen.add(key); return true;
+  });
+  const dupNote = twice.length ? `<p class="ask-note">${esc([...new Set(twice)].join(', '))} was listed more than once, so it is shown once.</p>` : '';
+  if (ps.length < 2) return twice.length ? { html: `<p>That's the same place twice: ${esc(twice[0])}. Name at least two different places to compare.</p>` + chips([`Tell me about ${twice[0]}`]) } : fallback(u);
   const keys = [k && !M[k].national ? k : null, 'hv', 'hv_yoy', 'overvalued', 'rent', 'salary_needed', 'income', 'dom', 'school_score', 'risk', 'pop_growth'].filter((x, i, a) => x && a.indexOf(x) === i && ps.some(({ c }) => val(c.level, c.id, x) != null || (locked(x) && levelHas(x, c.level)))).slice(0, 10);
   const head = ps.map(({ c }) => `<th>${plBtn(c.level, c.id, k)}</th>`).join('');
   const body = keys.map(x => {
@@ -608,8 +897,18 @@ async function compare(list, k, u) {
     const vs = ps.map(({ c }) => [nm(c.level, c.id), val(c.level, c.id, k)]).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]);
     return vs.length > 1 ? `<p><b>${esc(vs[0][0])}</b> has the higher ${esc(M[k].l.toLowerCase())} (${fv(k, vs[0][1])} vs ${fv(k, vs[vs.length - 1][1])}).</p>` : '';
   })() : '';
-  return { html: lead + `<div class="ask-scroll"><table class="ask-t ask-cmp"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table></div>` +
-    `<div class="ask-acts"><button type="button" class="ask-act" data-cmp="${esc(JSON.stringify(ps.map(({ c }) => [c.level, c.id])))}" data-k="${keys[0]}">Compare them with charts</button></div>`, k };
+  const ck = keys[0] && !locked(keys[0]) ? keys[0] : 'hv';
+  const lines = [];
+  for (const { c } of ps) {
+    try { const sr = seriesFor(ck, await loadHist(c.level, c.id), D[c.level][c.id]); if (sr && Object.keys(sr).length > 1) lines.push({ name: nm(c.level, c.id), s: sr }); } catch (e) {}
+  }
+  const since = (u.nq.match(/\b(?:since|from|after) ((?:19|20)\d\d)\b/) || [])[1];
+  const art = lines.length >= 2 ? saveArt({ title: `${M[ck].l}: ${lines.map(l => l.name).join(' vs ')}`, k: ck, lines, since }) : null;
+  return { html: lead + dupNote + `<div class="ask-scroll"><table class="ask-t ask-cmp"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table></div>` +
+    (art ? `<p class="ask-h" style="margin-top:6px">${esc(M[ck].l)} over time</p>` + multiChart(art) : '') +
+    `<div class="ask-acts"><button type="button" class="ask-act" data-cmp="${esc(JSON.stringify(ps.map(({ c }) => [c.level, c.id])))}" data-k="${ck}">Compare them with charts</button>` +
+    (art ? `<button type="button" class="ask-act" data-art="${art.id}" data-fmt="png">Download chart (PNG)</button><button type="button" class="ask-act" data-art="${art.id}" data-fmt="csv">Download data (CSV)</button>` : '') + '</div>' +
+    (art ? `<p class="ask-note">Ask “compare rent in Austin and Denver since 2015” to chart another data point.</p>` : ''), k };
 }
 function rates(u) {
   const N = nationalNow || {}, mh = (D.meta.mortgage || {}).history || {}, ks = Object.keys(mh).sort(), last = ks[ks.length - 1];
@@ -677,6 +976,13 @@ a.ask-act { text-decoration: none; display: inline-flex; align-items: center; }
 .ask-form input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
 .ask-form button { border: 0; background: #172b6b; color: #fff; border-radius: 999px; padding: 0 16px; font-weight: 600; cursor: pointer; }
 .ask-think { color: var(--muted); font-style: italic; }
+.ask-chart { width: 100%; height: auto; display: block; margin: 2px 0 6px; background: var(--panel); border-radius: 10px; }
+.ask-rng { display: flex; align-items: center; gap: 4px; margin: 0 0 6px; font-size: 11.5px; color: var(--muted); }
+.ask-rng button { border: 1px solid var(--line); background: var(--panel); color: inherit; border-radius: 999px; padding: 2px 9px; font: inherit; font-weight: 600; cursor: pointer; }
+.ask-rng button.on { background: #1e40af; border-color: #1e40af; color: #fff; }
+.ask-rng span { margin-left: auto; }
+.ask-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); margin: -2px 0 6px; }
+.ask-legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
 @media (max-width: 820px) {
   .ask-fab { right: 10px; padding: 10px 15px 10px 12px; font-size: 14px; }
   .ask-fab .ask-long { display: none; } .ask-fab .ask-short { display: inline; }
@@ -733,6 +1039,8 @@ async function ask(q) {
   try { a = await answer(q); } catch (e) { console.error(e); a = { html: '<p>Sorry, something went wrong with that question. Try asking it another way.</p>' + chips(EXAMPLES.slice(0, 4)) }; }
   box.classList.remove('ask-think');
   box.innerHTML = a.html;
+  // downloads work like the map's: free data downloads for everyone, ★ Premium data for members
+  box.querySelectorAll('[data-dl], [data-art]').forEach(b => { if (dlLocked(b)) b.textContent = '★ ' + b.textContent + ' · Premium'; });
   log.scrollTo({ top: Math.max(0, box.offsetTop - 50), behavior: 'smooth' }); // (only the answer list scrolls, never the page)
 }
 async function onClick(e) {
@@ -740,6 +1048,21 @@ async function onClick(e) {
   if (t.dataset.q) { ask(t.dataset.q); return; }
   if ('signin' in t.dataset) { // the same sign-up / sign-in window as the corner button (no trip to the Premium page)
     if (window.OHA_ACCOUNT && OHA_ACCOUNT.openSignin) OHA_ACCOUNT.openSignin(); else location.href = '/premium/?signin';
+    return;
+  }
+  if ((t.dataset.dl || t.dataset.art) && dlLocked(t)) {
+    const box = t.closest('.ask-a');
+    if (box && !box.querySelector('.ask-sumnote')) t.closest('.ask-acts').insertAdjacentHTML('afterend', '<p class="ask-note ask-sumnote">★ This chart uses Premium data, so its downloads are for members. Downloads of free data are free. <button type="button" class="ask-link" data-signin="">Sign up / Sign in</button> · <a href="/premium/">See Premium</a></p>');
+    return;
+  }
+  if (t.dataset.dl) { downloadFor(t.dataset.l, t.dataset.i, t.dataset.k, t.dataset.dl, t); return; }
+  if (t.dataset.rng) { const a = ARTS[+t.dataset.artId]; if (a) setRange(a, t.dataset.rng); return; }
+  if (t.dataset.art) { const a = ARTS[+t.dataset.art]; if (a) downloadArt(a, t.dataset.fmt); return; }
+  if (t.dataset.ov) {
+    const level = t.dataset.l, id = t.dataset.i, p = D[level] && D[level][id]; if (!p || !M[t.dataset.k]) return;
+    if (ui.level !== level) setLevel(level);
+    setMetric(t.dataset.k); overlayKey = t.dataset.ov; close();
+    if (level === 'us') openDetail('us', 'US'); else pick({ level, id, label: placeName(level, p), st: p.s });
     return;
   }
   if (t.dataset.l) {
@@ -763,6 +1086,24 @@ async function onClick(e) {
     close();
     openAfford(); return;
   }
+}
+async function downloadFor(level, id, k, kind, btn) {
+  if (!M[k] || locked(k)) return;
+  const old = btn.textContent; btn.textContent = 'Preparing…'; btn.disabled = true;
+  try {
+    if (level === 'zip' && !D.zip[id]) { await loadZipIndex(); const z = index.find(x => x.level === 'zip' && x.id === id); if (z) await loadZipState(z.st); }
+    const p = D[level] && D[level][id]; if (!p) return;
+    if (ui.level !== level) setLevel(level);
+    setMetric(k);
+    chartRange = 'all';
+    if (level === 'us') await openDetail('us', 'US'); else pick({ level, id, label: placeName(level, p), st: p.s });
+    // wait until the place's chart is drawn (its history loads first)
+    for (let i = 0; i < 60; i++) {
+      if (openPlace && openPlace.level === level && openPlace.id === id && hist && ui.metric === k && document.querySelector('#chart svg')) break;
+      await new Promise(r => setTimeout(r, 150));
+    }
+    if (kind === 'png') exportChart(); else csvDownload('chart');
+  } finally { btn.textContent = old; btn.disabled = false; }
 }
 // for testing from the console: askAtlas('Is Boise overvalued?') returns the answer
 window.askAtlas = async q => { const a = await answer(q); return a; };
