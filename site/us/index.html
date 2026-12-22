@@ -1008,6 +1008,9 @@ const M = {
   seasonal_pct:  { l: 'Vacation and second homes', f: 'pct', src: 'acs', i: 'Share of all homes kept for seasonal, recreational or occasional use.' },
   year_built:    { l: 'Median year built', f: 'year', src: 'acs', i: 'Half of homes were built before this year, half after: a rough guide to the age of the housing.' },
   value_census:  { l: 'Home value (Census)', f: 'usd', src: 'acs', i: 'Median value of owner-occupied homes, as the owners estimate it in the Census survey (5-year average). Shown for neighborhoods, where Zillow has no figure.' },
+  elec_bill:     { l: 'Typical monthly electricity bill', f: 'usd250', src: 'acs', warm: 1, i: 'What the middle household pays for electricity in a month, among homes that get an electricity bill (owners and renters; homes where it is included in the rent are not counted). Worked out from the price ranges in the Census survey, whose top range is $250 or more: \u201c$250+\u201d means the typical bill is at least that. Each figure covers five years of answers, so it moves slowly.' },
+  gas_bill:      { l: 'Typical monthly gas bill', f: 'usd150', src: 'acs', warm: 1, i: 'What the middle household pays for gas at home in a month, among homes that get a gas bill. All-electric homes and homes where gas is included in the rent are not counted. Worked out from the price ranges in the Census survey, whose top range is $150 or more: \u201c$150+\u201d means the typical bill is at least that. Each figure covers five years of answers, so it moves slowly.' },
+  elec_high:     { l: 'Homes with electricity bills of $200+ a month', f: 'pct', src: 'acs', warm: 1, i: 'Of the homes that get an electricity bill, the share paying $200 or more a month (Census survey). High shares usually mean hot summers, electric heating, bigger homes or expensive power.' },
   rent_census:   { l: 'Median rent (Census)', f: 'usd', src: 'acs', i: 'Median monthly rent including utilities, from the Census survey (all rentals).' },
   rent_3br:      { l: 'Median rent, 3 bedrooms', f: 'usd', src: 'acs', i: 'Median monthly rent including utilities for 3-bedroom rentals (mostly houses). Census survey; available for ZIP codes.' },
   rent_4br:      { l: 'Median rent, 4 bedrooms', f: 'usd', src: 'acs', i: 'Median monthly rent including utilities for 4-bedroom rentals.' },
@@ -1038,7 +1041,7 @@ const START_HERE = [['afford', 'What can I afford?'], ['hv', 'Home value'], ['hv
 const GROUPS = [
   ['Home prices', ['hv', 'hv_yoy', 'hv_mom', 'hv_5y', 'sale_price', 'sale_price_yoy', 'hv_low', 'hv_high', 'sfr', 'sfr_yoy', 'condo', 'condo_yoy', 'from_2022_peak', 'crash_2007', 'hpi_change', 'hv_long', 'hv_real', 'hv_m2', 'hv_gold', 'hv_btc', 'value_census'], 'home'],
   ['Rents', ['rent', 'rent_yoy', 'rent_sfr', 'rent_3br', 'rent_4br', 'rent_census', 'fmr_0br', 'fmr_1br', 'fmr_2br', 'fmr_3br', 'fmr_4br', 'bah_e4_dep', 'bah_e6_dep', 'bah_o3_dep', 'rent_pct_income'], 'key'],
-  ['Affordability', ['salary_needed', 'mtg_pmt', 'mtg_pct_income', 'hv_income', 'buy_vs_rent', 'prop_tax', 'prop_tax_rate', 'ins_est', 'mtg_long', 'mtg_real'], 'dollar'],
+  ['Affordability', ['salary_needed', 'mtg_pmt', 'mtg_pct_income', 'hv_income', 'buy_vs_rent', 'prop_tax', 'prop_tax_rate', 'ins_est', 'elec_bill', 'gas_bill', 'elec_high', 'mtg_long', 'mtg_real'], 'dollar'],
   ['Value and outlook', ['fair_value', 'overvalued', 'rent_overvalued', 'fc_1y', 'growth_score', 'market_heat'], 'target'],
   ['Market activity', ['inv', 'inv_yoy', 'inv_mom', 'inv_vs_2019', 'sfr_inv', 'sfr_inv_yoy', 'newl', 'newl_yoy', 'sales', 'sales_yoy', 'sales_vs_2019', 'days_to_pending', 'dom', 'dom_yoy', 'pending_ratio', 'months_supply', 'sale_to_list', 'pct_above_list', 'cut', 'price_up', 'lp', 'lp_yoy', 'ppsf', 'med_sqft', 'inv_pct_houses'], 'activity'],
   ['Markets, mortgages and home equity', ['mtg_rate', 'real_rate', 'rate_spread', 'rate_mix', 'cash_share', 'equity_share', 't10', 'curve_spread', 'fed_funds', 'real_fed', 'inflation', 'rstar_gap', 'm2_yoy', 'fed_gdp', 'rec_prob', 'debt_service', 'mtg_service', 'lending_std', 'mtg_late_us'], 'percent'],
@@ -1085,6 +1088,7 @@ function fmt(v, f, short) {
   const a = Math.abs(v);
   switch (f) {
     case 'usd': return sign + '$' + (short && a >= 1e6 ? (a / 1e6).toFixed(a >= 1e7 ? 1 : 2) + 'M' : short && a >= 1e4 ? Math.round(a / 1e3) + 'K' : nf0.format(a));
+    case 'usd250': case 'usd150': return fmt(v, 'usd', short) + (v === +f.slice(3) ? '+' : ''); // energy bills: the survey's top range is "or more"
     case 'pct': return sign + a.toFixed(1) + '%';
     case 'pct2': return sign + a.toFixed(2) + '%';
     case 'share': return (v * 100).toFixed(1) + '%';
@@ -2606,10 +2610,12 @@ const INTENT = {
   hv_real: 'inflation adjusted real', hv_m2: 'money supply m2 printing adjusted', hv_gold: 'gold ounces precious metal', hv_btc: 'bitcoin btc crypto cryptocurrency',
   crash_2007: 'crash 2008 recession housing crisis', from_2022_peak: 'peak drop decline',
   temp: 'weather climate temperature warm cold', homeown: 'homeownership owners owning', denial: 'loan denied approval rejected',
+  elec_bill: 'electricity electric energy utility utilities bill bills cost', gas_bill: 'gas heating energy utility utilities bill bills cost', elec_high: 'electricity electric energy utility bill bills high expensive',
   investor_pct: 'investors investor buyers', apps: 'loans applications mortgage demand',
 };
 // Data points people often want next to the one they're looking at (for "Compare with" before anything is typed).
 const RELATED = {
+  elec_bill: ['gas_bill', 'elec_high', 'temp', 'income'], gas_bill: ['elec_bill', 'temp', 'income'], elec_high: ['elec_bill', 'heat_risk', 'temp'],
   hv: ['income', 'rent', 'mtg_rate', 'fair_value', 'hv_real'], hv_yoy: ['rent_yoy', 'income_growth', 'mtg_rate', 'inv_yoy'],
   rent: ['income', 'hv', 'rent_pct_income', 'price_rent'], income: ['hv', 'rent', 'salary_needed', 'rpp_all'],
   mtg_rate: ['t10', 'fed_funds', 'real_rate', 'rate_spread'], mtg_pmt: ['income', 'mtg_rate', 'rent', 'salary_needed'],
@@ -2702,6 +2708,10 @@ const DP_BEST = {
   'health': ['h_poor_health', 'life_exp', 'h_uninsured'], 'healthy': ['h_poor_health', 'life_exp', 'h_inactive'], 'life expectancy': ['life_exp'], 'live longest': ['life_exp'],
   'health insurance': ['h_uninsured'], 'insurance': ['h_uninsured', 'flood_paid'], 'obesity': ['h_obesity'], 'smoke': ['h_smoking'], 'mental health': ['h_depression'],
   'recession': ['rec_prob', 'curve_spread', 'unemployment', 'lending_std'], 'recession probability': ['rec_prob'], 'money supply': ['m2_yoy', 'fed_gdp'], 'loose money': ['fed_gdp', 'real_fed', 'rstar_gap'],
+  'electricity': ['elec_bill', 'elec_high'], 'electric bill': ['elec_bill', 'elec_high'], 'electricity bill': ['elec_bill', 'elec_high'], 'power bill': ['elec_bill', 'elec_high'],
+  'energy': ['elec_bill', 'gas_bill', 'elec_high'], 'energy bill': ['elec_bill', 'gas_bill', 'elec_high'], 'utilities': ['elec_bill', 'gas_bill', 'elec_high'], 'utility bill': ['elec_bill', 'gas_bill', 'elec_high'],
+  'utility cost': ['elec_bill', 'gas_bill', 'elec_high'], 'energy cost': ['elec_bill', 'gas_bill', 'elec_high'], 'electricity cost': ['elec_bill', 'elec_high'], 'gas cost': ['gas_bill'],
+  'gas bill': ['gas_bill'], 'heating bill': ['gas_bill', 'elec_bill'],
   'bank lending': ['lending_std'], 'debt payment': ['debt_service', 'mtg_service'], 'housing stress': ['h_housing_insecure', 'rent_burden', 'late90_mtg'],
 };
 const dpBestKey = q => q.toLowerCase().split(/[^a-z0-9%*]+/).filter(w => w && !STOP.has(w)).map(dpStem).join(' ');
@@ -3883,7 +3893,7 @@ document.getElementById('timePlay').addEventListener('click', () => {
 
 init();
 </script>
-<script src="/us/ask.js?v=20261218"></script>
+<script src="/us/ask.js?v=20261222d"></script>
 <script src="/us/hoods.js"></script>
 <!-- Visitor counts (GoatCounter: no cookies, no personal data; stats at https://openhousingatlas.goatcounter.com) -->
 <script data-goatcounter="https://openhousingatlas.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>

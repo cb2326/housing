@@ -710,6 +710,69 @@ def acs_derive_more(v):
     return {k: round(x, 2) for k, x in m.items() if x is not None and math.isfinite(x)}
 
 
+# Monthly electricity and gas bills (Census tables B25132 and B25133, in the 5-year survey since 2021). The Census counts
+# the homes in each price range; the typical bill is worked out from those.
+ACS_ENERGY_FROM = 2021
+ACS_ENERGY = {"el_n": "B25132_003E", **{f"el{i}": f"B25132_{i + 4:03d}E" for i in range(6)},
+              "gs_n": "B25133_003E", **{f"gs{i}": f"B25133_{i + 4:03d}E" for i in range(6)}}
+ELEC_EDGES, GAS_EDGES = (0, 50, 100, 150, 200, 250), (0, 25, 50, 75, 100, 150)  # where each range starts; the last is "or more"
+
+
+def bracket_median(counts, edges):
+    """The middle value of homes counted by price range (evenly spread inside a range). When the middle home is in the
+    last, open-ended range, that range's start is returned (the map shows it as "$250+")."""
+    half, run = sum(counts) / 2, 0
+    for i, n in enumerate(counts):
+        if n and run + n >= half:
+            if i == len(edges) - 1:
+                return edges[i]
+            return edges[i] + (edges[i + 1] - edges[i]) * (half - run) / n
+        run += n
+    return None
+
+
+def energy_derive(v):
+    """Typical monthly electricity and gas bill of the homes that get one, and the share paying $200+ for electricity.
+    Places with fewer than 50 such homes are left out (too few to say)."""
+    out = {}
+    for pre, edges, key in (("el", ELEC_EDGES, "elec_bill"), ("gs", GAS_EDGES, "gas_bill")):
+        cells = [v.get(f"{pre}{i}") for i in range(6)]
+        if (v.get(f"{pre}_n") or 0) < 50 or any(c is None for c in cells) or not sum(cells):
+            continue
+        m = bracket_median(cells, edges)
+        if m is not None:
+            out[key] = round(m)
+        if pre == "el":
+            out["elec_high"] = round((cells[4] + cells[5]) / sum(cells) * 100, 1)
+    return out
+
+
+def add_energy(y, cached):
+    """Adds the energy bills to one saved survey year. Each kind of place is marked once it worked, so a failed download
+    is simply tried again at the next build. Returns True if anything was added."""
+    changed = False
+    for geo in ("state", "county", "metro", "zip"):
+        recs = cached.get(geo)
+        if not recs or geo in cached.get("energy", []):
+            continue
+        try:
+            got = acs_call(y, geo, ACS_ENERGY)
+        except Exception as e:
+            print(f"  (ACS {y} {geo} energy bills not available: {str(e).replace(CENSUS_KEY, '***') if CENSUS_KEY else e})")
+            continue
+        n = 0
+        for pid, vals in got.items():
+            d = energy_derive(vals)
+            if d and pid in recs:
+                recs[pid].update(d)
+                n += 1
+        if n:
+            cached.setdefault("energy", []).append(geo)
+            changed = True
+            print(f"  ACS {y}: energy bills for {n:,} places ({geo})")
+    return changed
+
+
 ACS_EXTRA = {"tax": "B25103_001E", "value": "B25077_001E", "edu": "B15003_001E", "ba": "B15003_022E", "ma": "B15003_023E", "prof": "B15003_024E", "phd": "B15003_025E"}
 # Age groups for ZIP codes (counties and states get these from the yearly population estimates instead).
 _AGE_CELLS = [3, 4, 5, 6, 11, 12, 13, 14, 20, 21, 22, 23, 24, 25, 27, 28, 29, 30, 35, 36, 37, 38, 44, 45, 46, 47, 48, 49]
@@ -838,7 +901,7 @@ def acs_years():
             # (version 2 had everything but the rent for studios, 1, 2 and 5+ bedrooms)
             newer = ACS_BEDS if cached.get("v", 1) == 2 else ACS_MORE
             for geo, recs in cached.items():
-                if geo == "v":
+                if geo in ("v", "energy"):
                     continue
                 try:
                     more = acs_call(y, geo, newer)
@@ -873,6 +936,8 @@ def acs_years():
             res["v"] = ACS_V
             save_dcache(f"acs/{y}.json", res)
             cached = res
+        if CENSUS_KEY and y >= ACS_ENERGY_FROM and add_energy(y, cached):
+            save_dcache(f"acs/{y}.json", cached)
         out[y] = cached
         latest = y
     return out, latest

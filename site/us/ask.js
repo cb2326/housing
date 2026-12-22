@@ -31,7 +31,7 @@ const CHANGE = /\b(losing|gaining|growing|shrinking|rising|falling|dropping|decl
 const LOW_GOOD = new Set(['risk', 'flood_risk', 'fire_risk', 'hurricane_risk', 'tornado_risk', 'heat_risk', 'quake_risk', 'flood_zone_pct', 'flood_claims', 'flood_claims_rate', 'flood_paid',
   'aqi_bad_days', 'aqi_median', 'noise_db', 'noise_loud', 'unemployment', 'poverty', 'commute', 'denial', 'overvalued', 'rent_overvalued', 'prop_tax', 'prop_tax_rate', 'mtg_pct_income',
   'rent_pct_income', 'rent_burden', 'owner_burden', 'salary_needed', 'hv_income', 'price_rent', 'mtg_pmt', 'rpp_all', 'rpp_housing', 'dti43', 'mtg_late90', 'mtg_late30',
-  'late90_mtg', 'late90_cc', 'late90_auto', 'late90_student', 'mtg_late_us', 'debt_service', 'mtg_service', 'rec_prob',
+  'elec_bill', 'gas_bill', 'elec_high', 'late90_mtg', 'late90_cc', 'late90_auto', 'late90_student', 'mtg_late_us', 'debt_service', 'mtg_service', 'rec_prob',
   'h_poor_health', 'h_obesity', 'h_smoking', 'h_diabetes', 'h_bp', 'h_depression', 'h_inactive', 'h_uninsured', 'h_housing_insecure']);
 // "losing population" means the change, not the size
 const CHANGE_OF = { hv: 'hv_yoy', pop: 'pop_growth', rent: 'rent_yoy', income: 'income_growth', jobs: 'job_growth', avg_pay: 'pay_growth', inv: 'inv_yoy', sales: 'sales_yoy',
@@ -82,7 +82,7 @@ function vocab() { // every everyday word the data points use (a single capital-
   ('safe safest school schools cheap jobs job people weather walkable fast quick sell selling invest investor investors cash flow yield return returns bubble rates rate fed new west east north south central city springs beach park lake island valley falls hill hills grove ' +
    'winter summer spring fall autumn january february march april may june july august september october november december weekend family families kids retire retired retirement ' +
    'golf sun sunny snow rain water ocean mountain mountains country rural suburb suburbs suburban urban downtown college students student young single couple dog dogs ' +
-   'remote work working commute job hunting first buyer buyers seller sellers starter condo condos apartment apartments land lot farm ranch view views coast coastal').split(' ').forEach(w => v.add(w));
+   'remote work working commute job hunting first buyer buyers seller sellers starter condo condos apartment apartments land lot farm ranch view views coast coastal power buying utility utilities energy electric').split(' ').forEach(w => v.add(w));
   Object.values(LEVEL_WORDS).flat().forEach(w => w.split(' ').forEach(x => v.add(x)));
   return vocab.v = v;
 }
@@ -326,6 +326,8 @@ async function understand(q) {
   else if (/\breal (fed|interest rate|rate)/.test(nq) && M.real_fed) metric = 'real_fed';
   else if (/\b(life expectancy|lifespans?|live (the )?longest|longest (lives|life|living)|longevity|how long (do )?people live)\b/.test(nq) && M.life_exp) metric = 'life_exp';
   else if (/\b(recession|recessions)\b/.test(nq) && /\b(chance|odds|probability|likely|likelihood|coming|risk|heading|will there|is there)\b/.test(nq) && M.rec_prob) metric = 'rec_prob';
+  else if (/\b(gas|heating) (bills?|costs?)\b|\bnatural gas\b/.test(nq) && M.gas_bill) metric = 'gas_bill';
+  else if (/\b(electricity|utilities)\b|\b(electric|utility|energy|power) (bills?|costs?|prices?)\b/.test(nq) && M.elec_bill) metric = /\b(share|percent|how many|high) \b.*\b(bills?|electricity)\b/.test(nq) && !/\bhighest\b/.test(nq) && M.elec_high ? 'elec_high' : 'elec_bill';
   else if (/\b(healthiest|unhealthiest|healthy|unhealthy)\b/.test(nq) && (!metric || !/^h_|life_exp/.test(metric)) && M.h_poor_health) metric = 'h_poor_health';
   else if (/\bdebt\b/.test(nq) && /\b(payments?|service|share of income)\b/.test(nq) && !/\b(late|behind|delinquen\w*)\b/.test(nq) && M.debt_service) metric = /\bmortgage\b/.test(nq) && M.mtg_service ? 'mtg_service' : 'debt_service';
   else if (/\b(debt|owe|indebted)\b/.test(nq) && (!metric || !/debt_|late90/.test(metric) || (/service/.test(metric) && !/\b(payment|payments|service|share of income|of income)\b/.test(nq))) && M.debt_pc)
@@ -504,7 +506,7 @@ async function answerAll(q) {
 const RATE_KEYS = new Set(['mtg_rate', 't10', 'fed_funds', 'real_fed', 'rstar_gap', 'curve_spread', 'real_rate', 'rate_spread', 'inflation']);
 const isPrem = k => typeof PREM !== 'undefined' && PREM.keys && PREM.keys.has(k);
 // Premium data points visitors can pick on the map (the list also holds a few that only feed Premium tools)
-function premCount() { try { const n = GROUPS.flatMap(g => g[1]).filter(k => M[k] && isPrem(k)).length; return n >= 100 ? n : 160; } catch (e) { return 160; } }
+function premCount() { try { const n = GROUPS.flatMap(g => g[1]).filter(k => M[k] && isPrem(k)).length; return n >= 100 ? n : 163; } catch (e) { return 163; } }
 function freeOrPremium(k, u) {
   const member = typeof PREM !== 'undefined' && PREM.on;
   const price = '$12 a month or $120 a year (2 months free)';
