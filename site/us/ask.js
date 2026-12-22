@@ -321,6 +321,7 @@ async function understand(q) {
     || findMetric(words, nq) || metricFromSearch(words);
   // everyday phrasings the words alone get wrong
   if (/\bhow old\b.*\b(homes?|houses?|housing)\b|\b(age of|older|old) (the )?(homes|houses|housing)\b|\byear built\b/.test(nq)) metric = 'year_built';
+  else if (/\b(money supply|m2)\b/.test(nq) && /\b(mortgage|payments?)\b/.test(nq) && !/\b(rates?|debt|and|vs|versus)\b/.test(nq) && M.mtg_m2) metric = 'mtg_m2';
   else if (/\b(job market|labor market|economy|employment)\b/.test(nq) && (!metric || ['jobs', 'market_heat'].includes(metric))) metric = 'job_growth';
   else if (/\b(famil(y|ies)|kids|children)\b/.test(nq) && !/\bsingle.?family\b/.test(nq) && (!metric || /^(sfr|family_hh)/.test(metric))) metric = 'school_score';
   else if (/\breal (fed|interest rate|rate)/.test(nq) && M.real_fed) metric = 'real_fed';

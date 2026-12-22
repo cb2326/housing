@@ -998,7 +998,42 @@ class Loans:
         for k, c in (("close_loan_pct", self.cc), ("close_loan_pct_inv", self.cc_inv)):
             if sum(c.values()) >= 10:
                 m[k] = median_of(c) / 100
-        return {k: round(v, 3) for k, v in m.items()}
+        m = {k: round(v, 3) for k, v in m.items()}
+        # the investor closing costs themselves, kept for small places so several years can be put together (pool_investor_costs)
+        if 0 < sum(self.cc_inv.values()) <= 300:
+            m["_ci"] = {str(k): n for k, n in self.cc_inv.items()}
+        return m
+
+
+HMDA_CC = 2  # version of the closing costs in the saved years (2 = every year, with the investor loans kept for pooling)
+CC_POOL_YEARS = 3
+
+
+def pool_investor_costs(out):
+    """Lenders leave closing costs blank on most rental-property loans, so one year is often too few for a typical figure.
+    Where a year has fewer than 10, the loans of up to CC_POOL_YEARS years (that year and the ones before) are put
+    together. Then drops the kept loans from memory (the saved files keep them)."""
+    years, added = sorted(out), {}
+    for y in years:
+        for lvl in ("state", "metro", "county", "zip"):
+            for pid, d in (out[y].get(lvl) or {}).items():
+                if "close_loan_pct_inv" in d or not d.get("_ci"):
+                    continue
+                pool = Counter()
+                for back in range(CC_POOL_YEARS):
+                    for k, n in (((out.get(y - back) or {}).get(lvl) or {}).get(pid) or {}).get("_ci", {}).items():
+                        pool[int(k)] += n
+                    if sum(pool.values()) >= 10:
+                        added[(y, lvl, pid)] = round(median_of(pool) / 100, 3)
+                        break
+    for (y, lvl, pid), v in added.items():
+        out[y][lvl][pid]["close_loan_pct_inv"] = v
+    for y in years:
+        for lvl in ("state", "metro", "county", "zip"):
+            for d in (out[y].get(lvl) or {}).values():
+                d.pop("_ci", None)
+        z = (out[y].get("zip") or {}).values()
+        print(f"  closing costs {y}: {sum('close_loan_pct' in d for d in z):,} ZIP codes, investors {sum('close_loan_pct_inv' in d for d in z):,}")
 
 
 def tract_zips():
@@ -1104,7 +1139,10 @@ def hmda_year(y, county_to_cbsa, t2z=None):
                 if occ == "3":
                     b.cc_inv[cc] += 1
     print(f"  HMDA {y}: {n:,} first-lien purchase applications", flush=True)
-    return {lvl: {pid: b.result() for pid, b in bs.items() if lvl != "zip" or b.act[1] >= HMDA_ZIP_MIN} for lvl, bs in buckets.items()}
+    res = {lvl: {pid: b.result() for pid, b in bs.items() if lvl != "zip" or b.act[1] >= HMDA_ZIP_MIN} for lvl, bs in buckets.items()}
+    if t2z:
+        res["cc"] = HMDA_CC
+    return res
 
 
 def hmda_available(y):
@@ -1122,21 +1160,20 @@ def hmda_available(y):
 def hmda_years(county_to_cbsa):
     """Every year of mortgage data since 2018 (when the current format began). New years are worked out at most
     HMDA_YEARS_PER_RUN at a time (newest first) and saved in data_cache/hmda/."""
-    out, todo, no_zip, no_cc, out_cc = {}, [], [], [], False
+    out, todo, no_zip, no_cc = {}, [], [], []
     for y in range(THIS_YEAR, 2017, -1):
         cached = load_dcache(f"hmda/{y}.json")
         if cached:
             out[y] = cached
             if "zip" not in cached:
                 no_zip.append(y)  # saved before ZIP codes were added: redone one year a run, newest first
-            elif not out_cc and not any("close_loan_pct" in v for v in (cached.get("county") or {}).values()):
-                no_cc.append(y)  # the newest year saved before closing costs were added: redone once
-            out_cc = True
+            elif cached.get("cc", 1) < HMDA_CC:
+                no_cc.append(y)  # saved before closing costs covered every year: redone once, newest first
         elif y >= THIS_YEAR - 2 and not hmda_available(y):
             continue
         else:
             todo.append(y)
-    todo = todo[:HMDA_YEARS_PER_RUN] or no_zip[:1] or no_cc[:1]
+    todo = todo[:HMDA_YEARS_PER_RUN] or no_zip[:1] or no_cc[:HMDA_YEARS_PER_RUN]
     t2z = None
     if todo:
         try:
@@ -1149,8 +1186,12 @@ def hmda_years(county_to_cbsa):
         except Exception as e:
             print(f"  (HMDA {y} failed: {e})")
             continue
+        if y in out and ("cc" not in res or len(res["county"]) < 0.9 * len(out[y].get("county") or {})):
+            print(f"  (HMDA {y} came back incomplete; keeping the saved copy)")
+            continue
         save_dcache(f"hmda/{y}.json", res)
         out[y] = res
+    pool_investor_costs(out)
     return out, max(out, default=None)
 
 
@@ -3443,6 +3484,8 @@ def long_values(a, lv, hv_now=None):
         r_now = lv.get("rate_now") or rate
         if r_now:
             out["mtg_long"] = out["mtg_real"] = rnd(payment(hv_now, r_now), 0)
+            if lv.get("m2_now"):
+                out["mtg_m2"] = out["mtg_long"]  # (today's payment in today's money supply is today's payment)
     if rate and not hv_now:
         out["mtg_long"] = rnd(payment(hl[y], rate), 0)
         if c:
@@ -3463,6 +3506,8 @@ def long_values(a, lv, hv_now=None):
     m = (lv.get("m2") or {}).get(y)
     if m and lv.get("m2_now"):
         out["hv_m2"] = rnd(hl[y] * lv["m2_now"] / m, 0)
+        if rate:
+            out["mtg_m2"] = rnd(payment(hl[y], rate) * lv["m2_now"] / m, 0)
     g = (lv.get("gold") or {}).get(y)
     if g:
         out["hv_gold"] = rnd(hl[y] / g, 1)
