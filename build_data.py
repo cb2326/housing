@@ -2524,6 +2524,38 @@ def nominal_gdp():
         return s
 
 
+def net_worth_gdp(gdp):
+    """The "Buffett indicator" for all wealth: US households' and nonprofits' net worth (everything they own, homes
+    included, minus everything they owe; Fed Z.1 table B.101, FL152090005, $ millions) divided by nominal GDP (annual
+    rate) in the same quarter: 6.015 = six times GDP. Fourth quarters only from 1947, every quarter since the end of 1951."""
+    cached = load_dcache("nw_gdp.json") or {}
+    try:
+        data = fetch("https://www.federalreserve.gov/releases/z1/current/z1_csv_files.zip", "fed_z1.zip", PLAIN, timeout=180, tries=2)
+        zf = zipfile.ZipFile(io.BytesIO(data))
+        r = csv.reader(io.StringIO(zf.read(next(n for n in zf.namelist() if n.endswith("S1M_b.csv"))).decode("utf-8", "replace")))
+        col = next(i for i, h in enumerate(next(r)) if h == "FL152090005.Q")
+        out = {}
+        for row in r:
+            m = re.match(r"(\d{4}):Q([1-4])$", row[0] if row else "")
+            if not m:
+                continue
+            q = int(m.group(2))
+            nw, g = num(row[col]), (gdp or {}).get(f"{m.group(1)}-{q * 3 - 2:02d}-01")
+            if nw and g:
+                out[f"{m.group(1)}-{q * 3:02d}"] = round(nw / 1000 / g, 3)
+        if len(out) < 200:
+            raise ValueError(f"only {len(out)} quarters")
+        save_dcache("nw_gdp.json", out)
+    except Exception as e:
+        print(f"  (net worth vs. GDP not available: {e}); using the saved copy")
+        out = cached
+    if not out:
+        return {}
+    last = max(out)
+    print(f"  Household net worth / GDP {min(out)} to {last}; {last}: {out[last]}x")
+    return {"nw_gdp": out}
+
+
 def _quarter_month(period):
     """'2026-06-30' or '1991:4' or '1991Q4' -> '2026-06' / '1991-12' (the quarter's last month, like the other quarterly series)."""
     m = re.match(r"(\d{4})-(\d\d)", period)
@@ -2656,6 +2688,65 @@ def state_household_debt(A, cpi_years=None, cpi_now=None):
         y = max(us["debt_pc"])
         print(f"  Household debt by state: {len(out) - 1} states to {y}; US ${us['debt_pc'][y]:,} per person, "
               f"{us.get('late90_mtg', {}).get(y)}% of mortgage debt 90+ days late")
+
+
+def state_net_worth(A):
+    """Households' total net worth divided by the state's GDP, each year since 2018 (Premium). Net worth = the average per
+    household x the number of households, from the Census Bureau's yearly state wealth tables (Survey of Income and Program
+    Participation, SIPP); GDP = BEA, current dollars. The survey's averages leave out the richest 1% of households, so this
+    runs far below the nationwide Federal Reserve figure (nw_gdp) and is only for comparing states. States Census blanks
+    out, or whose standard error is over 30% of the average, are left out for that year. Saved in data_cache."""
+    saved = load_dcache("state_net_worth.json") or {}
+    wealth, gdp = saved.get("wealth") or {}, saved.get("gdp") or {}
+    base = "https://www2.census.gov/programs-surveys/demo/tables/wealth"
+    for y in range(2018, date.today().year):
+        if str(y) in wealth:
+            continue
+        for folder, stem in ((y, "state"), (y, "State"), (y - 1, "state")):  # (2024's file sits in the 2023 folder)
+            name = f"{stem}_{'wealth' if stem == 'state' else 'Wealth'}_tables_dy{y}.xlsx"
+            try:
+                data = fetch(f"{base}/{folder}/wealth-asset-ownership/{name}", f"sipp_state_{y}.xlsx", PLAIN, timeout=60, tries=2)
+                mean, hh, se = {}, {}, {}
+                for sheet, title, into in ((5, "Table 5. Mean Value", mean), (3, "Table 3. Ownership Rates", hh), (10, "Table 5A. Standard Error for Mean", se)):
+                    rows_ = list(xlsx_rows(data, sheet))
+                    if not any(r and r[0].startswith(title) for r in rows_[:4]):
+                        raise ValueError(f"sheet {sheet} is not '{title}'")
+                    for r in rows_:
+                        pid = NAME_TO_FIPS.get(r[0].strip().lower()) if r else None
+                        v = num(r[1]) if pid and len(r) > 1 else None
+                        if v is not None:
+                            into[pid] = v
+                got = {p: [round(mean[p]), round(hh[p])] for p in mean if hh.get(p) and se.get(p) is not None and mean[p] > 0 and se[p] <= 0.3 * mean[p]}
+                if len(got) < 35:
+                    raise ValueError(f"only {len(got)} states")
+                wealth[str(y)] = got
+                break
+            except Exception as e:
+                if getattr(e, "code", None) != 404:
+                    print(f"  (state net worth {y} not read: {e})")
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(fetch("https://apps.bea.gov/regional/zip/SAGDP.zip", "bea_SAGDP.zip", PLAIN, timeout=90, tries=2)))
+        fname = next(n for n in zf.namelist() if n.startswith("SAGDP2__ALL_AREAS") and n.endswith(".csv"))
+        r = csv.reader(io.StringIO(zf.read(fname).decode("latin-1")), skipinitialspace=True)
+        head, new = next(r), {}
+        years = [(i, h) for i, h in enumerate(head) if h.isdigit() and int(h) >= 2018]
+        for row in r:
+            geo = row[0].strip().strip('"') if row else ""
+            if len(row) >= len(head) and row[4].strip() == "1" and geo.endswith("000") and geo[:2] in STATES:
+                new[geo[:2]] = {h: v for i, h in years if (v := num(row[i]))}
+        if len(new) < 50:
+            raise ValueError(f"only {len(new)} states")
+        gdp = new
+    except Exception as e:
+        print(f"  (BEA state GDP not available: {e}); using the saved copy")
+    if wealth and gdp:
+        save_dcache("state_net_worth.json", {"wealth": wealth, "gdp": gdp})
+    n = 0
+    for pid, a in A["state"].items():
+        s = {y: round(w[pid][0] * w[pid][1] / 1000 / gdp[pid][y], 2) for y, w in sorted(wealth.items()) if pid in w and (gdp.get(pid) or {}).get(y)}
+        if s and int(max(s)) >= int(max(wealth)) - 1:  # (states blank for the last two years: nothing rather than an old figure)
+            a["nw_gdp_st"], n = s, n + 1
+    print(f"  Net worth / GDP by state: {n} states, {min(wealth, default='-')} to {max(wealth, default='-')}")
 
 
 HEALTH_FIELDS = {"obesity": "h_obesity", "csmoking": "h_smoking", "diabetes": "h_diabetes", "bphigh": "h_bp",
@@ -4087,7 +4178,8 @@ def main():
     m2_raw = fred_series("M2SL", min_rows=500)
     LONG = long_view(rate_hist, cpi_index, m2_raw, gold_prices(), btc_prices(),
                      fred_series("CES0500000003", min_rows=200))
-    money = {**money_supply_growth(m2_raw), **gdp_growth(nominal_gdp())}
+    gdp = nominal_gdp()
+    money = {**money_supply_growth(m2_raw), **gdp_growth(gdp), **net_worth_gdp(gdp)}
 
     print("Zillow")
     LV = (("county", "County"), ("metro", "Metro"), ("state", "State"))
@@ -4456,6 +4548,8 @@ def main():
     mpt_month = mortgage_delinquency(A)
     print("Household debt and late payments by state (New York Fed)")
     state_household_debt(A, LONG.get("cpi"), LONG.get("cpi_now"))
+    print("Net worth vs. GDP by state (Census SIPP, BEA)")
+    state_net_worth(A)
     for lvl in ("us", "state", "metro", "county"):
         for a in A[lvl].values():
             outlook_series(a)

@@ -82,7 +82,7 @@ function vocab() { // every everyday word the data points use (a single capital-
   ('safe safest school schools cheap jobs job people weather walkable fast quick sell selling invest investor investors cash flow yield return returns bubble rates rate fed new west east north south central city springs beach park lake island valley falls hill hills grove ' +
    'winter summer spring fall autumn january february march april may june july august september october november december weekend family families kids retire retired retirement ' +
    'golf sun sunny snow rain water ocean mountain mountains country rural suburb suburbs suburban urban downtown college students student young single couple dog dogs ' +
-   'remote work working commute job hunting first buyer buyers seller sellers starter condo condos apartment apartments land lot farm ranch view views coast coastal power buying utility utilities energy electric').split(' ').forEach(w => v.add(w));
+   'remote work working commute job hunting first buyer buyers seller sellers starter condo condos apartment apartments land lot farm ranch view views coast coastal power networth buffett buffet gdp buying utility utilities energy electric').split(' ').forEach(w => v.add(w));
   Object.values(LEVEL_WORDS).flat().forEach(w => w.split(' ').forEach(x => v.add(x)));
   return vocab.v = v;
 }
@@ -162,7 +162,10 @@ async function findPlaces(toks) {
 }
 // Pick one place from a mention: the biggest of its kind, a state when the question uses it as an area to look inside.
 function choose(m, role) {
-  const c = m.cands;
+  let c = m.cands;
+  // "Wyoming" is the state, not the Grand Rapids-Wyoming metro; "New York" stays the metro, whose first city it is
+  const stt = c.find(x => x.level === 'state');
+  if (stt) c = c.filter(x => x.level !== 'metro' || norm((D.metro[x.id] || {}).n || '').startsWith(norm(D.state[stt.id].n)));
   if (role === 'container') { const s = c.find(x => x.level === 'state'); if (s) return s; }
   const order = { metro: 0, state: 1, county: 2, city: 3, zip: 4, us: 5 };
   return c.slice().sort((a, b) => (order[a.level] - order[b.level]) || (b.pop - a.pop))[0];
@@ -328,6 +331,7 @@ async function understand(q) {
   else if (/\b(life expectancy|lifespans?|live (the )?longest|longest (lives|life|living)|longevity|how long (do )?people live)\b/.test(nq) && M.life_exp) metric = 'life_exp';
   else if (/\b(recession|recessions)\b/.test(nq) && /\b(chance|odds|probability|likely|likelihood|coming|risk|heading|will there|is there)\b/.test(nq) && M.rec_prob) metric = 'rec_prob';
   else if (/\b(gas|heating) (bills?|costs?)\b|\bnatural gas\b/.test(nq) && M.gas_bill) metric = 'gas_bill';
+  else if (/\b(net ?worth|buffett?|wealth (to|vs|versus|and|as)\b.*\bgdp)\b/.test(nq) && M.nw_gdp) metric = M.nw_gdp_st && (level === 'state' || places.some(p => (p.cands || []).some(c => c.level === 'state'))) ? 'nw_gdp_st' : 'nw_gdp';
   else if (/\b(electricity|utilities)\b|\b(electric|utility|energy|power) (bills?|costs?|prices?)\b/.test(nq) && M.elec_bill) metric = /\b(share|percent|how many|high) \b.*\b(bills?|electricity)\b/.test(nq) && !/\bhighest\b/.test(nq) && M.elec_high ? 'elec_high' : 'elec_bill';
   else if (/\b(healthiest|unhealthiest|healthy|unhealthy)\b/.test(nq) && (!metric || !/^h_|life_exp/.test(metric)) && M.h_poor_health) metric = 'h_poor_health';
   else if (/\bdebt\b/.test(nq) && /\b(payments?|service|share of income)\b/.test(nq) && !/\b(late|behind|delinquen\w*)\b/.test(nq) && M.debt_service) metric = /\bmortgage\b/.test(nq) && M.mtg_service ? 'mtg_service' : 'debt_service';
@@ -341,6 +345,8 @@ async function understand(q) {
     const nb = { studio: 0, efficiency: 0, one: 1, two: 2, three: 3, four: 4 }[bm[1]] ?? +bm[1];
     metric = /\b(census|survey|acs)\b/.test(nq) && nb >= 3 ? `rent_${nb}br` : `fmr_${nb}br`;
   }
+  // a figure for states only: "Wyoming" is the state, not the metro with Wyoming in its name
+  if (metric === 'nw_gdp_st') for (const p of places) { const s = (p.cands || []).filter(c => c.level === 'state'); if (s.length) p.cands = s; }
   return { q, nq, toks, places, money, level, radius: rm ? Math.min(250, +rm[1]) : null, words, metric };
 }
 
@@ -348,11 +354,13 @@ async function understand(q) {
 // Visitors asking about ★ Premium data get a short "this is Premium" answer; free questions are answered as usual.
 let last = { place: '', k: null }; // the last question's place and data point, for follow-ups
 async function answer(q) {
+  // "net worth vs GDP" is one data point, not two to put on a chart
+  q = q.replace(/\b(household )?(net ?worth|wealth)\s*(vs\.?|versus|to|over|and|\/|÷|divided by|compared (?:to|with)|as an? (?:%|percent|percentage|share) of|% of)\s*(the )?(gdp|economy)\b/gi, 'net worth');
   const fu = /^\s*(and|what about|how about|what of|same for|same in|now|ok and|then)\b/i.test(q) || q.trim().split(/\s+/).length <= 3;
   if (fu && (last.place || last.k)) {
     const u = await understand(q);
     const hasPlace = u.places.some(m => !m.us) || u.places.some(m => m.us);
-    if (!hasPlace && last.place && u.metric) q = q.replace(/[?.!\s]*$/, '') + ' in ' + last.place;
+    if (!hasPlace && last.place && u.metric && u.metric !== 'nw_gdp') q = q.replace(/[?.!\s]*$/, '') + ' in ' + last.place;
     else if (hasPlace && !u.metric && last.k && M[last.k] && /^\s*(and|what about|how about|what of|same for|same in|now|ok and|then)\b/i.test(q)) q = q.replace(/[?.!\s]*$/, '') + ' ' + shortLabel(last.k).toLowerCase();
   }
   const a = await answerAll(q);
@@ -412,7 +420,7 @@ async function answerAll(q) {
     if (c.level !== 'city') return chartAnswer(c, k, u);
   }
   // the nationwide figures that aren't interest rates: recession odds, household debt payments, bank lending, ...
-  if (metric && M[metric].national && !RATE_KEYS.has(metric) && !named.length && !within.length) return chartAnswer({ level: 'us', id: 'US' }, metric, u);
+  if (metric && M[metric].national && !RATE_KEYS.has(metric) && (metric === 'nw_gdp' || (!named.length && !within.length))) return chartAnswer({ level: 'us', id: 'US' }, metric, u);
 
   // 1. explain a term
   if (has(/\b(mean|means|meaning|define|definition|explain|stand for)\b/) || (has(/^(what|whats) (is|are|s)? ?(a|an) /) && !places.length) || (has(/^(what|whats) (is|are)? ?/) && metric && !places.length && !M[metric].national && !has(/\b(the|today|now|current|currently|average)\b/))) {
@@ -507,7 +515,7 @@ async function answerAll(q) {
 const RATE_KEYS = new Set(['mtg_rate', 't10', 'fed_funds', 'real_fed', 'rstar_gap', 'curve_spread', 'real_rate', 'rate_spread', 'inflation']);
 const isPrem = k => typeof PREM !== 'undefined' && PREM.keys && PREM.keys.has(k);
 // Premium data points visitors can pick on the map (the list also holds a few that only feed Premium tools)
-function premCount() { try { const n = GROUPS.flatMap(g => g[1]).filter(k => M[k] && isPrem(k)).length; return n >= 100 ? n : 163; } catch (e) { return 163; } }
+function premCount() { try { const n = GROUPS.flatMap(g => g[1]).filter(k => M[k] && isPrem(k)).length; return n >= 100 ? n : 165; } catch (e) { return 165; } }
 function freeOrPremium(k, u) {
   const member = typeof PREM !== 'undefined' && PREM.on;
   const price = '$12 a month or $120 a year (2 months free)';
@@ -531,7 +539,7 @@ async function chartAnswer(c, k, u) {
   if (!p) return fallback(u);
   if (!levelHas(k, level)) {
     if (levelHas(k, 'us') && M[k].national) return chartAnswer({ level: 'us', id: 'US' }, k, u);
-    return { k, html: `<p>I don't have <b>${esc(M[k].l.toLowerCase())}</b> for ${esc(nm(level, id))}.</p>` + chips([`Tell me about ${nm(level, id)}`]) };
+    return { k, html: `<p>I don't have <b>${esc(M[k].l.toLowerCase())}</b> for ${esc(nm(level, id))}.${M[k].none && level === 'state' ? ' ' + esc(M[k].none) : ''}</p>` + chips([`Tell me about ${nm(level, id)}`]) };
   }
   if (locked(k)) return premiumAnswer(k);
   let s = null;
@@ -795,7 +803,7 @@ function placeMetric(c, k, m, u) {
   if (v == null && (level === 'state' || level === 'metro') && levelHas(k, 'county'))
     return list(k, (LOW_GOOD.has(k) ? !WORST.test(u.nq) : LOW.test(u.nq)) ? 'low' : 'high', { ...u, level: 'county' }, { container: c, n: 10 })
       .then(a => ({ ...a, html: `<p class="ask-note">${esc(M[k].l)} isn't published for ${esc(nm(level, id))} as a whole, so here are its counties.</p>` + a.html }));
-  if (v == null) return { html: `<p>I don't have <b>${esc(M[k].l.toLowerCase())}</b> for ${esc(nm(level, id))}.${(() => { const ls = ['state', 'metro', 'county', 'zip'].filter(l => levelHas(k, l)); return ls.length ? ` It is published for ${ls.map(l => lv(l, 2)).join(', ')}.` : ''; })()}</p>` + chips([`Tell me about ${m.text}`]), k };
+  if (v == null) return { html: `<p>I don't have <b>${esc(M[k].l.toLowerCase())}</b> for ${esc(nm(level, id))}.${M[k].none && level === 'state' ? ' ' + esc(M[k].none) : ''}${(() => { const ls = ['state', 'metro', 'county', 'zip'].filter(l => levelHas(k, l)); return ls.length ? ` It is published for ${ls.map(l => lv(l, 2)).join(', ')}.` : ''; })()}</p>` + chips([`Tell me about ${m.text}`]), k };
   const us = level === 'us' ? null : usv(k), rk = L === 'us' ? '' : rankOf(L, k, I);
   const sv = L === 'county' || L === 'metro' || L === 'zip' ? (() => { const st = Object.entries(D.state).find(([, p]) => p.s === D[L][I].s); return st ? [st[1].n, st[1].v[k]] : null; })() : null;
   const cmp = [us != null ? `US: ${fv(k, us)}` : '', sv && sv[1] != null ? `${sv[0]}: ${fv(k, sv[1])}` : '', rk].filter(Boolean).join(' · ');
