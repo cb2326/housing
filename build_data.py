@@ -5072,6 +5072,20 @@ td{padding:2.5px 8px;font-size:8.5pt}tr.lk td:last-child a{font-size:8pt}.more{m
 footer{margin:8px 0 0;padding:6px 0 0;font-size:7pt}}"""
 
 
+def article_pages(root):
+    """The Articles page and every article (site/articles/<name>/index.html) with its publish date, for sitemap.xml.
+    The pages themselves are written by hand; a new article's folder is picked up here by itself."""
+    found, base = [], os.path.join(root, "articles")
+    for name in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        page = os.path.join(base, name, "index.html")
+        if os.path.isfile(page):
+            with open(page, encoding="utf-8") as f:
+                m = re.search(r'"datePublished": ?"(\d{4}-\d\d-\d\d)"', f.read())
+            if m:
+                found.append((f"/articles/{name}/", m.group(1)))
+    return [("/articles/", max(d for _, d in found))] + found if found else []
+
+
 def write_pages(places, hist, meta, metro_names, metro_counties, county_to_cbsa):
     """One static, search-friendly page per state, metro and county (site/state/…, site/metro/…, site/county/…),
     a list of every market (site/markets/), sitemap.xml and robots.txt. Rebuilt on every run from the same data."""
@@ -5301,6 +5315,8 @@ document.getElementById('dlPdf').addEventListener('click', () => {{
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
         for u in ["/", "/us/", "/markets/", "/armenia/", "/premium/", "/zip/", "/accessibility/", "/privacy/", "/terms/"] + urls:
             f.write(f"<url><loc>{SITE_URL}{u}</loc><lastmod>{built}</lastmod></url>\n")
+        for u, day in article_pages(root):
+            f.write(f"<url><loc>{SITE_URL}{u}</loc><lastmod>{day}</lastmod></url>\n")
         f.write("</urlset>\n")
     with open(os.path.join(root, "robots.txt"), "w", encoding="utf-8") as f:
         f.write(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n")

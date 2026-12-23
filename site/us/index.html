@@ -689,7 +689,7 @@
     <div class="saved-box" id="savedBox" hidden></div>
     <div class="groups" id="groups"></div>
     <a class="side-support" href="https://ko-fi.com/chrisbogh" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.1C.8 8.4 2.9 4.5 6.7 4.5c2.1 0 3.6 1.1 5.3 3 1.7-1.9 3.2-3 5.3-3 3.8 0 5.9 3.9 4.3 7.4C19.5 16.4 12 21 12 21z"/></svg><span><b>Support on Ko-fi</b><small>Keep this atlas free for everyone</small></span></a>
-    <div class="side-foot"><a href="/markets/" style="display:block;margin-bottom:6px;font-weight:600;color:#1e40af">Browse all markets: state, metro and county reports →</a>Created by Chris B. Data: Zillow Research, Realtor.com, Freddie Mac, U.S. Census Bureau, BLS, IRS, HUD, FHFA, CFPB, FEMA, EPA, NOAA, CDC, U.S. Department of Education, Department of Defense, Federal Reserve, New York Fed, Treasury, BEA, MIT Election Lab. Updated twice a month. Personal use; not financial advice. <a href="/accessibility/" style="color:#1e40af;font-weight:600">Accessibility</a> · <a href="/privacy/" style="color:#1e40af;font-weight:600">Privacy</a> · <a href="/terms/" style="color:#1e40af;font-weight:600">Terms</a></div>
+    <div class="side-foot"><a href="/markets/" style="display:block;margin-bottom:6px;font-weight:600;color:#1e40af">Browse all markets: state, metro and county reports →</a><a href="/articles/" style="display:block;margin-bottom:6px;font-weight:600;color:#1e40af">Articles: one chart, one idea →</a>Created by Chris B. Data: Zillow Research, Realtor.com, Freddie Mac, U.S. Census Bureau, BLS, IRS, HUD, FHFA, CFPB, FEMA, EPA, NOAA, CDC, U.S. Department of Education, Department of Defense, Federal Reserve, New York Fed, Treasury, BEA, MIT Election Lab. Updated twice a month. Personal use; not financial advice. <a href="/accessibility/" style="color:#1e40af;font-weight:600">Accessibility</a> · <a href="/privacy/" style="color:#1e40af;font-weight:600">Privacy</a> · <a href="/terms/" style="color:#1e40af;font-weight:600">Terms</a></div>
   </aside>
   <main class="stage">
     <div class="nudge" id="nudge" role="dialog" aria-label="Support this site" hidden>
@@ -2258,8 +2258,11 @@ const EXPENSES = 0.35; // same as build_data.py: share of rent for taxes, insura
 function seriesFor(key, h, p) {
   if (!h) return null;
   const hv = h.hv, rent = h.rent, a = h.a || {}, v = (p && p.v) || {};
-  // Income for any month: that year's figure, else (ZIPs without survey data) the income implied by today's ratio.
-  const income = k => annualAt(a.income, k) ?? (v.hv && v.hv_income ? v.hv / v.hv_income : null);
+  // Income for any month: that year's figure (nothing before the first year on record). Without the yearly history (it is
+  // Premium, and some ZIPs have none) only the latest income is known, from today's ratio: it is used from its own year on,
+  // never for earlier years (old prices divided by today's income would make the past look more affordable than it was).
+  const incFrom = a.income ? Object.keys(a.income).sort()[0] : String((D.meta.months || {}).income || 9999);
+  const income = k => k.slice(0, 4) < incFrom ? null : annualAt(a.income, k) ?? (v.hv && v.hv_income ? v.hv / v.hv_income : null);
   const per = (s, fn) => s && mapSeries(s, fn);
   switch (key) {
     case 'hv': return hv;
@@ -2402,6 +2405,8 @@ function renderDrawer() {
     ${skeys.length > 1 ? `<button type="button" class="dl-btn" data-export title="Download this chart as a PNG image" aria-label="Download chart as PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg><span>PNG</span></button>` : ''}
     <button type="button" class="dl-btn" data-share title="Share a link to this chart" aria-label="Share a link to this chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>Share</span></button>
     ${skeys.length > 1 && level !== 'zip' && embedOk(k) ? `<button type="button" class="dl-btn ${embedOpen ? 'on' : ''}" data-embed title="Put this chart on your own website or blog" aria-label="Embed this chart on a website" aria-expanded="${embedOpen}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><span>Embed</span></button>` : ''}</div></div>`;
+  const incNote = hist && skeys.length && ['hv_income', 'mtg_pct_income', 'rent_pct_income'].includes(k) && !(hist.a || {}).income
+    ? `<p class="note" style="margin:0 0 8px">Starts in ${skeys[0].slice(0, 4)}. Earlier years need each year's household income${PREM.on ? ', which this place does not have.' : ', which is part of <a href="/premium/">★ Premium</a>.'}</p>` : '';
   const embBox = embedOpen && skeys.length > 1 && level !== 'zip' && embedOk(k) ? `<div class="emb-box" role="region" aria-label="Embed code"><b>Put this chart on your website</b>
     <textarea readonly id="embCode" aria-label="Embed code">${esc(embedCode(level, id, k))}</textarea>
     <div class="emb-row"><button type="button" data-emb-copy>Copy code</button><a href="${esc(embedUrl(level, id, k))}" target="_blank" rel="noopener">Preview ↗</a><button type="button" class="emb-x" data-embed>Close</button></div>
@@ -2420,6 +2425,7 @@ function renderDrawer() {
     ${refBox}
     ${skeys.length > 1 && !def.custom ? `<div class="ov-pick"><span>Compare with</span><button type="button" class="dp-btn dp-ov ${overlayKey && overlayKey !== k ? 'set' : ''}" data-picker="ov" aria-haspopup="listbox" title="Add a second data point to the chart"><span class="dp-l">${overlayKey && overlayKey !== k ? esc(M[overlayKey].l) : 'Search or choose a data point'}</span>${SEARCH_ICON}</button>${overlayKey && overlayKey !== k ? '<button type="button" class="ov-x" data-ov-clear aria-label="Remove the second data point">✕</button>' : ''}</div>${overlayKey && overlayKey !== k && sameUnit(k, overlayKey) ? `<div class="ax-pick"><span>Second line on</span><div class="seg-sm" role="group" aria-label="Which scale the second line uses">${[['left', 'Left axis', 'Same scale as the first line: shows the real gap between them'], ['right', 'Right axis', 'Its own scale on the right: shows how its ups and downs line up']].map(([a, l, t]) => `<button type="button" class="${overlayAxis === a ? 'on' : ''}" data-axis="${a}" title="${t}">${l}</button>`).join('')}</div></div>` : ''}` : ''}
     ${embBox}
+    ${incNote}
     ${chart}
     <div class="emb-foot"><span><b>Open Housing Atlas</b> · free US housing data</span><a href="/us/#${level}/${id}/${k}" target="_blank" rel="noopener">See ${esc(placeName(level, p))} on the full map ↗</a></div>
     ${plainSummary(level, p)}

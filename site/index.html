@@ -77,6 +77,16 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /* room for the signed-in button: the two least-used links step aside on mid-size screens */
 @media (max-width: 1100px) { .nav .links a[href="#news"] { display: none; } }
 .nav .cta { white-space: nowrap; }
+@media (max-width: 1000px) { .nav .links a[href="#features"] { display: none; } }
+/* latest article box */
+.latest { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 22px; align-items: center; margin-top: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; color: inherit; text-decoration: none; }
+.latest:hover { border-color: var(--accent); }
+.latest img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); }
+.latest em { display: block; font: 700 13px var(--sans); color: var(--accent); margin-bottom: 4px; }
+.latest b { display: block; font: 700 21px/1.3 var(--slab); margin-bottom: 4px; }
+.latest span { display: block; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.latest i { display: block; font: 700 14.5px var(--sans); color: var(--accent); margin-top: 8px; }
+@media (max-width: 600px) { .latest { grid-template-columns: minmax(0, 1fr); gap: 14px; } .latest b { font-size: 19px; } }
 @media (max-width: 420px) { .brand b { font-size: 16px; } .nav .cta { padding: 8px 12px; font-size: 13px; } .nav .in { gap: 10px; } }
 /* hero */
 .hero { background: radial-gradient(1200px 500px at 80% -10%, var(--hero-2), transparent 60%), var(--hero); color: var(--on-hero); padding-block: 56px 64px; overflow: hidden; }
@@ -453,7 +463,7 @@ footer a:hover { color: var(--text); }
 
 <header class="nav"><div class="in">
   <a class="brand" href="#top"><span class="logo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><b>Open Housing Atlas</b></a>
-  <nav class="links" aria-label="Main"><a href="#maps">Maps</a><a href="#features">Features</a><a href="#premium">Pricing</a><a href="#news" style="display:none">Newsletter</a><a href="/premium/" class="prem-link">★ Premium</a></nav>
+  <nav class="links" aria-label="Main"><a href="#maps">Maps</a><a href="#features">Features</a><a href="#premium">Pricing</a><a href="/articles/">Articles</a><a href="#news" style="display:none">Newsletter</a><a href="/premium/" class="prem-link">★ Premium</a></nav>
   <a class="btn blue cta" href="/us/">Open the map</a>
   <span id="acctSlot" data-oha-account data-welcome="#welcomeSlot" data-prem-link=".nav .links .prem-link"></span>
 </div></header>
@@ -506,6 +516,8 @@ footer a:hover { color: var(--text); }
     <div class="stat"><b>167</b><span>data points with ★ Premium</span></div>
     <div class="stat"><b>1954</b><span>history goes back to (rates)</span></div>
   </div>
+  <!-- Latest article: when a new one is published, change the link, picture, title and sentence here -->
+  <a class="latest" href="/articles/are-us-homes-in-a-bubble/"><img src="/articles/are-us-homes-in-a-bubble/chart.png" width="1200" height="630" loading="lazy" alt=""><div><em>Latest article</em><b>Are US homes in a bubble? It depends how you measure</b><span>The typical home went from $34,000 to $361,000. After inflation, the story changes completely.</span><i>Read the article →</i></div></a>
 </div></section>
 
 <section class="band gray" id="features"><div class="in">
@@ -627,7 +639,7 @@ footer a:hover { color: var(--text); }
 
 <footer><div class="in">
   <div><a class="brand" href="/" style="margin:0 0 8px"><span class="logo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><b>Open Housing Atlas</b></a><p style="margin:0">Free housing data for the US and Armenia. Personal use; not financial advice.</p></div>
-  <div><h4>Maps</h4><a href="/us/">United States</a><a href="/armenia/">Armenia</a><a href="/markets/">All market reports</a></div>
+  <div><h4>Maps</h4><a href="/us/">United States</a><a href="/armenia/">Armenia</a><a href="/markets/">All market reports</a><a href="/articles/">Articles</a></div>
   <div><h4>About</h4><a href="#sources-band">Data sources</a><a href="/accessibility/">Accessibility</a><a href="/privacy/">Privacy policy</a><a href="/terms/">Terms</a></div>
   <div><h4>Contact</h4><a href="mailto:contact@openhousingatlas.com">contact@openhousingatlas.com</a></div>
 </div></footer>
