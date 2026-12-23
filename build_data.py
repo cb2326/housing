@@ -2556,6 +2556,75 @@ def net_worth_gdp(gdp):
     return {"nw_gdp": out}
 
 
+def net_worth_per_person(cpi_index):
+    """Average net worth per person in the US, in the latest quarter's dollars: households' and nonprofits' net worth
+    (Fed Z.1, FL152090005, $ millions, end of quarter) over the BEA's quarterly population (B230RC, thousands), brought
+    to the latest quarter's prices with the BLS CPI-U of each quarter's last month. Fourth quarters only before the end of 1951."""
+    cached = load_dcache("nw_pc.json") or {}
+    try:
+        pop = {}
+        for line in fetch("https://apps.bea.gov/national/Release/TXT/NipaDataQ.txt", "bea_nipa_q.txt", UA, timeout=180, tries=2).decode("latin-1").splitlines():
+            if line.startswith("B230RC,"):
+                p = next(csv.reader([line]))
+                pop[f"{p[1][:4]}-{int(p[1][5]) * 3:02d}"] = num(p[2].replace(",", ""))
+        zf = zipfile.ZipFile(io.BytesIO(fetch("https://www.federalreserve.gov/releases/z1/current/z1_csv_files.zip", "fed_z1.zip", PLAIN, timeout=180, tries=2)))
+        r = csv.reader(io.StringIO(zf.read(next(n for n in zf.namelist() if n.endswith("S1M_b.csv"))).decode("utf-8", "replace")))
+        col = next(i for i, h in enumerate(next(r)) if h == "FL152090005.Q")
+        raw = {}
+        for row in r:
+            m = re.match(r"(\d{4}):Q([1-4])$", row[0] if row else "")
+            if m:
+                k = f"{m.group(1)}-{int(m.group(2)) * 3:02d}"
+                nw = num(row[col])
+                if nw and pop.get(k) and (cpi_index or {}).get(k):
+                    raw[k] = nw * 1000 / pop[k] / cpi_index[k]
+        if len(raw) < 200:
+            raise ValueError(f"only {len(raw)} quarters")
+        now = cpi_index[max(raw)]
+        out = {k: round(v * now) for k, v in raw.items()}
+        if not 200000 < out[max(out)] < 3000000:
+            raise ValueError(f"implausible value {out[max(out)]}")
+        save_dcache("nw_pc.json", out)
+    except Exception as e:
+        print(f"  (net worth per person not available: {e}); using the saved copy")
+        out = cached
+    if not out:
+        return {}
+    last = max(out)
+    print(f"  Household net worth per person {min(out)} to {last}; {last}: ${out[last]:,}")
+    return {"nw_pc": out}
+
+
+# Median net worth in the Fed's two earlier wealth surveys, as a share of its 1989 median (all in 1989 dollars, CPI-U).
+# 1983: $42.7K against $47.2K, the Fed's own comparison (Federal Reserve Bulletin, January 1992, table 2).
+# 1962: $7,078 at the time, our calculation from the Fed's file of the 1962 Survey of Financial Characteristics of
+# Consumers (all assets minus all debts, like the modern survey; weighted), x 124.0 / 30.4 = $28.9K against $47.2K.
+EARLY_NET_WORTH = {"1962": 7078 * 124.0 / 30.4 / 47200, "1983": 42.7 / 47.2}
+
+
+def median_net_worth():
+    """Net worth of the typical (median) US household, in the latest survey year's dollars: every three years since 1989
+    (Federal Reserve, Survey of Consumer Finances: the chartbook's own file, $ thousands), plus 1962 and 1983 from the
+    Fed's earlier surveys (EARLY_NET_WORTH). To the nearest $100, as the Fed prints it."""
+    cached = load_dcache("nw_med.json") or {}
+    try:
+        r = csv.DictReader(io.StringIO(fetch("https://www.federalreserve.gov/econres/scf/dataviz/download/interactive_bulletin_charts_all_median.csv",
+                                             "fed_scf_median.csv", PLAIN, timeout=60, tries=2).decode("utf-8-sig")))
+        out = {x["year"]: round(v * 10) * 100 for x in r if x["Category"] == "All families" and re.fullmatch(r"\d{4}", x["year"]) and (v := num(x["Net_Worth"]))}
+        out = {**{y: round(out["1989"] * r, -2) for y, r in EARLY_NET_WORTH.items()}, **out}
+        out = {y: int(v) for y, v in sorted(out.items())}
+        if len(out) < max(14, len(cached)) or not 50000 < out[max(out)] < 2000000:
+            raise ValueError(f"only {len(out)} surveys, or an implausible value")
+        save_dcache("nw_med.json", out)
+    except Exception as e:
+        print(f"  (median net worth not available: {e}); using the saved copy")
+        out = cached
+    if not out:
+        return {}
+    print(f"  Median household net worth {min(out)} to {max(out)}: ${out[max(out)]:,}")
+    return {"nw_med": out}
+
+
 def _quarter_month(period):
     """'2026-06-30' or '1991:4' or '1991Q4' -> '2026-06' / '1991-12' (the quarter's last month, like the other quarterly series)."""
     m = re.match(r"(\d{4})-(\d\d)", period)
@@ -4179,7 +4248,7 @@ def main():
     LONG = long_view(rate_hist, cpi_index, m2_raw, gold_prices(), btc_prices(),
                      fred_series("CES0500000003", min_rows=200))
     gdp = nominal_gdp()
-    money = {**money_supply_growth(m2_raw), **gdp_growth(gdp), **net_worth_gdp(gdp)}
+    money = {**money_supply_growth(m2_raw), **gdp_growth(gdp), **net_worth_gdp(gdp), **net_worth_per_person(cpi_index), **median_net_worth()}
 
     print("Zillow")
     LV = (("county", "County"), ("metro", "Metro"), ("state", "State"))

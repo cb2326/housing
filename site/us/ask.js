@@ -331,6 +331,8 @@ async function understand(q) {
   else if (/\b(life expectancy|lifespans?|live (the )?longest|longest (lives|life|living)|longevity|how long (do )?people live)\b/.test(nq) && M.life_exp) metric = 'life_exp';
   else if (/\b(recession|recessions)\b/.test(nq) && /\b(chance|odds|probability|likely|likelihood|coming|risk|heading|will there|is there)\b/.test(nq) && M.rec_prob) metric = 'rec_prob';
   else if (/\b(gas|heating) (bills?|costs?)\b|\bnatural gas\b/.test(nq) && M.gas_bill) metric = 'gas_bill';
+  else if (/\b(net ?worth|wealth)\b/.test(nq) && /\b(median|typical|middle class|ordinary|normal|per (household|family)|famil(y|ies))\b/.test(nq) && !/\b(gdp|buffett?)\b/.test(nq) && M.nw_med) metric = 'nw_med';
+  else if (/\b(net ?worth|wealth)\b/.test(nq) && /\b(per (person|capita|american|head)|average|avg|(each|every|an) (person|american)|americans?|real|inflation|today'?s dollars)\b/.test(nq) && !/\b(gdp|buffett?|households?)\b/.test(nq.replace(/\bhousehold net/, 'net')) && M.nw_pc) metric = 'nw_pc';
   else if (/\b(net ?worth|buffett?|wealth (to|vs|versus|and|as)\b.*\bgdp)\b/.test(nq) && M.nw_gdp) metric = M.nw_gdp_st && (level === 'state' || places.some(p => (p.cands || []).some(c => c.level === 'state'))) ? 'nw_gdp_st' : 'nw_gdp';
   else if (/\b(electricity|utilities)\b|\b(electric|utility|energy|power) (bills?|costs?|prices?)\b/.test(nq) && M.elec_bill) metric = /\b(share|percent|how many|high) \b.*\b(bills?|electricity)\b/.test(nq) && !/\bhighest\b/.test(nq) && M.elec_high ? 'elec_high' : 'elec_bill';
   else if (/\b(healthiest|unhealthiest|healthy|unhealthy)\b/.test(nq) && (!metric || !/^h_|life_exp/.test(metric)) && M.h_poor_health) metric = 'h_poor_health';
@@ -355,12 +357,12 @@ async function understand(q) {
 let last = { place: '', k: null }; // the last question's place and data point, for follow-ups
 async function answer(q) {
   // "net worth vs GDP" is one data point, not two to put on a chart
-  q = q.replace(/\b(household )?(net ?worth|wealth)\s*(vs\.?|versus|to|over|and|\/|÷|divided by|compared (?:to|with)|as an? (?:%|percent|percentage|share) of|% of)\s*(the )?(gdp|economy)\b/gi, 'net worth');
+  q = q.replace(/\b(household )?(net ?worth|wealth)\s*(vs\.?|versus|to|over|and|\/|÷|divided by|compared (?:to|with)|as an? (?:%|percent|percentage|share) of|% of)\s*(the )?(gdp|economy)( per (person|capita))?\b/gi, 'net worth');
   const fu = /^\s*(and|what about|how about|what of|same for|same in|now|ok and|then)\b/i.test(q) || q.trim().split(/\s+/).length <= 3;
   if (fu && (last.place || last.k)) {
     const u = await understand(q);
     const hasPlace = u.places.some(m => !m.us) || u.places.some(m => m.us);
-    if (!hasPlace && last.place && u.metric && u.metric !== 'nw_gdp') q = q.replace(/[?.!\s]*$/, '') + ' in ' + last.place;
+    if (!hasPlace && last.place && u.metric && !['nw_gdp', 'nw_pc', 'nw_med'].includes(u.metric)) q = q.replace(/[?.!\s]*$/, '') + ' in ' + last.place;
     else if (hasPlace && !u.metric && last.k && M[last.k] && /^\s*(and|what about|how about|what of|same for|same in|now|ok and|then)\b/i.test(q)) q = q.replace(/[?.!\s]*$/, '') + ' ' + shortLabel(last.k).toLowerCase();
   }
   const a = await answerAll(q);
@@ -420,7 +422,12 @@ async function answerAll(q) {
     if (c.level !== 'city') return chartAnswer(c, k, u);
   }
   // the nationwide figures that aren't interest rates: recession odds, household debt payments, bank lending, ...
-  if (metric && M[metric].national && !RATE_KEYS.has(metric) && (metric === 'nw_gdp' || (!named.length && !within.length))) return chartAnswer({ level: 'us', id: 'US' }, metric, u);
+  if (metric && M[metric].national && !RATE_KEYS.has(metric) && (metric === 'nw_gdp' || metric === 'nw_pc' || metric === 'nw_med' || (!named.length && !within.length))) {
+    const r = await chartAnswer({ level: 'us', id: 'US' }, metric, u);
+    // asked about a place, but this figure exists for the whole country only: say so first
+    if ((metric === 'nw_pc' || metric === 'nw_med') && places.some(p => !p.us) && !locked(metric)) r.html = '<p>This figure is only published for the whole country, so here is the US.</p>' + r.html;
+    return r;
+  }
 
   // 1. explain a term
   if (has(/\b(mean|means|meaning|define|definition|explain|stand for)\b/) || (has(/^(what|whats) (is|are|s)? ?(a|an) /) && !places.length) || (has(/^(what|whats) (is|are)? ?/) && metric && !places.length && !M[metric].national && !has(/\b(the|today|now|current|currently|average)\b/))) {
@@ -515,7 +522,7 @@ async function answerAll(q) {
 const RATE_KEYS = new Set(['mtg_rate', 't10', 'fed_funds', 'real_fed', 'rstar_gap', 'curve_spread', 'real_rate', 'rate_spread', 'inflation']);
 const isPrem = k => typeof PREM !== 'undefined' && PREM.keys && PREM.keys.has(k);
 // Premium data points visitors can pick on the map (the list also holds a few that only feed Premium tools)
-function premCount() { try { const n = GROUPS.flatMap(g => g[1]).filter(k => M[k] && isPrem(k)).length; return n >= 100 ? n : 165; } catch (e) { return 165; } }
+function premCount() { try { const n = GROUPS.flatMap(g => g[1]).filter(k => M[k] && isPrem(k)).length; return n >= 100 ? n : 167; } catch (e) { return 167; } }
 function freeOrPremium(k, u) {
   const member = typeof PREM !== 'undefined' && PREM.on;
   const price = '$12 a month or $120 a year (2 months free)';

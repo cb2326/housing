@@ -25,7 +25,7 @@ MAP = os.path.join(HERE, "site", "us", "index.html")
 # Sources that are government only: their data points are Premium.
 PREMIUM_SRC = {"acs", "dod", "age", "bea", "bls", "epa", "epa_air", "fema", "fhfa", "hmda", "hud", "income", "ins", "irs", "nfip",
                "nmdb", "mpt", "cpi", "permits", "pop", "rstar", "curve", "fedreal", "schools", "temp", "units", "z1",
-               "m2", "fedgdp", "nwgdp", "sipp",  # (money supply growth: Federal Reserve; Fed rate minus nominal GDP growth, net worth vs. GDP: Fed or Census + BEA)
+               "m2", "fedgdp", "nwgdp", "nwpc", "scf", "sipp",  # (money supply growth: Federal Reserve; Fed rate minus nominal GDP growth, net worth vs. GDP: Fed or Census + BEA)
                "recession", "dsr", "sloos", "delinq",  # (New York Fed recession model; Fed debt payments, lending survey, delinquency)
                "nyfed_debt",  # (New York Fed state household debt and late payments)
                "places", "cdc_le"}  # (CDC health estimates and life expectancy)
