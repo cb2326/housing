@@ -19,6 +19,15 @@
 <script data-goatcounter="https://openhousingatlas.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Slab:wght@600;700&display=swap">
 <link rel="stylesheet" href="/articles/articles.css?v=3">
+<style>
+.math { background: var(--soft); border-radius: 16px; padding: 22px 24px; margin: 0 0 24px; } .math h3 { font: 700 20px/1.35 var(--slab); margin: 0 0 4px; } .math p { font-size: 16px; line-height: 1.6; margin: 0; }
+.math ol { list-style: none; counter-reset: s; margin: 14px 0; padding: 0; } .math li { counter-increment: s; display: grid; grid-template-columns: 30px 1fr auto; gap: 12px; align-items: center; background: #fff; border-radius: 10px; padding: 11px 14px; margin-top: 8px; font-size: 16px; line-height: 1.45; } .math li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 14.5px; display: grid; place-items: center; }
+.math li small { display: block; font-size: 14.5px; color: var(--muted); } .math li strong { font-size: 18px; text-align: right; } .math li:last-child { outline: 2px solid var(--accent); }
+.years { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 18px; } .years h4 { font: 700 19px/1.3 var(--slab); margin: 0; } .math .years p { font-size: 15px; color: var(--muted); } .math .years li strong { font-size: 16px; }
+@media (min-width: 861px) { .math { margin-inline: -60px; } }
+@media (max-width: 760px) { .years { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .math { padding: 18px 14px; } .math li { padding: 10px; gap: 10px; } .math li strong { font-size: 16px; } }
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -54,8 +63,26 @@
   <p>In 1997, each dollar was spent about 2.2 times a year. Today, it’s about 1.4 times.</p>
   <p>So what matters is money <b>and</b> velocity together. Multiply them and you get total spending. Then compare that with how much the economy really produces. If spending grows faster than production, there is more money chasing each product, and prices go up.</p>
 
+  <div class="math"><h3>The math, with apples</h3>
+    <p>Imagine a tiny economy where people spend $100 on 100 apples, so each apple costs <b>$1.00</b>. Now let’s add the real US growth from two different years.</p>
+    <div class="years">
+      <div><h4>2020</h4><p>A lot more money, but people saved it</p><ol>
+        <li><span>Money grows 19.1%<small>$100 + 19.1%</small></span><strong>$119.10</strong></li>
+        <li><span>Each dollar is spent 16.7% slower<small>$119.10 − 16.7%</small></span><strong>$99.21 spent</strong></li>
+        <li><span>The economy produces 2.1% less<small>100 apples − 2.1%</small></span><strong>97.9 apples</strong></li>
+        <li><span>Divide the spending by the apples<small>$99.21 ÷ 97.9</small></span><strong>$1.01 each</strong></li>
+      </ol></div>
+      <div><h4>2022</h4><p>Less new money, but people spent it</p><ol>
+        <li><span>Money grows 5.1%<small>$100 + 5.1%</small></span><strong>$105.10</strong></li>
+        <li><span>Each dollar is spent 4.5% faster<small>$105.10 + 4.5%</small></span><strong>$109.83 spent</strong></li>
+        <li><span>The economy produces 2.4% more<small>100 apples + 2.4%</small></span><strong>102.4 apples</strong></li>
+        <li><span>Divide the spending by the apples<small>$109.83 ÷ 102.4</small></span><strong>$1.07 each</strong></li>
+      </ol></div>
+    </div>
+    <p>In 2020, prices rose about <b>1%</b>. In 2022, they rose about <b>7%</b>, with much less new money. The blue line below is this same math for every year.</p></div>
+
   <figure>
-    <figcaption><b>Now add velocity and production, 1960 to 2025</b><span>Growth in spending (money × velocity) after taking out growth in production (real GDP), next to inflation.</span></figcaption>
+    <figcaption><b>Now add velocity and production, 1960 to 2025</b><span>Blue: how much faster spending (money × velocity) grew than production (real GDP). Orange: the official inflation rate.</span></figcaption>
     <ul class="key"><li><i style="background:#2f5fd0"></i>Spending growth minus production growth</li><li><i style="background:#e0702a"></i>Inflation (CPI)</li></ul>
     <div class="chart"><div class="plot"></div><div class="tip" role="status"></div><script type="application/json">{"label":"Line chart, 1960 to 2025. Spending growth minus production growth follows inflation closely. In 2022 it was 7.1 percent and inflation was 8.0 percent.","x":[1960,1961,1962,1963,1964,1965,1966,1967,1968,1969,1970,1971,1972,1973,1974,1975,1976,1977,1978,1979,1980,1981,1982,1983,1984,1985,1986,1987,1988,1989,1990,1991,1992,1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"min":-1,"max":15,"step":5,"pct":1,"dec":1,"end":"","lines":[{"name":"Inflation (CPI)","short":"Inflation","label":"1980: 13.5%","c":"#e0702a","v":[1.5,1.1,1.2,1.2,1.3,1.6,3.0,2.8,4.3,5.5,5.8,4.3,3.3,6.2,11.1,9.1,5.7,6.5,7.6,11.2,13.6,10.3,6.1,3.2,4.3,3.5,1.9,3.7,4.1,4.8,5.4,4.2,3.0,3.0,2.6,2.8,2.9,2.3,1.6,2.2,3.4,2.8,1.6,2.3,2.7,3.4,3.2,2.9,3.8,-0.4,1.6,3.2,2.1,1.5,1.6,0.1,1.3,2.1,2.4,1.8,1.2,4.7,8.0,4.1,3.0,2.7],"at":20,"dy":-12},{"name":"Spending growth minus production growth","short":"Spending − production","label":"2022","c":"#2f5fd0","v":[1.4,1.1,1.2,1.1,1.5,1.8,2.8,2.9,4.3,4.9,5.3,5.1,4.3,5.5,9.0,9.3,5.5,6.2,7.0,8.3,9.0,9.5,6.2,3.9,3.6,3.2,2.0,2.5,3.5,3.9,3.7,3.4,2.3,2.4,2.1,2.1,1.8,1.7,1.1,1.4,2.3,2.2,1.6,2.0,2.7,3.1,3.1,2.7,1.9,0.6,1.2,2.1,1.9,1.7,1.7,0.9,0.9,1.8,2.3,1.6,1.3,4.5,7.1,3.8,2.6,2.6],"at":62,"dy":-32}]}</script></div>
     <p class="src">Sources: Federal Reserve (M2 money supply); Bureau of Economic Analysis (GDP and real GDP); Bureau of Labor Statistics (CPI). Yearly averages. October 2025 CPI was never published, so we used the midpoint of September and November.</p>
