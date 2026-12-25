@@ -402,7 +402,7 @@
   /* data point picker */
   .dp-btn { display: flex; align-items: center; gap: 8px; min-width: 0; border: 1px solid transparent; background: none; cursor: pointer; text-align: left; color: var(--text); border-radius: 10px; }
   .dp-main { flex: 1; padding: 4px 6px 4px 0; font: 650 20px var(--sans); }
-  .dp-main .dp-l { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dp-main .dp-l { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-height: 1.25; text-align: left; }
   .dp-main:hover .dp-l { text-decoration: underline; text-decoration-color: #9db4ef; text-underline-offset: 4px; }
   .dp-sw { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px 4px 7px; border-radius: 999px; background: #e8eefc; color: #1e40af; font-size: 12px; font-weight: 700; border: 1px solid #9db4ef; }
   .dp-sw svg { width: 15px; height: 15px; }
@@ -428,6 +428,12 @@
     .dp-main .dp-sw { flex: none; } }
   .rs-legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
   .rs-legend button { font: inherit; font-size: 12px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .dm-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+  .dm-pick button { font: inherit; font-size: 12.5px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .dm-pick button:hover { border-color: var(--muted); }
+  .dm-pick button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dm-pick button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 650; }
+  .dm-pick i { display: inline-block; width: 16px; height: 0; }
   .rs-legend button:hover { border-color: var(--muted); }
   .rs-legend button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .rs-legend button[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; opacity: .6; }
@@ -493,6 +499,7 @@
   .ctip .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
   .ctip .dot.dash { width: 10px; height: 0; border-radius: 0; border-top: 2px dashed #b8c0cc; vertical-align: 3px; }
   .ctip .gap { color: #f6b89b; }
+  .world-say { margin: 8px 0 4px; font-size: 14px; line-height: 1.5; }
   .gap-note b { font-weight: 600; }
   .rel { display: inline-block; margin-top: 3px; color: #1e40af; font-size: 11.5px; }
   .rel::before { content: '↻ '; }
@@ -610,6 +617,8 @@
   .prem-tag { font: 600 11px var(--sans); color: #7c5a00; background: #fdf3d4; border-radius: 999px; padding: 2px 8px; vertical-align: 2px; margin-left: 4px; }
   .plain { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 14px 0 4px; font-size: 14px; line-height: 1.55; }
   .plain p { margin: 0; }
+  .plain .easy { margin: 0; padding-left: 18px; }
+  .plain .easy li + li { margin-top: 6px; }
   .plain p + p { margin-top: 6px; }
   .plain small { display: block; margin-top: 8px; color: var(--muted); font-size: 11.5px; }
   /* Embed: the code box under the chart buttons */
@@ -950,6 +959,16 @@ const M = {
   real_fed:      { l: 'Real Fed funds rate (after inflation)', f: 'pct2', d: 1, src: 'fedreal', national: 1, i: "The Fed funds rate minus inflation over the past year (CPI), monthly since 1975. It shows how tight or loose the Federal Reserve really is once rising prices are taken out: above zero, borrowing costs more than prices rise and the economy (and home buying) is held back; below zero, money is cheap and tends to push asset prices, homes included, up. Deeply negative in the 1970s and 2021–22, very high in the early 1980s. The dashed line shows the average since 1975. The same for every place." },
   m2_yoy:        { l: 'Money supply growth (M2, past 12 months)', f: 'pct', src: 'm2', warm: 1, national: 1, i: "How much the US money supply grew over the past 12 months: M2, which is cash plus checking, savings and money market deposits (Federal Reserve, seasonally adjusted, monthly since 1960). When money grows much faster than the economy, prices of homes and other assets tend to rise; when it shrinks, as in 2023 for the first time since the 1930s, they tend to cool. The dashed line shows the average. The same for every place." },
   fed_gdp:       { l: 'Fed funds rate minus nominal GDP growth', f: 'pct2', d: 1, src: 'fedgdp', national: 1, i: "The Fed funds rate minus how fast the economy grew in dollars over the past year (nominal GDP: real growth plus inflation, Bureau of Economic Analysis), every quarter since 1954. It compares what borrowing costs with how fast incomes, sales and profits are growing. Below zero, money is loose: debts get easier to carry, so people borrow and buy, homes included (as low as −17% in 2021). Above zero, money is tight: interest grows faster than incomes, as in the early 1980s (up to +9%) when housing slumped. The dashed line shows the average. The same for every place." },
+  m2_level:      { l: 'All the money in the US (M2)', f: 'T', src: 'm2', national: 1, i: "All the dollars in the US money supply, added up, every month since 1959. M2 is cash plus checking accounts, savings accounts, small CDs and retail money market funds. This is the total amount; for how fast it grows, see ‘Money supply growth’. The same for every place." },
+  vel:           { l: 'Velocity of money (how fast dollars are spent)', f: 'r2', src: 'm2', national: 1, i: "How many times the average dollar is spent in a year: the size of the economy (GDP) divided by the money supply (M2). 1.4 means each dollar is used about 1.4 times a year. High = money changes hands quickly, which can push prices up. Low = people, companies and banks hold on to it, so even a lot of new money may cause little inflation, as in the 2010s, when interest rates were near zero. In 2020 it fell to its lowest on record; then it rose, and inflation rose with it. The same for every place." },
+  inf_whatif:    { l: 'Where is inflation headed? Try your own numbers', f: 'pct', src: 'm2', custom: 'world', national: 1, i: "A what-if tool, not a prediction. Set how fast money, velocity and production grow over the next 12 months and see what inflation would be: (1 + money) × (1 + velocity) ÷ (1 + production) − 1. It starts with the average of each since 1960; you can also load today's numbers or any past year's. Inflation here is for everything the US produces (the GDP price index), so it differs a little from consumer prices (CPI). The same for every place." },
+  inf_drivers:   { l: 'What drives inflation: money × velocity vs. production', f: 'pct', src: 'm2', custom: 'world', national: 1, i: "Two yearly growth rates. Spending is money × velocity: the money supply (M2) times how often each dollar is spent, which is the same as GDP at today’s prices. Production is real GDP: what the economy makes, with price changes taken out. The gap between them is inflation, for everything the US produces (the GDP price index), so it differs a little from consumer prices (CPI), which can be switched on to compare. It always adds up by definition: it shows where inflation came from, but does not prove what caused it. Full years only, since 1960. The same for every place." },
+  usd_world:     { l: 'All the dollars in the world', f: 'T', src: 'usdworld', custom: 'world', national: 1, i: "How many dollars there are, inside and outside the US (estimate). In the US: the money supply (M2), which is cash, checking and savings accounts, small CDs and retail money market funds. Abroad: dollars that people, companies and funds keep at a bank in another country (often called eurodollars). It is an estimate: some of those accounts are at banks in the US and are in M2 too, while dollar accounts at a bank in the holder’s own country (a dollar account in Mexico owned by someone in Mexico) are missing. Paper dollars held abroad, about $1 trillion, are already part of M2. The same for every place." },
+  usd_owed:      { l: 'Dollar debt of borrowers outside the US', f: 'T', src: 'bis_gli', national: 1, i: "How many dollars governments, companies and people outside the US have borrowed, in bank loans and bonds (banks’ own borrowing isn’t counted). It is part of all the dollar debt in the world; US Treasuries are not in it, because there the borrower is the US government. This is debt, not money: it shows how much the rest of the world needs dollars to make its payments. When the dollar gets stronger or US interest rates rise, this debt gets harder to repay. The same for every place." },
+  world_money:   { l: 'All the money in the world (official numbers)', f: 'T', src: 'worldmoney', custom: 'world', national: 1, i: "All the cash and bank deposits in the world at the end of each year, turned into US dollars (estimate). US: money supply M2. Euro area: M2. China, Japan and all other countries: broad money. Countries count money in slightly different ways, and some report late: for those, their last known share of GDP is used. Countries usually count only the money of their own residents, so most money kept at a bank in another country is not included; see ‘All the money in the world (unofficial)’. The colors are countries, not currencies. A stronger dollar makes the other countries’ money look smaller, so a dip isn’t always less money. The same for every place." },
+  world_money_all: { l: 'All the money in the world (unofficial)', f: 'T', src: 'worldmoney2', custom: 'world', national: 1, i: "All the cash and bank deposits in the world, by currency, including money that official numbers leave out (our own estimate). It starts with the money each country counts, then adds what people, companies and funds keep at a bank in another country, in dollars, euros, yen and all other currencies (banks’ own money isn’t counted). Each country’s money is counted in its own currency; yuan kept outside China are in ‘All others’, because they aren’t published on their own. Some money may be counted twice, because it is already in the official numbers: some foreigners’ accounts at US banks, and accounts held across borders inside the euro area. The same for every place." },
+  debt_money:    { l: 'Debt for every $1 of money, by currency', f: 'per1', src: 'debtmoney', custom: 'world', national: 1, i: "How much debt there is for every $1 of money, for the whole world and for each big currency, at the end of each year (our own estimate). Debt is everything governments, companies and households owe (banks’ own debt isn’t counted). Money is cash and bank deposits, including, for the whole world, money kept in banks in other countries. The whole world divides ‘All the debt in the world, by currency’ by ‘All the money in the world (unofficial)’. Each currency divides the debt by the money in its home: the US, China, the euro area or Japan, so dollars, euros and yen used in other countries count only in the whole world. The US dollar starts in 1959, the yuan in 1995, the euro in 1999, and the yen and the whole world in 2001 (Japan counted its money another way before). The same for every place." },
+  world_debt:    { l: 'All the debt in the world, by currency', f: 'T', src: 'bis_debt', custom: 'world', national: 1, i: "Everything governments, companies and households in the world owe, turned into US dollars, and the currency it is owed in (banks’ own debt isn’t counted). The total is from the Bank for International Settlements. The split by currency is our estimate: each country’s debt counts in its own currency, and dollars, euros and yen borrowed outside their home countries are moved to that currency. Other currencies include the British pound, Indian rupee, Canadian dollar and many more. The same for every place." },
   nw_gdp:        { l: 'Household net worth ÷ GDP', f: 'ratio', src: 'nwgdp', warm: 1, national: 1, i: "How big Americans’ wealth is next to the economy: the net worth of all US households (everything they own, such as homes, stocks, retirement accounts and savings, minus everything they owe) divided by GDP, the size of the economy in one year. 6× means wealth is six times GDP. It works like the ‘Buffett indicator’, which compares only the stock market with GDP. A high number means homes and stocks are expensive compared with what the country produces; a rough gauge, not a prediction, and it can stay high for years. Federal Reserve net worth (it also counts nonprofits) and Bureau of Economic Analysis GDP: every quarter since the end of 1951, once a year before that, back to 1947. The dashed line shows the average. The same for every place." },
   nw_pc:         { l: 'Average net worth per person (after inflation)', f: 'usd', src: 'nwpc', national: 1, i: "The net worth of all US households (everything they own, such as homes, stocks, retirement accounts and savings, minus everything they owe) divided by every person in the country, children included. Every year is restated in the latest quarter’s dollars using consumer price inflation (BLS CPI), so a rise is a real gain, not just higher prices. It is an average: very wealthy households pull it far above what a typical person has. For an ordinary family, see ‘Median net worth per household’. Federal Reserve net worth (it also counts nonprofits) and Bureau of Economic Analysis population: every quarter since the end of 1951, once a year before that, back to 1947. The same for every place." },
   nw_med:        { l: 'Median net worth per household (after inflation)', f: 'usd', src: 'scf', national: 1, i: "The net worth of the typical US household: everything it owns (home, savings, retirement accounts, stocks, cars) minus everything it owes. Half of households have more, half have less. Unlike the average, the median isn’t pulled up by the very wealthy, so it is the better picture of an ordinary family. It counts whole households, not each person. Every year is in the latest survey year’s dollars, so a rise is a real gain. Federal Reserve, Survey of Consumer Finances: done once every three years since 1989, plus the Fed’s two earlier wealth surveys, 1983 and 1962. Those two asked slightly different questions, so read them as close estimates; the 1962 figure is our calculation from the survey’s own data. The same for every place." },
@@ -1058,6 +1077,7 @@ const GROUPS = [
   ['Neighborhood: schools, climate and risk', ['school_score', 'walk', 'noise_db', 'noise_loud', 'aqi_median', 'aqi_bad_days', 'temp', 'risk', 'flood_risk', 'flood_zone_pct', 'flood_ins_pct', 'flood_claims', 'flood_claims_rate', 'flood_paid', 'fire_risk', 'hurricane_risk', 'tornado_risk', 'heat_risk', 'quake_risk'], 'leaf'],
   ['Who lives here', ['med_age', 'u18_pct', 'a2544_pct', 'a65_pct', 'a75_pct', 'family_hh', 'single_hh', 'homeown', 'mortgaged', 'owner_burden', 'rent_burden', 'year_built', 'own_2544_pct', 'own_65_pct', 'own_75_pct', 'rent_2544_pct', 'r_rent2544_own65', 'r_rent2544_own75', 'r_u18_65', 'r_u18_75', 'r_2544_65', 'r_2544_75', 'vote_r', 'vote_d'], 'building'],
   ['For investors', ['price_rent', 'gross_yield', 'cap_rate', 'vacancy', 'shadow', 'seasonal_pct', 'units', 'units_growth', 'permits', 'permits_pct'], 'chart'],
+  ['World money and debt', ['usd_world', 'world_money', 'world_money_all', 'world_debt', 'debt_money', 'usd_owed', 'm2_level', 'm2_yoy', 'vel', 'inf_drivers', 'inf_whatif'], 'dollar'],
 ];
 // Small line icons for the section headers.
 const ICONS = {
@@ -1094,6 +1114,8 @@ function fmt(v, f, short) {
   switch (f) {
     case 'usd': return sign + '$' + (short && a >= 1e6 ? (a / 1e6).toFixed(a >= 1e7 ? 1 : 2) + 'M' : short && a >= 1e4 ? Math.round(a / 1e3) + 'K' : nf0.format(a));
     case 'usd250': case 'usd150': return fmt(v, 'usd', short) + (v === +f.slice(3) ? '+' : ''); // energy bills: the survey's top range is "or more"
+    case 'per1': return sign + '$' + a.toFixed(2); // dollars of debt for every $1 of money
+    case 'T': return sign + '$' + (short ? String(+a.toFixed(a < 1 ? 2 : 1)) : a.toFixed(a < 1 ? 2 : 1)) + 'T'; // trillions of dollars
     case 'pct': return sign + a.toFixed(1) + '%';
     case 'pct2': return sign + a.toFixed(2) + '%';
     case 'share': return (v * 100).toFixed(1) + '%';
@@ -1336,6 +1358,12 @@ function sourceLine(k, meta, yr) {
   if (s === 'curve') return `Federal Reserve, ${(meta.rates || {}).t10_date || ''}`;
   if (s === 'cpi') return `BLS consumer price index, through ${ymLabel(Object.keys(meta.cpi || {}).sort().pop())}`;
   if (s === 'fedfunds') return `Federal Reserve, ${(meta.fed_funds || {}).date || ''}`;
+  if (k === 'inf_whatif') { const q = ((meta.money || {}).gap_now || [])[0]; return `Federal Reserve (M2); GDP (BEA)${q ? ', ' + qLabel(q) : ''}`; }
+  if (k === 'inf_drivers') { const y = Object.keys((meta.money || {}).drivers || {}).sort().pop(); return `Federal Reserve (M2); GDP (BEA)${y ? ', ' + y : ''}`; }
+  if (k === 'vel') { const q = Object.keys((meta.money || {}).vel || {}).sort().pop(); return `Federal Reserve (M2); GDP (BEA)${q ? ' to ' + qLabel(q) : ''}`; }
+  if (s === 'usdworld' || s === 'bis_gli' || s === 'bis_debt') { const w = meta.world || {}, q = Object.keys((s === 'usdworld' ? w.usd : s === 'bis_gli' ? w.owed : w.debt) || {}).sort().pop(); return `${s === 'usdworld' ? 'Federal Reserve and BIS (estimate)' : s === 'bis_debt' ? 'BIS; split by currency is our estimate' : 'Bank for International Settlements'}${q ? ', ' + qLabel(q) : ''}`; }
+  if (s === 'debtmoney') { const y = Object.keys(debtMoney()).sort().pop(); return `Unofficial estimate from BIS, World Bank and central banks${y ? ', end of ' + y : ''}`; }
+  if (s === 'worldmoney' || s === 'worldmoney2') { const y = Object.keys((meta.world || {}).money || {}).sort().pop(); return `${s === 'worldmoney2' ? 'Unofficial estimate: Fed, ECB, World Bank, PBoC, BIS' : 'Fed, ECB, World Bank, PBoC (estimate)'}${y ? ', end of ' + y : ''}`; }
   if (s === 'm2') return `Federal Reserve (M2), ${ymLabel((meta.money || {}).date)}`;
   if (s === 'recession') return `New York Fed model; Treasury yields to ${ymLabel(((meta.credit || {}).recession || {}).date)}`;
   if (s === 'dsr' || s === 'sloos' || s === 'delinq') { const c = meta.credit || {}, x = s === 'dsr' ? c.dsr : s === 'sloos' ? c.lending : c.delinq, q = x && Object.keys(x).sort().pop(); return `Federal Reserve, ${q ? q.slice(0, 4) + ' Q' + Math.ceil(+q.slice(5) / 3) : ''}`; }
@@ -1367,9 +1395,9 @@ function renderLegend() {
   const feedback = `<a class="lg-support lg-feedback" href="mailto:${FEEDBACK_EMAIL}" data-feedback title="Questions, ideas or a mistake you spotted? Email us"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Feedback</a>`;
   if (ui.level === 'us' || def.national) { // one place, or one nationwide figure: the value instead of a colour scale
     const p = D.us && D.us.US, v = def.national ? (nationalNow || {})[ui.metric] : p ? valOf(p, ui.metric) : null;
-    document.getElementById('legend').innerHTML = `<h3>${esc(def.l)}</h3><div class="asof">${esc(src)} · the whole country</div>
-      <div class="us-val"><span>United States</span><b>${v == null ? 'No national figure' : esc(def.d ? signed(v, def.f) : fmt(v, def.f))}</b></div>
-      <div class="note" style="margin:6px 0 0;font-size:11.5px">${def.national ? 'A nationwide rate: the same for every place. Open any place to see its history.' : 'Pick State, Metro, County or Zip to compare places.'}</div>${feedback}${support}`;
+    document.getElementById('legend').innerHTML = `<h3>${esc(def.l)}</h3><div class="asof">${esc(src)}${scopeName(ui.metric) ? '' : ' · the whole country'}</div>
+      <div class="us-val"><span>${scopeName(ui.metric) || 'United States'}</span><b>${v == null ? 'No national figure' : esc(def.d ? signed(v, def.f) : fmt(v, def.f))}</b></div>
+      <div class="note" style="margin:6px 0 0;font-size:11.5px">${scopeName(ui.metric) ? 'One figure for the whole world, not for a place. Click the map to see its history.' : def.national ? 'A nationwide rate: the same for every place. Open any place to see its history.' : 'Pick State, Metro, County or Zip to compare places.'}</div>${feedback}${support}`;
     return;
   }
   const noun = { county: 'counties', metro: 'metros', state: 'states', zip: 'ZIP codes' }[ui.level];
@@ -1460,7 +1488,7 @@ function updateLabels() {
   if (!labelsOn || (ui.level === 'zip' && !zipLayer)) return;
   if (ui.level === 'us') { // one big label in the middle of the lower 48
     const p = D.us && D.us.US;
-    if (p) L.marker([39.4, -98.4], { pane: 'labels', interactive: false, keyboard: false, icon: L.divIcon({ className: 'plabel us-label', iconSize: [0, 0], html: `<div class="in"><b>United States</b><span>${esc(labelValue(ui.metric, valOf(p, ui.metric)))}</span></div>` }) }).addTo(labelLayer);
+    if (p) L.marker([39.4, -98.4], { pane: 'labels', interactive: false, keyboard: false, icon: L.divIcon({ className: 'plabel us-label', iconSize: [0, 0], html: `<div class="in"><b>${scopeName(ui.metric) || 'United States'}</b><span>${esc(labelValue(ui.metric, valOf(p, ui.metric)))}</span></div>` }) }).addTo(labelLayer);
     return;
   }
   const level = ui.level, k = ui.metric, size = map.getSize(), view = map.getBounds(), cand = [];
@@ -1603,7 +1631,7 @@ function showTip(e, level, id) {
   if (!p) { tip.style.display = 'none'; return; }
   const v = p.v, k = ui.metric;
   const extra = ['hv', 'hv_yoy', 'inv_yoy', 'dom'].filter(x => x !== k).slice(0, 3);
-  tip.innerHTML = `<b>${esc(placeName(level, p))}</b>
+  tip.innerHTML = `<b>${esc(scopeName(ui.metric) || placeName(level, p))}</b>
     <div class="row"><span>${esc(M[k].l)}${time.on && T[level] ? ` (${time.years[time.idx]})` : ''}</span><span>${M[k].d ? signed(valOf(p, k), M[k].f) : fmt(valOf(p, k), M[k].f)}</span></div>
     ${extra.map(x => `<div class="row"><span>${esc(M[x].l)}</span><span>${M[x].d ? signed(v[x], M[x].f) : fmt(v[x], M[x].f)}</span></div>`).join('')}
     <div class="hint">Click for history and every data point</div>`;
@@ -1676,6 +1704,7 @@ function prepData() {
       if (npLast) nationalNow.nw_pc = np[npLast];
       const nm = (D.meta.money || {}).nw_med || {}, nmLast = Object.keys(nm).sort().pop();
       if (nmLast) nationalNow.nw_med = nm[nmLast]; }
+    for (const k of ['m2_level', 'vel', 'inf_drivers', 'inf_whatif', 'usd_owed', 'debt_money', ...Object.keys(WORLD)]) { const s = moneySeries(k), last = s && Object.keys(s).sort().pop(); if (last) nationalNow[k] = s[last]; }
     for (const k of Object.keys(CREDIT_SERIES)) { const s = creditSeries(k), last = s && Object.keys(s).sort().pop(); if (last) nationalNow[k] = s[last]; }
     const eq = D.meta.equity || {}, eqLast = Object.keys(eq).sort().pop();
     if (eqLast) nationalNow.equity_share = Math.round((1 - eq[eqLast][1] / eq[eqLast][0]) * 1000) / 10;
@@ -2213,16 +2242,38 @@ function fedGdpSeries() {
 }
 // Nationwide credit series (Premium, meta.credit): data point -> where it sits in meta.credit
 const CREDIT_SERIES = { rec_prob: c => (c.recession || {}).prob, debt_service: c => c.dsr, mtg_service: c => c.dsr_mtg, lending_std: c => c.lending, mtg_late_us: c => c.delinq };
+// The world's money, debt and dollars ($ trillions; meta.world, free) and the US money supply and its velocity (Premium, meta.money).
+// The stacked charts: what each part of a bar is called, in order from the bottom (gray = "all others").
+const WORLD_C = ['#257de0', '#f47230', '#00b894', '#f2a600', '#a3adba'];
+const WORLD = {
+  usd_world: { d: 'usd', n: ['In the US', 'In banks abroad'], say: (q, v, t) => `In ${q} there were about <b>${fmt(t, 'T')}</b> in dollars worldwide: ${fmt(v[0], 'T')} in the US money supply plus ${fmt(v[1], 'T')} in bank accounts in other countries. This is an estimate.` },
+  world_money: { d: 'money', n: ['United States', 'China', 'Euro area', 'Japan', 'All others'], say: (q, v, t) => `At the end of ${q} the world’s countries counted about <b>${fmt(t, 'T')}</b> of money. China had the most (${fmt(v[1], 'T')}, ${Math.round(v[1] / t * 100)}%); the US had ${fmt(v[0], 'T')} (${Math.round(v[0] / t * 100)}%). Each country’s number is official; the total is our estimate.` },
+  world_money_all: { d: 'money_all', n: ['US dollar', 'Chinese yuan', 'Euro', 'Japanese yen', 'All others'], say: (q, v, t, r) => `At the end of ${q} there was about <b>${fmt(t, 'T')}</b> of money in the world: ${fmt(t - r[5], 'T')} that countries count, plus ${fmt(r[5], 'T')} that most of them leave out. This is our own unofficial estimate.` },
+  world_debt: { d: 'debt', n: ['US dollar', 'Chinese yuan', 'Euro', 'Japanese yen', 'All others'], say: (q, v, t) => `In ${q} the world owed <b>${fmt(t, 'T')}</b>. Of every $100 owed, about $${Math.round(v[0] / t * 100)} is owed in US dollars, $${Math.round(v[1] / t * 100)} in Chinese yuan and $${Math.round(v[2] / t * 100)} in euros. The split by currency is an estimate.` },
+};
+// Debt for every $1 of money: {year: [whole world, dollar, yuan, euro, yen]}; a part is null before its figures begin
+const debtMoney = () => (D.meta.world || {}).ratio || {};
+const dmPick = new Set(); // the lines picked with the buttons above the chart (none = all of them)
+const DM = { n: ['Whole world', 'US dollar', 'Chinese yuan', 'Euro', 'Japanese yen'],
+  of: ['money in the world', 'money in the US', 'money in China', 'money in the euro area', 'money in Japan'], c: ['var(--text)', '#257de0', '#f47230', '#00b894', '#f2a600'] };
+const scopeName = k => WORLD[k] || k === 'debt_money' ? 'The whole world' : k === 'usd_owed' ? 'Outside the US' : '';
+const worldRows = k => (D.meta.world || {})[WORLD[k].d] || {};
+const qLabel = q => q.length === 4 ? q : `Q${Math.ceil(+q.slice(5) / 3)} ${q.slice(0, 4)}`;
+function moneySeries(k) {
+  const W = D.meta.world || {}, m = D.meta.money || {};
+  const s = WORLD[k] ? mapSeries(worldRows(k), r => Math.round(r.slice(0, WORLD[k].n.length).reduce((a, x) => a + x, 0) * 100) / 100) : k === 'debt_money' ? mapSeries(debtMoney(), r => r[0]) : k === 'usd_owed' ? W.owed : k === 'vel' ? m.vel : k === 'inf_drivers' ? mapSeries(m.drivers || {}, r => r[2]) : k === 'inf_whatif' ? m.gap_q : m.level_m;
+  return s && Object.keys(s).length ? s : null;
+}
 function creditSeries(k) { const s = CREDIT_SERIES[k] && CREDIT_SERIES[k](D.meta.credit || {}); return s && Object.keys(s).length ? s : null; }
 // Reference lines a chart can show next to its data point (the checkbox above the chart).
 const REF_CPI = new Set(['hv_yoy', 'sfr_yoy', 'condo_yoy', 'rent_yoy', 'sale_price_yoy', 'lp_yoy', 'pay_growth', 'income_growth']);
 const REF_TREND = { hv: 60, sfr: 60, condo: 60, rent: 48 };
 let showRef = true;
 function refFor(k, h, p) {
-  if (k === 'rate_spread' || k === 'real_rate' || k === 'fed_funds' || k === 'curve_spread' || k === 'real_fed' || k === 'inflation' || k === 'm2_yoy' || k === 'fed_gdp' || k === 'nw_gdp' || k === 'debt_service' || k === 'mtg_service' || k === 'mtg_late_us') { // a flat line at the average over the whole history
+  if (k === 'rate_spread' || k === 'real_rate' || k === 'fed_funds' || k === 'curve_spread' || k === 'real_fed' || k === 'inflation' || k === 'm2_yoy' || k === 'fed_gdp' || k === 'nw_gdp' || k === 'vel' || k === 'debt_service' || k === 'mtg_service' || k === 'mtg_late_us') { // a flat line at the average over the whole history
     const s = seriesFor(k, h, p); if (!s) return null;
     const ks = Object.keys(s), avg = ks.reduce((a, x) => a + s[x], 0) / ks.length;
-    return { s: Object.fromEntries(ks.map(x => [x, avg])), l: `Average since ${ks.sort()[0].slice(0, 4)}: ${k === 'nw_gdp' ? fmt(avg, 'ratio') : avg.toFixed(2) + '%'}`, short: k === 'real_rate' || k === 'real_fed' ? 'Show average real rate' : k === 'fed_funds' ? 'Show average Fed funds rate' : k === 'inflation' ? 'Show average inflation' : k === 'm2_yoy' ? 'Show average money growth' : k === 'fed_gdp' ? 'Show average gap' : k === 'nw_gdp' ? 'Show average' : k === 'mtg_late_us' ? 'Show average late share' : k === 'debt_service' || k === 'mtg_service' ? 'Show average share' : 'Show average spread', avg: 1 };
+    return { s: Object.fromEntries(ks.map(x => [x, avg])), l: `Average since ${ks.sort()[0].slice(0, 4)}: ${k === 'nw_gdp' || k === 'vel' ? fmt(avg, M[k].f) : avg.toFixed(2) + '%'}`, short: k === 'real_rate' || k === 'real_fed' ? 'Show average real rate' : k === 'fed_funds' ? 'Show average Fed funds rate' : k === 'inflation' ? 'Show average inflation' : k === 'm2_yoy' ? 'Show average money growth' : k === 'fed_gdp' ? 'Show average gap' : k === 'nw_gdp' || k === 'vel' ? 'Show average' : k === 'mtg_late_us' ? 'Show average late share' : k === 'debt_service' || k === 'mtg_service' ? 'Show average share' : 'Show average spread', avg: 1 };
   }
   if (k === 'hv_m2' || k === 'mtg_m2' || k === 'hv_gold' || k === 'income_m2' || k === 'income_gold') { // same flat average line, for home value / income in money supply / gold (not Bitcoin: owner's choice)
     const s = seriesFor(k, h, p); if (!s) return null;
@@ -2329,6 +2380,7 @@ function seriesFor(key, h, p) {
     case 'm2_yoy': { const M = (D.meta.money || {}).yoy; return M && Object.keys(M).length ? M : null; }
     case 'fed_gdp': return fedGdpSeries();
     case 'nw_gdp': { const N = (D.meta.money || {}).nw_gdp; return N && Object.keys(N).length ? N : null; }
+    case 'm2_level': case 'vel': case 'inf_drivers': case 'inf_whatif': case 'usd_owed': case 'usd_world': case 'debt_money': case 'world_money': case 'world_money_all': case 'world_debt': return moneySeries(key);
     case 'nw_med': { const N = (D.meta.money || {}).nw_med; return N && Object.keys(N).length ? N : null; }
     case 'nw_pc': { const N = (D.meta.money || {}).nw_pc; return N && Object.keys(N).length ? N : null; }
     case 'rec_prob': case 'debt_service': case 'mtg_service': case 'lending_std': case 'mtg_late_us': return creditSeries(key);
@@ -2381,7 +2433,7 @@ function seriesFor(key, h, p) {
 let chartMode = 'yearly';
 chartRange = '10';
 const fmtV = (k, v) => M[k].d ? signed(v, M[k].f) : fmt(v, M[k].f);
-function setMetric(k) { if (!guardMetric(k)) return; ui.metric = k; if (M[k].src === 'scf') chartRange = 'all'; renderGroups(); restyle(); saveUi(); if (openPlace) renderDrawer(); }
+function setMetric(k) { if (!guardMetric(k)) return; ui.metric = k; if (M[k].src === 'scf' || M[k].custom === 'world') chartRange = 'all'; renderGroups(); restyle(); saveUi(); if (openPlace) renderDrawer(); }
 
 function renderDrawer() {
   const { level, id } = openPlace, p = D[level][id], v = p.v, k = ui.metric, def = M[k];
@@ -2399,7 +2451,7 @@ function renderDrawer() {
   // Visitors: the Premium data points this place has, listed by name in menu order (numbers stay locked).
   const lockedHere = PREM.on ? [] : [...new Set(GROUPS.flatMap(g => g[1]))].filter(x => isLocked(x) && M[x] && (PREM.levels[level] || []).includes(x));
   // Yearly data points (Census, mortgages…) have one value a year, so the Yearly/Monthly switch only shows for monthly data.
-  const toggles = `<div class="chart-ctrl">${def.custom === 'rstar' ? '<span class="note" style="margin:0">Quarterly, then monthly</span>' : annual ? `<span class="note" style="margin:0">${def.src === 'scf' ? 'One value per survey: 1962, 1983, then every three years' : 'One value per year'}</span>` : `<div class="seg-sm">${[['yearly', 'By year'], ['monthly', 'By month']].map(([m, l]) => `<button type="button" class="${chartMode === m ? 'on' : ''}" data-cmode="${m}">${l}</button>`).join('')}</div>`}
+  const toggles = `<div class="chart-ctrl">${def.custom === 'rstar' ? '<span class="note" style="margin:0">Quarterly, then monthly</span>' : annual || k === 'inf_whatif' ? `<span class="note" style="margin:0">${def.src === 'scf' ? 'One value per survey: 1962, 1983, then every three years' : 'One value per year'}</span>` : `<div class="seg-sm">${[['yearly', 'By year'], ['monthly', 'By month']].map(([m, l]) => `<button type="button" class="${chartMode === m ? 'on' : ''}" data-cmode="${m}">${l}</button>`).join('')}</div>`}
     <div class="ctrl-right"><div class="seg-sm">${[['5', '5Y'], ['10', '10Y'], ['20', '20Y'], ['all', 'All']].map(([r, l]) => `<button type="button" class="${chartRange === r ? 'on' : ''}" data-range="${r}">${l}</button>`).join('')}</div>
     ${skeys.length > 1 ? `<button type="button" class="dl-btn" data-csv="chart" title="Download this chart's numbers as a spreadsheet (CSV)" aria-label="Download chart data as CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg><span>CSV</span></button>` : ''}
     ${skeys.length > 1 ? `<button type="button" class="dl-btn" data-export title="Download this chart as a PNG image" aria-label="Download chart as PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg><span>PNG</span></button>` : ''}
@@ -2420,7 +2472,7 @@ function renderDrawer() {
   const asof = skeys.length ? ymLabel(skeys[skeys.length - 1]) : 'now';
   document.getElementById('dBody').innerHTML = `
     <div class="metric-head"><button type="button" class="dp-btn dp-main" data-picker="main" aria-haspopup="listbox" title="Switch to another data point"><span class="dp-l">${esc(def.l)}</span><span class="dp-sw">${SWITCH_ICON}<span class="dp-swt">Switch</span></span></button>
-      <div class="mnow"><b>${fmtV(k, v[k])}</b><span>${esc(asof)}</span></div></div>
+      <div class="mnow"><b>${fmtV(k, k === 'debt_money' && dmPick.size === 1 ? (Object.values(debtMoney()).pop() || [])[[...dmPick][0]] : v[k])}</b><span>${esc(asof)}</span></div></div>
     ${toggles}
     ${refBox}
     ${skeys.length > 1 && !def.custom ? `<div class="ov-pick"><span>Compare with</span><button type="button" class="dp-btn dp-ov ${overlayKey && overlayKey !== k ? 'set' : ''}" data-picker="ov" aria-haspopup="listbox" title="Add a second data point to the chart"><span class="dp-l">${overlayKey && overlayKey !== k ? esc(M[overlayKey].l) : 'Search or choose a data point'}</span>${SEARCH_ICON}</button>${overlayKey && overlayKey !== k ? '<button type="button" class="ov-x" data-ov-clear aria-label="Remove the second data point">✕</button>' : ''}</div>${overlayKey && overlayKey !== k && sameUnit(k, overlayKey) ? `<div class="ax-pick"><span>Second line on</span><div class="seg-sm" role="group" aria-label="Which scale the second line uses">${[['left', 'Left axis', 'Same scale as the first line: shows the real gap between them'], ['right', 'Right axis', 'Its own scale on the right: shows how its ups and downs line up']].map(([a, l, t]) => `<button type="button" class="${overlayAxis === a ? 'on' : ''}" data-axis="${a}" title="${t}">${l}</button>`).join('')}</div></div>` : ''}` : ''}
@@ -2523,7 +2575,20 @@ function premBlock(level, p, lockedHere) {
 }
 // A few plain-English sentences about the place, written from its numbers (a fixed template, the same one the
 // report pages use; no AI). Leaves out anything the place has no data for.
+const EASY = {
+  debt_money: v => { const R = debtMoney(), y = Object.keys(R).sort().pop(), r = R[y]; return ['Tap a name above the chart to see only that line. Tap more names to compare them.', `${fmt(r[1], 'per1')} for the US dollar means: for every $1 of money in the US, people, companies and the government owe ${fmt(r[1], 'per1')}.`, 'There can be more debt than money because the same dollar is used again and again: it pays one person, who then pays the next one.', 'Line going up: debt is growing faster than money. Line going down: money is growing faster than debt.', 'A low line does not mean little debt. China owes a lot, but it also has a lot of money in its banks.', 'Each currency counts the debt and money in its home: the US, China, the euro area and Japan. “Whole world” counts everything.', 'The US dollar goes back to 1959. The other lines start later, because we do not have older numbers for them.', 'This is our own estimate.']; },
+  usd_world: () => ['Blue is all the money in the US: cash and what people have in the bank.', 'Orange is dollars people and companies keep in banks in other countries.', 'This is more than the US part of ‘All the money in the world’, because that chart counts only the money inside the US.', 'When the bars jump, as in 2020, a lot of new dollars were created in a short time.'],
+  world_money: () => ['Each bar is all the cash and bank deposits that countries counted at the end of that year, in US dollars.', 'Each color is a country, not a currency. Blue is money in the US.', 'Most countries count only the money of people who live there, so money kept in a bank in another country is mostly left out.', 'To see it with that money added, open ‘All the money in the world (unofficial)’.'],
+  world_money_all: () => ['This starts with the money each country counts, then adds money that people and companies keep in a bank in another country.', 'Most countries leave that money out. That is why this total is bigger than the official numbers.', 'Each color is a currency. Blue is US dollars, inside and outside the US.', '“Unofficial” means we added it up ourselves. Nobody knows the exact total: some money may be counted twice, and some countries report late.'],
+  world_debt: () => ['Each bar is everything that governments, companies and families in the world owe, counted in US dollars.', 'Each color is the kind of money it has to be paid back in.', 'Blue is the biggest: more of the world’s debt is in dollars than in any other money. That is one reason the dollar matters everywhere.'],
+  usd_owed: () => ['This is money that people, companies and governments in other countries borrowed in dollars and must pay back in dollars.', 'Example: a company in Brazil earns Brazilian reais but borrowed dollars. If the dollar gets stronger, its debt gets harder to pay.', 'It is only a part of all dollar debt. Most dollar debt is owed inside the US.', 'US Treasuries are not in here: with those, the US government is the one who owes.'],
+  m2_level: () => ['This is all the cash and bank savings in the US, added together.', 'When the line goes up, there are more dollars. When it goes up very fast, as in 2020 and 2021, prices often rise later.', 'When the line goes down, which is rare, there are fewer dollars than before.'],
+  inf_whatif: () => ['Move the sliders to choose how fast money, velocity and production grow over the next 12 months. The orange line shows what inflation would be.', 'More money or faster spending pushes inflation up. Making more goods and services pulls it down.', 'It starts with the historical average of each number. To go back to it at any time, tap Default.', 'To see what really happened in a year, such as 1980 or 2022, pick it under “Use a past year”.', 'This is not a forecast. It only shows what would happen if your numbers turn out right.', 'The gray dotted lines show how much changes if velocity slows down or speeds up as much as it does in a typical year.'],
+  inf_drivers: () => ['Blue is spending: how much more people, companies and the government spent than the year before. It is money × velocity.', 'Green is production: how much more the economy really made. This is real GDP, which is GDP with price increases taken out.', 'The orange gap is inflation. When spending grows faster than production, prices go up.', 'Example: in 2020 a lot of money was created, but velocity crashed, so prices barely moved. In 2022 velocity rose and the gap was wide.', 'To check it against the inflation number in the news, tap “CPI inflation” above the chart. CPI covers what families buy. The gap covers everything the US makes, so the two are close but not the same.', 'New money can take a year or two to be spent, so it may push prices up later.', 'The gap always equals inflation, because of how velocity is calculated. It shows where inflation came from, not what caused it.'],
+  vel: v => [`${fmt(v.vel, 'r2')} means each dollar is spent about ${v.vel.toFixed(1)} times a year.`, 'High: people and companies spend quickly. Money moves fast, and prices can rise faster.', 'Low: people, companies and banks hold on to their money. New money then has less effect on prices.', 'Example: after 2008 the Federal Reserve created a lot of money, but it moved slowly, so prices rose slowly.'],
+};
 function plainSummary(level, p) {
+  if (EASY[ui.metric] && p.v[ui.metric] != null) return `<h4 class="snap-h">In simple words</h4><div class="plain"><ul class="easy">${EASY[ui.metric](p.v).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
   const v = p.v, name = level === 'us' ? 'the United States' : placeName(level, p);
   const usd = x => fmt(x, 'usd'), s = [];
   if (v.hv) {
@@ -2628,7 +2693,7 @@ const INTENT = {
   inv: 'inventory supply listings sale available', dom: 'days market slow fast selling sell time', sale_to_list: 'bidding war over asking competition hot',
   cut: 'cuts price reductions discount dropping', market_heat: 'hot cold competitive demand market', newl: 'new listings supply', sales: 'sales demand buyers',
   mtg_rate: 'interest rate rates mortgage borrowing loan', real_rate: 'inflation adjusted real mortgage rate', t10: 'bond bonds treasury yield yields',
-  fed_funds: 'fed federal reserve policy interest rate', inflation: 'inflation cpi consumer prices cost of living', real_fed: 'real fed funds federal reserve inflation adjusted policy tight loose easy',rstar_gap: 'neutral rate star fed policy tight loose easy', m2_yoy: 'money supply m2 printing growth liquidity', fed_gdp: 'fed funds nominal gdp growth economy tight loose easy', nw_gdp: 'net worth networth wealth buffett indicator gdp economy assets stocks households rich overvalued', nw_med: 'net worth networth wealth median typical middle household family assets savings rich real inflation adjusted', nw_pc: 'net worth networth wealth per person per capita average american assets savings rich real inflation adjusted', nw_gdp_st: 'net worth networth wealth buffett indicator gdp economy assets households rich state states', rec_prob: 'recession probability chance economy downturn yield curve inverted', debt_service: 'household debt payments income burden stretched dsr', mtg_service: 'mortgage payments income burden dsr', lending_std: 'bank lending standards credit tight mortgage harder easier survey sloos', mtg_late_us: 'mortgage delinquency late payments default foreclosure nationwide', debt_pc: 'household debt owe borrowing per person', debt_pc_real: 'real household debt inflation adjusted today dollars', debt_mtg_pc_real: 'real mortgage debt inflation adjusted today dollars', debt_cc_pc_real: 'real credit card debt inflation adjusted today dollars', debt_auto_pc_real: 'real car auto loan debt inflation adjusted today dollars', debt_student_pc_real: 'real student loan debt inflation adjusted today dollars', life_exp: 'life expectancy lifespan longevity health', h_poor_health: 'health poor fair sick', h_obesity: 'obesity overweight health', h_smoking: 'smoking smokers cigarettes tobacco', h_diabetes: 'diabetes health', h_bp: 'blood pressure hypertension heart', h_depression: 'depression mental health', h_inactive: 'exercise activity fitness inactive', h_uninsured: 'health insurance uninsured coverage', h_housing_insecure: 'housing insecurity struggle pay rent mortgage bills stress', debt_mtg_pc: 'mortgage debt owe per person', debt_cc_pc: 'credit card debt owe', debt_auto_pc: 'car auto loan debt', debt_student_pc: 'student loan debt college', late90_mtg: 'mortgage late delinquent default 90 days', late90_cc: 'credit card late delinquent default', late90_auto: 'car auto loan late delinquent default', late90_student: 'student loan late delinquent default', curve_spread: 'yield curve recession inversion',
+  fed_funds: 'fed federal reserve policy interest rate', inflation: 'inflation cpi consumer prices cost of living', real_fed: 'real fed funds federal reserve inflation adjusted policy tight loose easy',rstar_gap: 'neutral rate star fed policy tight loose easy', m2_yoy: 'money supply m2 printing growth liquidity', fed_gdp: 'fed funds nominal gdp growth economy tight loose easy', m2_level: 'money supply m2 total level cumulative dollars printed trillions', inf_whatif: 'inflation forecast future projection prediction calculator what if scenario sliders headed next year money velocity production', inf_drivers: 'inflation cause causes drivers money velocity production real gdp mv pq quantity theory spending output prices', vel: 'velocity of money m2v spending speed circulation inflation gdp zirp', usd_world: 'dollars worldwide world global circulation eurodollar offshore abroad outside us money supply m2 total', usd_owed: 'eurodollar offshore dollar debt abroad foreign borrowing outside us global liquidity', world_money: 'global money supply m2 broad world countries china europe japan total trillions', debt_money: 'debt to money ratio world global currency circulation dollar yuan euro yen leverage owe per dollar', world_money_all: 'global money supply unofficial uncounted offshore eurodollar currency dollar euro yen yuan world total real true trillions', world_debt: 'global debt world owes currency dollar yuan euro yen share borrowing government total trillions', nw_gdp: 'net worth networth wealth buffett indicator gdp economy assets stocks households rich overvalued', nw_med: 'net worth networth wealth median typical middle household family assets savings rich real inflation adjusted', nw_pc: 'net worth networth wealth per person per capita average american assets savings rich real inflation adjusted', nw_gdp_st: 'net worth networth wealth buffett indicator gdp economy assets households rich state states', rec_prob: 'recession probability chance economy downturn yield curve inverted', debt_service: 'household debt payments income burden stretched dsr', mtg_service: 'mortgage payments income burden dsr', lending_std: 'bank lending standards credit tight mortgage harder easier survey sloos', mtg_late_us: 'mortgage delinquency late payments default foreclosure nationwide', debt_pc: 'household debt owe borrowing per person', debt_pc_real: 'real household debt inflation adjusted today dollars', debt_mtg_pc_real: 'real mortgage debt inflation adjusted today dollars', debt_cc_pc_real: 'real credit card debt inflation adjusted today dollars', debt_auto_pc_real: 'real car auto loan debt inflation adjusted today dollars', debt_student_pc_real: 'real student loan debt inflation adjusted today dollars', life_exp: 'life expectancy lifespan longevity health', h_poor_health: 'health poor fair sick', h_obesity: 'obesity overweight health', h_smoking: 'smoking smokers cigarettes tobacco', h_diabetes: 'diabetes health', h_bp: 'blood pressure hypertension heart', h_depression: 'depression mental health', h_inactive: 'exercise activity fitness inactive', h_uninsured: 'health insurance uninsured coverage', h_housing_insecure: 'housing insecurity struggle pay rent mortgage bills stress', debt_mtg_pc: 'mortgage debt owe per person', debt_cc_pc: 'credit card debt owe', debt_auto_pc: 'car auto loan debt', debt_student_pc: 'student loan debt college', late90_mtg: 'mortgage late delinquent default 90 days', late90_cc: 'credit card late delinquent default', late90_auto: 'car auto loan late delinquent default', late90_student: 'student loan late delinquent default', curve_spread: 'yield curve recession inversion',
   rate_spread: 'spread mortgage treasury', hmda_real_rate: 'real interest rate inflation local hmda', hmda_spread: 'spread mortgage treasury local hmda',rate_mix: 'locked rates lock in', equity_share: 'equity homeowners wealth debt owe', cash_share: 'cash all-cash buyers financed financing mortgage paid',
   income: 'income salary salaries wages earnings rich money', income_today: 'income inflation adjusted real', income_m2: 'income money supply m2 printing adjusted salary', income_gold: 'income gold ounces precious metal salary', unemployment: 'jobs jobless unemployment work',
   jobs: 'employment jobs labor work', job_growth: 'jobs growth economy hiring', avg_pay: 'pay wages salary', rpp_all: 'cost living expensive cheap prices',
@@ -2655,7 +2720,7 @@ const RELATED = {
   rent: ['income', 'hv', 'rent_pct_income', 'price_rent'], income: ['hv', 'rent', 'salary_needed', 'rpp_all'],
   mtg_rate: ['t10', 'fed_funds', 'real_rate', 'rate_spread'], mtg_pmt: ['income', 'mtg_rate', 'rent', 'salary_needed'],
   inv: ['dom', 'sales', 'newl', 'hv_yoy'], dom: ['inv', 'sale_to_list', 'cut'], pop: ['jobs', 'units', 'mig_net', 'hv'],
-  fed_funds: ['real_fed', 't10', 'mtg_rate', 'curve_spread', 'rstar_gap'], inflation: ['real_fed', 'real_rate', 'fed_funds', 'mtg_rate'], real_fed: ['fed_funds', 'real_rate', 'rstar_gap', 'fed_gdp'], m2_yoy: ['inflation', 'fed_funds', 'fed_gdp', 'hv_yoy'], fed_gdp: ['real_fed', 'fed_funds', 'm2_yoy', 'rstar_gap'], nw_gdp: ['nw_gdp_st', 'nw_med', 'nw_pc', 'equity_share'], nw_med: ['nw_pc', 'nw_gdp', 'income', 'equity_share'], nw_pc: ['nw_med', 'nw_gdp', 'debt_pc_real', 'equity_share', 'nw_gdp_st'], nw_gdp_st: ['nw_gdp', 'debt_pc', 'income', 'hv'], rec_prob: ['curve_spread', 'fed_gdp', 'lending_std', 'unemployment'], debt_service: ['mtg_service', 'mtg_late_us', 'lending_std', 'mtg_rate'], mtg_service: ['debt_service', 'mtg_late_us', 'mtg_rate', 'rate_mix'], lending_std: ['mtg_late_us', 'rec_prob', 'denial', 'debt_service'], mtg_late_us: ['mtg_late90', 'mtg_late30', 'debt_service', 'lending_std'], debt_pc: ['debt_pc_real', 'debt_mtg_pc', 'debt_cc_pc', 'debt_service'], debt_pc_real: ['debt_pc', 'debt_mtg_pc_real', 'debt_cc_pc_real', 'debt_service'], debt_mtg_pc_real: ['debt_mtg_pc', 'debt_pc_real', 'mtg_service'], debt_cc_pc_real: ['debt_cc_pc', 'debt_pc_real', 'late90_cc'], debt_auto_pc_real: ['debt_auto_pc', 'debt_pc_real', 'late90_auto'], debt_student_pc_real: ['debt_student_pc', 'debt_pc_real', 'late90_student'], life_exp: ['h_poor_health', 'h_smoking', 'h_obesity', 'income'], h_poor_health: ['life_exp', 'h_diabetes', 'h_uninsured'], h_obesity: ['h_inactive', 'h_diabetes', 'walk'], h_smoking: ['life_exp', 'h_poor_health'], h_diabetes: ['h_obesity', 'h_bp'], h_bp: ['h_diabetes', 'h_obesity'], h_depression: ['h_poor_health', 'h_housing_insecure'], h_inactive: ['h_obesity', 'walk', 'commute'], h_uninsured: ['income', 'poverty', 'h_poor_health'], h_housing_insecure: ['rent_burden', 'owner_burden', 'late90_mtg'], debt_mtg_pc: ['debt_pc', 'late90_mtg', 'hv', 'mtg_service'], debt_cc_pc: ['late90_cc', 'debt_pc', 'income'], debt_auto_pc: ['late90_auto', 'debt_pc'], debt_student_pc: ['late90_student', 'debt_pc', 'college'], late90_mtg: ['mtg_late90', 'mtg_late_us', 'debt_mtg_pc'], late90_cc: ['debt_cc_pc', 'late90_auto', 'unemployment'], late90_auto: ['debt_auto_pc', 'late90_cc'], late90_student: ['debt_student_pc', 'late90_cc'], t10: ['mtg_rate', 'fed_funds', 'rate_spread'],
+  fed_funds: ['real_fed', 't10', 'mtg_rate', 'curve_spread', 'rstar_gap'], inflation: ['real_fed', 'real_rate', 'fed_funds', 'mtg_rate'], real_fed: ['fed_funds', 'real_rate', 'rstar_gap', 'fed_gdp'], m2_yoy: ['m2_level', 'vel', 'inflation', 'fed_funds'], m2_level: ['m2_yoy', 'vel', 'usd_world', 'world_money'], inf_whatif: ['inf_drivers', 'vel', 'm2_yoy', 'inflation'], inf_drivers: ['inf_whatif', 'vel', 'm2_yoy', 'inflation', 'm2_level'], vel: ['inf_drivers', 'm2_yoy', 'inflation', 'fed_funds', 'm2_level'], usd_world: ['world_money', 'usd_owed', 'world_debt', 'm2_level'], usd_owed: ['usd_world', 'world_debt', 'world_money'], world_money: ['world_money_all', 'world_debt', 'usd_world', 'usd_owed'], world_money_all: ['world_money', 'usd_world', 'world_debt', 'usd_owed'], debt_money: ['world_debt', 'world_money_all', 'usd_owed', 'vel'], world_debt: ['debt_money', 'world_money', 'usd_world', 'debt_service'], fed_gdp: ['real_fed', 'fed_funds', 'm2_yoy', 'rstar_gap'], nw_gdp: ['nw_gdp_st', 'nw_med', 'nw_pc', 'equity_share'], nw_med: ['nw_pc', 'nw_gdp', 'income', 'equity_share'], nw_pc: ['nw_med', 'nw_gdp', 'debt_pc_real', 'equity_share', 'nw_gdp_st'], nw_gdp_st: ['nw_gdp', 'debt_pc', 'income', 'hv'], rec_prob: ['curve_spread', 'fed_gdp', 'lending_std', 'unemployment'], debt_service: ['mtg_service', 'mtg_late_us', 'lending_std', 'mtg_rate'], mtg_service: ['debt_service', 'mtg_late_us', 'mtg_rate', 'rate_mix'], lending_std: ['mtg_late_us', 'rec_prob', 'denial', 'debt_service'], mtg_late_us: ['mtg_late90', 'mtg_late30', 'debt_service', 'lending_std'], debt_pc: ['debt_pc_real', 'debt_mtg_pc', 'debt_cc_pc', 'debt_service'], debt_pc_real: ['debt_pc', 'debt_mtg_pc_real', 'debt_cc_pc_real', 'debt_service'], debt_mtg_pc_real: ['debt_mtg_pc', 'debt_pc_real', 'mtg_service'], debt_cc_pc_real: ['debt_cc_pc', 'debt_pc_real', 'late90_cc'], debt_auto_pc_real: ['debt_auto_pc', 'debt_pc_real', 'late90_auto'], debt_student_pc_real: ['debt_student_pc', 'debt_pc_real', 'late90_student'], life_exp: ['h_poor_health', 'h_smoking', 'h_obesity', 'income'], h_poor_health: ['life_exp', 'h_diabetes', 'h_uninsured'], h_obesity: ['h_inactive', 'h_diabetes', 'walk'], h_smoking: ['life_exp', 'h_poor_health'], h_diabetes: ['h_obesity', 'h_bp'], h_bp: ['h_diabetes', 'h_obesity'], h_depression: ['h_poor_health', 'h_housing_insecure'], h_inactive: ['h_obesity', 'walk', 'commute'], h_uninsured: ['income', 'poverty', 'h_poor_health'], h_housing_insecure: ['rent_burden', 'owner_burden', 'late90_mtg'], debt_mtg_pc: ['debt_pc', 'late90_mtg', 'hv', 'mtg_service'], debt_cc_pc: ['late90_cc', 'debt_pc', 'income'], debt_auto_pc: ['late90_auto', 'debt_pc'], debt_student_pc: ['late90_student', 'debt_pc', 'college'], late90_mtg: ['mtg_late90', 'mtg_late_us', 'debt_mtg_pc'], late90_cc: ['debt_cc_pc', 'late90_auto', 'unemployment'], late90_auto: ['debt_auto_pc', 'late90_cc'], late90_student: ['debt_student_pc', 'late90_cc'], t10: ['mtg_rate', 'fed_funds', 'rate_spread'],
 };
 const STOP = new Set('a an the is are was be to of in on for and or my me i we it its at by with what whats which how much many do does can should would will there their this that than good best time right now place places area areas live living near where who why when show see find get me about any most lot lots very really least highest lowest biggest largest smallest greatest top fastest slowest more less go goes city cities town towns county counties state states zip zips neighborhood neighborhoods'.split(' '));
 // Everyday words -> words or phrases our data points use (each is tried as an alternative for that word).
@@ -2742,7 +2807,7 @@ const DP_BEST = {
   'late payment': ['late90_mtg', 'late90_cc', 'mtg_late_us'], 'delinquency': ['mtg_late_us', 'late90_mtg', 'late90_cc'], 'mortgage delinquency': ['mtg_late_us', 'late90_mtg'], 'foreclosure': ['late90_mtg', 'mtg_late_us'],
   'health': ['h_poor_health', 'life_exp', 'h_uninsured'], 'healthy': ['h_poor_health', 'life_exp', 'h_inactive'], 'life expectancy': ['life_exp'], 'live longest': ['life_exp'],
   'health insurance': ['h_uninsured'], 'insurance': ['h_uninsured', 'flood_paid'], 'obesity': ['h_obesity'], 'smoke': ['h_smoking'], 'mental health': ['h_depression'],
-  'recession': ['rec_prob', 'curve_spread', 'unemployment', 'lending_std'], 'recession probability': ['rec_prob'], 'money supply': ['m2_yoy', 'fed_gdp'], 'loose money': ['fed_gdp', 'real_fed', 'rstar_gap'], 'net worth': ['nw_med', 'nw_pc', 'nw_gdp', 'nw_gdp_st'], 'networth': ['nw_med', 'nw_pc', 'nw_gdp', 'nw_gdp_st'], 'net worth per person': ['nw_pc'], 'net worth per capita': ['nw_pc'], 'average net worth': ['nw_pc'], 'median net worth': ['nw_med'], 'typical net worth': ['nw_med'], 'wealth per person': ['nw_pc'], 'buffett': ['nw_gdp', 'nw_gdp_st'], 'buffett indicator': ['nw_gdp', 'nw_gdp_st'], 'buffet indicator': ['nw_gdp', 'nw_gdp_st'], 'wealth to gdp': ['nw_gdp', 'nw_gdp_st'],
+  'recession': ['rec_prob', 'curve_spread', 'unemployment', 'lending_std'], 'recession probability': ['rec_prob'], 'money supply': ['m2_level', 'm2_yoy', 'usd_world', 'world_money'], 'velocity': ['vel', 'inf_drivers'], 'what causes inflation': ['inf_drivers'], 'inflation forecast': ['inf_whatif'], 'inflation projection': ['inf_whatif'], 'inflation calculator': ['inf_whatif'], 'future inflation': ['inf_whatif'], 'm2 yoy': ['m2_yoy'], 'yoy m2': ['m2_yoy'], 'real gdp': ['inf_drivers'], 'velocity of money': ['vel'], 'eurodollar': ['usd_world', 'usd_owed'], 'eurodollars': ['usd_world', 'usd_owed'], 'world debt': ['world_debt'], 'global debt': ['world_debt'], 'world money': ['world_money', 'world_money_all'], 'global money supply': ['world_money', 'world_money_all'], 'uncounted money': ['world_money_all'], 'unofficial': ['world_money_all'], 'debt to money': ['debt_money'], 'debt ratio': ['debt_money'], 'debt to currency': ['debt_money'], 'loose money': ['fed_gdp', 'real_fed', 'rstar_gap'], 'net worth': ['nw_med', 'nw_pc', 'nw_gdp', 'nw_gdp_st'], 'networth': ['nw_med', 'nw_pc', 'nw_gdp', 'nw_gdp_st'], 'net worth per person': ['nw_pc'], 'net worth per capita': ['nw_pc'], 'average net worth': ['nw_pc'], 'median net worth': ['nw_med'], 'typical net worth': ['nw_med'], 'wealth per person': ['nw_pc'], 'buffett': ['nw_gdp', 'nw_gdp_st'], 'buffett indicator': ['nw_gdp', 'nw_gdp_st'], 'buffet indicator': ['nw_gdp', 'nw_gdp_st'], 'wealth to gdp': ['nw_gdp', 'nw_gdp_st'],
   'electricity': ['elec_bill', 'elec_high'], 'electric bill': ['elec_bill', 'elec_high'], 'electricity bill': ['elec_bill', 'elec_high'], 'power bill': ['elec_bill', 'elec_high'],
   'energy': ['elec_bill', 'gas_bill', 'elec_high'], 'energy bill': ['elec_bill', 'gas_bill', 'elec_high'], 'utilities': ['elec_bill', 'gas_bill', 'elec_high'], 'utility bill': ['elec_bill', 'gas_bill', 'elec_high'],
   'utility cost': ['elec_bill', 'gas_bill', 'elec_high'], 'energy cost': ['elec_bill', 'gas_bill', 'elec_high'], 'electricity cost': ['elec_bill', 'elec_high'], 'gas cost': ['gas_bill'],
@@ -2887,6 +2952,12 @@ const SRC = {
   m2: ['Federal Reserve H.6 (M2 money supply)', 'https://fred.stlouisfed.org/series/M2SL'],
   sipp: ['Census Bureau (SIPP, household net worth by state); Bureau of Economic Analysis (state GDP)', 'https://www.census.gov/topics/income-poverty/wealth/data/tables.html'],
   scf: ['Federal Reserve, Survey of Consumer Finances (1962: Survey of Financial Characteristics of Consumers)', 'https://www.federalreserve.gov/econres/scfindex.htm'],
+  usdworld: ['Federal Reserve H.6 (M2); Bank for International Settlements (locational banking statistics); added together here (estimate)', 'https://data.bis.org/topics/LBS'],
+  bis_gli: ['Bank for International Settlements (global liquidity indicators)', 'https://data.bis.org/topics/GLI'],
+  bis_debt: ['Bank for International Settlements (total credit; global liquidity indicators); split by currency worked out here (estimate)', 'https://data.bis.org/topics/TOTAL_CREDIT'],
+  worldmoney: ['World Bank (broad money and GDP); Federal Reserve; European Central Bank; People’s Bank of China; exchange rate from the Bank for International Settlements; added together here (estimate)', 'https://data.worldbank.org/indicator/FM.LBL.BMNY.GD.ZS'],
+  debtmoney: ['Unofficial estimate, worked out here from: Bank for International Settlements (total credit; global liquidity indicators; locational banking statistics); World Bank; Federal Reserve; European Central Bank; People’s Bank of China', 'https://data.bis.org/topics/TOTAL_CREDIT'],
+  worldmoney2: ['Unofficial estimate, added together here from: World Bank (broad money and GDP); Federal Reserve; European Central Bank; People’s Bank of China; Bank for International Settlements (locational banking statistics; exchange rate)', 'https://data.bis.org/topics/LBS'],
   nwpc: ['Federal Reserve, Financial Accounts (Z.1, household net worth); Bureau of Economic Analysis (population); Bureau of Labor Statistics (CPI)', 'https://www.federalreserve.gov/releases/z1/'],
   nwgdp: ['Federal Reserve, Financial Accounts (Z.1, household net worth); Bureau of Economic Analysis (nominal GDP)', 'https://www.federalreserve.gov/releases/z1/'],
   fedgdp: ['Federal Reserve (Fed funds rate); Bureau of Economic Analysis (nominal GDP)', 'https://fred.stlouisfed.org/series/GDP'],
@@ -2928,13 +2999,13 @@ const RELEASE = {
   hmda: { every: 'year', m: 3 },
   cash: { every: 'year', m: 4, note: 'a new year once the mortgage data comes out each spring; the existing-home sales total is added by hand each January' },
   nmdb: { every: 'year', m: 3, note: 'FHFA adds a quarter about every three months' }, mpt: { every: 'quarter', note: 'the CFPB adds three months at a time, several months after they end' }, z1: { every: 'year', m: 3, note: 'the Federal Reserve adds a quarter about every three months' },
-  fedfunds: { every: 'week', note: 'the Federal Reserve publishes it daily' }, cpi: { every: 'month', day: 13, note: 'the BLS publishes each month’s prices about two weeks after it ends; refreshed here on the 5th and 20th' }, fedreal: { every: 'month', note: 'inflation (CPI) comes out monthly' }, m2: { every: 'month', day: 5, note: 'the Federal Reserve publishes M2 about four weeks after the month ends; refreshed here on the 5th and 20th' }, sipp: { every: 'year', m: 7, note: 'the Census Bureau publishes each year’s state figures about a year and a half later' }, scf: { every: 'years', next: 'around October 2029', note: 'the Federal Reserve does this survey once every three years' }, nwpc: { every: 'quarter', note: 'the Federal Reserve publishes net worth about ten weeks after each quarter ends' }, nwgdp: { every: 'quarter', note: 'the Federal Reserve publishes net worth about ten weeks after each quarter ends' }, fedgdp: { every: 'quarter', note: 'the BEA publishes GDP about a month after each quarter ends, then revises it' }, recession: { every: 'month', day: 5, note: 'from each month’s average Treasury yields; refreshed here on the 5th and 20th' }, dsr: { every: 'quarter', note: 'the Federal Reserve publishes it about three months after each quarter ends' }, sloos: { every: 'quarter', note: 'the survey comes out four times a year' }, delinq: { every: 'quarter', note: 'the Federal Reserve publishes it about two months after each quarter ends' }, nyfed_debt: { every: 'year', m: 3, note: 'the New York Fed publishes each year’s state figures in February' }, places: { every: 'year', m: 12, note: 'the CDC releases new estimates once a year' }, cdc_le: { every: 'none', note: 'the CDC has not published newer local estimates' }, curve: { every: 'week', note: 'the Federal Reserve publishes both rates daily' }, rstar: { every: 'week', note: 'expected inflation monthly; R* models quarterly' },
+  fedfunds: { every: 'week', note: 'the Federal Reserve publishes it daily' }, cpi: { every: 'month', day: 13, note: 'the BLS publishes each month’s prices about two weeks after it ends; refreshed here on the 5th and 20th' }, fedreal: { every: 'month', note: 'inflation (CPI) comes out monthly' }, m2: { every: 'month', day: 5, note: 'the Federal Reserve publishes M2 about four weeks after the month ends; refreshed here on the 5th and 20th' }, sipp: { every: 'year', m: 7, note: 'the Census Bureau publishes each year’s state figures about a year and a half later' }, scf: { every: 'years', next: 'around October 2029', note: 'the Federal Reserve does this survey once every three years' }, usdworld: { every: 'quarter', note: 'the BIS publishes bank figures about four months after each quarter ends' }, bis_gli: { every: 'quarter', note: 'the BIS publishes it about four months after each quarter ends' }, bis_debt: { every: 'quarter', note: 'the BIS publishes debt figures about six months after each quarter ends' }, worldmoney: { every: 'year', m: 7, note: 'the World Bank publishes each year’s figures about half a year later' }, debtmoney: { every: 'year', m: 7, note: 'the World Bank publishes each year’s money figures about half a year later' }, worldmoney2: { every: 'year', m: 7, note: 'the World Bank publishes each year’s figures about half a year later' }, nwpc: { every: 'quarter', note: 'the Federal Reserve publishes net worth about ten weeks after each quarter ends' }, nwgdp: { every: 'quarter', note: 'the Federal Reserve publishes net worth about ten weeks after each quarter ends' }, fedgdp: { every: 'quarter', note: 'the BEA publishes GDP about a month after each quarter ends, then revises it' }, recession: { every: 'month', day: 5, note: 'from each month’s average Treasury yields; refreshed here on the 5th and 20th' }, dsr: { every: 'quarter', note: 'the Federal Reserve publishes it about three months after each quarter ends' }, sloos: { every: 'quarter', note: 'the survey comes out four times a year' }, delinq: { every: 'quarter', note: 'the Federal Reserve publishes it about two months after each quarter ends' }, nyfed_debt: { every: 'year', m: 3, note: 'the New York Fed publishes each year’s state figures in February' }, places: { every: 'year', m: 12, note: 'the CDC releases new estimates once a year' }, cdc_le: { every: 'none', note: 'the CDC has not published newer local estimates' }, curve: { every: 'week', note: 'the Federal Reserve publishes both rates daily' }, rstar: { every: 'week', note: 'expected inflation monthly; R* models quarterly' },
   freddie: { every: 'week' }, fed: { every: 'week', note: 'the Federal Reserve publishes Treasury yields daily' },
   fhfa: { every: 'year', m: 3 }, bea: { every: 'year', m: 12, note: 'usually December to February' }, hud: { every: 'year', m: 9, note: 'for the year starting in October' }, dod: { every: 'year', m: 12, note: 'each January’s rates come out in mid-December' },
 };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 function releaseText(k) {
-  const r = RELEASE[srcOf(k)]; if (!r) return '';
+  const r = RELEASE[k === 'vel' || k === 'inf_drivers' || k === 'inf_whatif' ? 'fedgdp' : srcOf(k)]; if (!r) return '';
   const now = new Date(), y = now.getFullYear(), mo = now.getMonth();
   let when = '';
   if (r.every === 'month') { const d = new Date(y, now.getDate() < r.day ? mo : mo + 1, 1); when = `Updated monthly · next about mid-${MONTHS[d.getMonth()]} ${d.getFullYear()}`.replace('mid-', r.day < 10 ? 'early ' : 'mid-'); }
@@ -2951,7 +3022,7 @@ const EXTRA_SRC = {
   mtg_pmt: 'Freddie Mac (mortgage rates)', mtg_pct_income: 'Freddie Mac, U.S. Census Bureau', salary_needed: 'Freddie Mac (mortgage rates)',
   buy_vs_rent: 'Freddie Mac (mortgage rates)', hv_income: 'U.S. Census Bureau (income)', rent_pct_income: 'U.S. Census Bureau (income)',
   prop_tax: 'Zillow Research (home values)',
-  mtg_m2: 'Freddie Mac (mortgage rates); Federal Reserve (M2 money supply)', mtg_long: 'Freddie Mac (mortgage rates)', mtg_real: 'Freddie Mac (mortgage rates); U.S. Bureau of Labor Statistics (CPI)',
+  vel: 'Bureau of Economic Analysis (nominal GDP)', inf_whatif: 'Bureau of Economic Analysis (nominal and real GDP)', inf_drivers: 'Bureau of Economic Analysis (nominal and real GDP); Bureau of Labor Statistics (CPI)', mtg_m2: 'Freddie Mac (mortgage rates); Federal Reserve (M2 money supply)', mtg_long: 'Freddie Mac (mortgage rates)', mtg_real: 'Freddie Mac (mortgage rates); U.S. Bureau of Labor Statistics (CPI)',
   hmda_real_rate: 'U.S. Bureau of Labor Statistics (CPI)', hmda_spread: 'Federal Reserve (10-year Treasury)',
   hv_m2: 'Federal Reserve (M2 money supply)', hv_gold: 'World Bank (gold price)', income_m2: 'Federal Reserve (M2 money supply); U.S. Bureau of Labor Statistics (pay growth, for recent years)', income_gold: 'World Bank (gold price); U.S. Bureau of Labor Statistics (pay growth, for recent years)', hv_btc: 'Blockchain.com and Coinbase via FRED (Bitcoin price)',
   hv_real: 'U.S. Bureau of Labor Statistics (CPI)', real_rate: 'U.S. Bureau of Labor Statistics (CPI)', real_fed: 'U.S. Bureau of Labor Statistics (CPI)', income_today: 'U.S. Bureau of Labor Statistics (CPI)', inv_pct_houses: 'U.S. Census Bureau (housing units)',
@@ -3206,6 +3277,27 @@ function rsHover(e, svg) {
   rsShow(svg, best);
 }
 document.getElementById('dBody').addEventListener('click', e => {
+  const wc = e.target.closest('[data-wi-case]');
+  if (wc) { // what if: a ready-made case
+    const i = +wc.dataset.wiCase; wiSet = i ? whatIfNow().cases[i].slice(1) : null;
+    renderDrawer(); const f = document.querySelector(`[data-wi-case='${i}']`); if (f) f.focus({ preventScroll: true });
+    return;
+  }
+  const v = e.target.closest('[data-dv]');
+  if (v) { // money x velocity vs. production: the CPI comes with the gap's own line, so the two can be compared
+    const w = v.dataset.dv, j = +w;
+    if (w === 'none') dvShow.clear(); else if (w === 'all') [0, 1, 2, 3].forEach(i => dvShow.add(i)); else if (dvShow.has(j)) dvShow.delete(j); else { dvShow.add(j); if (j === 3 && dvShow.size > 1) dvShow.add(2); }
+    renderDrawer(); const f = document.querySelector(`[data-dv='${w === 'none' ? 'all' : w === 'all' ? 'none' : j}']`); if (f) f.focus({ preventScroll: true });
+    return;
+  }
+  const d = e.target.closest('[data-dm]');
+  if (d) {
+    const j = +d.dataset.dm;
+    if (d.dataset.dm === 'all') dmPick.clear(); else dmPick.has(j) ? dmPick.delete(j) : dmPick.add(j);
+    if (dmPick.size === DM.n.length) dmPick.clear();
+    renderDrawer(); const f = document.querySelector(`[data-dm='${d.dataset.dm}']`); if (f) f.focus({ preventScroll: true });
+    return;
+  }
   const b = e.target.closest('[data-rl]'); if (!b) return;
   const k = b.dataset.rl; rsHidden.has(k) ? rsHidden.delete(k) : rsHidden.add(k);
   if (k === 'past') { renderDrawer(); return; } // the scale may change
@@ -3225,7 +3317,196 @@ document.getElementById('dBody').addEventListener('keydown', e => {
   i = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : Math.max(0, Math.min(n - 1, i + (e.key === 'ArrowLeft' ? -1 : 1)));
   rsShow(svg, i);
 });
+// ---------- the world's money, debt and dollars: one bar per year, split into parts, each part named beside the last bar ----------
+function worldChart(k) {
+  const def = WORLD[k], R = worldRows(k), N = def.n.length;
+  let keys = Object.keys(R).sort();
+  const last = keys[keys.length - 1];
+  if (chartRange !== 'all') { const cut = `${+last.slice(0, 4) - +chartRange}${last.slice(4)}`; keys = keys.filter(q => q >= cut); }
+  if (chartMode === 'yearly' && last.length > 4) { const by = {}; for (const q of keys) by[q.slice(0, 4)] = q; const y = Object.values(by); if (y.length >= 3) keys = y; }
+  if (keys.length < 2) return '<p class="note">Not enough history for this range.</p>';
+  const rows = keys.map(q => R[q].slice(0, N)), totals = rows.map(v => v.reduce((a, x) => a + x, 0)), n = keys.length;
+  const narrow = innerWidth <= 820, W = narrow ? 400 : 760, H = narrow ? 290 : 400, L0 = narrow ? 40 : 52, R0 = narrow ? 108 : 150, T0 = 26, B0 = 26, PW = W - L0 - R0, PH = H - T0 - B0;
+  const yMax = Math.max(...totals) * 1.02, band = PW / n, bw = Math.max(1, Math.min(band * 0.8, 46)), gap = bw > 4 ? (narrow ? 1 : 1.5) : 0;
+  const X = i => L0 + band * (i + 0.5), Y = v => T0 + PH * (1 - v / yMax);
+  const step = niceStep(yMax / 5), ticks = []; for (let v = 0; v <= yMax + 1e-9; v += step) ticks.push(v);
+  let marks = '';
+  rows.forEach((v, i) => { let b = 0; v.forEach((x, j) => { const y1 = Y(b + x), h = Y(b) - y1; b += x; marks += `<rect x="${(X(i) - bw / 2).toFixed(1)}" y="${(y1 + (j < N - 1 ? gap : 0)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0.5, h - (j < N - 1 ? gap : 0)).toFixed(1)}" fill="${WORLD_C[j]}"/>`; }); });
+  // totals: above every bar when there is room, otherwise the first and the last
+  const lab = i => `<text x="${(i || band >= 44 ? X(i) : X(0) - bw / 2).toFixed(1)}" y="${(Math.min(...totals.map((v, j) => (i ? Math.abs(X(j) - X(i)) < 22 + bw / 2 : X(j) - X(i) < 48) || j === i ? Y(v) : H)) - 6).toFixed(1)}" text-anchor="${i || band >= 44 ? 'middle' : 'start'}" font-size="${narrow ? 11 : 12.5}" font-weight="700" fill="var(--text)">${band < (narrow ? 34 : 44) || totals[i] < 10 ? fmt(totals[i], 'T', true) : '$' + Math.round(totals[i]) + 'T'}</text>`;
+  const labs = band >= (narrow ? 34 : 44) ? keys.map((q, i) => lab(i)).join('') : lab(0) + lab(n - 1);
+  // names beside the last bar, at the height of their part, pushed apart where they would touch
+  const lv = rows[n - 1], sep = narrow ? 31 : 36, at = []; let b = 0;
+  lv.forEach((x, j) => { at.push(Y(b + x / 2)); b += x; });
+  for (let j = 1; j < N; j++) at[j] = Math.min(at[j], at[j - 1] - sep);
+  if (at[N - 1] < T0 + 8) { at[N - 1] = T0 + 8; for (let j = N - 2; j >= 0; j--) at[j] = Math.max(at[j], at[j + 1] + sep); }
+  const nx = W - R0 + (narrow ? 4 : 10);
+  const names = def.n.map((l, j) => `<rect x="${nx}" y="${(at[j] - 10).toFixed(1)}" width="${narrow ? 8 : 10}" height="${narrow ? 8 : 10}" rx="2" fill="${WORLD_C[j]}"/><text x="${nx + (narrow ? 12 : 16)}" y="${(at[j] - 1).toFixed(1)}" font-size="${narrow ? 11 : 13}" font-weight="600" fill="var(--text)">${esc(l)}</text><text x="${nx + (narrow ? 12 : 16)}" y="${(at[j] + (narrow ? 12 : 15)).toFixed(1)}" font-size="${narrow ? 11 : 12.5}" fill="var(--muted)">${fmt(lv[j], 'T')} · ${Math.round(lv[j] / totals[n - 1] * 100)}%</text>`).join('');
+  const years = [...new Set(keys.map(q => q.slice(0, 4)))], every = yearStep(years.length, narrow ? 6 : 10), xt = [];
+  keys.forEach((q, i) => { if ((i === 0 || q.slice(0, 4) !== keys[i - 1].slice(0, 4)) && +q.slice(0, 4) % every === 0) xt.push([q, i]); });
+  if (!xt.length || xt[xt.length - 1][0].slice(0, 4) !== last.slice(0, 4)) { while (xt.length && X(n - 1) - X(xt[xt.length - 1][1]) < 34) xt.pop(); xt.push([last, n - 1]); }
+  const data = { keys, kind: 'bar', n, L0, PW, T0, PH, W, H, rows: def.n.map((l, j) => [l, rows.map(v => v[j]), 'T']), share: totals, total: totals, totalL: 'Total', colors: WORLD_C };
+  const say = def.say(ymLabel(last), lv, totals[n - 1], R[last]);
+  const table = `<details class="ctable"><summary>Show as table</summary><div class="ctable-wrap"><table><caption class="sr-only">${esc(M[k].l)}, in trillions of US dollars</caption><thead><tr><th scope="col">Date</th>${def.n.map(l => `<th scope="col">${esc(l)}</th>`).join('')}<th scope="col">Total</th></tr></thead><tbody>${keys.map((q, i) => `<tr><th scope="row">${qLabel(q)}</th>${rows[i].map(v => `<td>${fmt(v, 'T')}</td>`).join('')}<td>${fmt(totals[i], 'T')}</td></tr>`).reverse().join('')}</tbody></table></div></details>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(M[k].l + '. ' + say.replace(/<[^>]+>/g, ''))}" data-keys='${JSON.stringify(keys)}' data-custom='${JSON.stringify(data).replace(/'/g, '&#39;')}'>
+    ${ticks.map(t => `<line x1="${L0}" x2="${W - R0}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="var(--line)"/><text x="${L0 - 6}" y="${(Y(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--muted)">${t ? fmt(t, 'T', true) : '0'}</text>`).join('')}
+    ${xt.map(([q, i]) => `<text x="${X(i).toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="11" fill="var(--muted)">${q.slice(0, 4)}</text>`).join('')}
+    ${marks}${labs}${names}
+    <line class="xh" x1="0" x2="0" y1="${T0}" y2="${H - B0}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>
+    <rect x="${L0}" y="${T0}" width="${PW}" height="${PH}" fill="transparent"/>
+  </svg><p class="world-say">${say}</p>${table}
+  <p class="chart-src">Source: ${sourceHtml(k, keys)}${releaseText(k) ? `<br><span class="rel">${esc(releaseText(k))}</span>` : ''}</p>`;
+}
+// Spending (money x velocity) and production (real GDP), growth per year; the shaded gap between them is inflation.
+// The buttons show or hide each line; the gap can also be drawn as a line of its own, to compare with the CPI.
+const DV = [['Spending', '#257de0'], ['Production', '#00a884'], ['Inflation (the gap)', '#f47230'], ['CPI inflation', '#7c3aed']], DV_COL = [0, 1, 2, 5];
+const dvShow = new Set([0, 1]);
+function driversChart() {
+  const k = 'inf_drivers', R = (D.meta.money || {}).drivers || {};
+  let keys = Object.keys(R).sort();
+  const last = keys[keys.length - 1];
+  if (chartRange !== 'all') keys = keys.filter(y => +y >= +last - +chartRange);
+  if (keys.length < 2) return '<p class="note">Not enough history for this range.</p>';
+  const n = keys.length, S = [0, 1, 2, 3, 4, 5].map(j => keys.map(y => R[y][j] ?? null)), pc = v => v == null ? '—' : fmt(v, 'pct'), on = [...dvShow].sort(), line = d => S[DV_COL[d]];
+  const narrow = innerWidth <= 820, W = narrow ? 400 : 760, H = narrow ? 290 : 400, L0 = narrow ? 36 : 46, R0 = narrow ? 118 : 160, T0 = 14, B0 = 26, PW = W - L0 - R0, PH = H - T0 - B0;
+  const all = (on.length ? on : [0, 1]).flatMap(line).filter(v => v != null), lo = Math.min(0, Math.floor(Math.min(...all) / 2) * 2), hi = Math.ceil(Math.max(...all) / 2) * 2;
+  const X = i => L0 + PW * i / (n - 1), Y = v => T0 + PH * (hi - v) / (hi - lo);
+  const step = niceStep((hi - lo) / 6), ticks = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) ticks.push(v);
+  const at = (i, a) => `${X(i).toFixed(1)},${Y(a[i]).toFixed(1)}`, idx = keys.map((y, i) => i), shade = dvShow.has(0) && dvShow.has(1);
+  const gap = shade ? `<path d="M${idx.map(i => at(i, S[0])).join('L')}L${[...idx].reverse().map(i => at(i, S[1])).join('L')}Z" fill="${DV[2][1]}" fill-opacity=".28"/>` : '';
+  const endOf = a => { let i = n - 1; while (i > 0 && a[i] == null) i--; return i; };
+  const marks = gap + [1, 0, 2, 3].filter(d => dvShow.has(d)).map(d => { const a = line(d), e = endOf(a); return `<path d="${idx.map(i => a[i] == null ? '' : (i && a[i - 1] != null ? 'L' : 'M') + at(i, a)).join('')}" fill="none" stroke="${DV[d][1]}" stroke-width="2.6"${d === 3 ? ' stroke-dasharray="6 4"' : ''} stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(e).toFixed(1)}" cy="${Y(a[e]).toFixed(1)}" r="4" fill="${DV[d][1]}" stroke="var(--panel)" stroke-width="1.5"/>`; }).join('');
+  // names beside the last year, from high to low, pushed apart where they would touch
+  const lab = on.map(d => [DV[d][0], DV[d][1], line(d)[endOf(line(d))], null]); lab.forEach(l => { l[3] = Y(l[2]); });
+  if (shade && !dvShow.has(2)) lab.push(['Gap = inflation', DV[2][1], S[2][n - 1], Y((S[0][n - 1] + S[1][n - 1]) / 2)]);
+  lab.sort((a, b) => a[3] - b[3]);
+  const sep = narrow ? 32 : 38, fs = narrow ? 11 : 13, nx = W - R0 + (narrow ? 9 : 14);
+  let prev = -1e9; for (const l of lab) { l[3] = Math.max(l[3], prev + sep, T0 + 10); prev = l[3]; }
+  let next = H - B0 - 14 + sep; for (const l of [...lab].reverse()) { l[3] = Math.min(l[3], next - sep); next = l[3]; }
+  const names = lab.map(([l, c, v, y]) => `<rect x="${nx}" y="${(y - 9).toFixed(1)}" width="8" height="8" rx="2" fill="${c}"/><text x="${nx + 12}" y="${(y - 1).toFixed(1)}" font-size="${fs}" font-weight="600" fill="var(--text)">${l}</text><text x="${nx + 12}" y="${(y + (narrow ? 12 : 15)).toFixed(1)}" font-size="${fs}" fill="var(--muted)">${pc(v)}</text>`).join('');
+  const every = yearStep(n, narrow ? 6 : 10), xt = [];
+  keys.forEach((y, i) => { if (+y % every === 0) xt.push([y, i]); });
+  if (!xt.length || xt[xt.length - 1][0] !== last) { while (xt.length && X(n - 1) - X(xt[xt.length - 1][1]) < 34) xt.pop(); xt.push([last, n - 1]); }
+  const data = { keys, kind: 'line', n, L0, PW, T0, PH, W, H, skip: 1, rows: [['Velocity', S[4], 'pct'], ['Money', S[3], 'pct'], ['CPI inflation', S[5], 'pct'], ['Inflation (the gap)', S[2], 'pct'], ['Production (real GDP)', S[1], 'pct'], ['Spending (money × velocity)', S[0], 'pct']], colors: ['#94a3b8', '#94a3b8', DV[3][1], DV[2][1], DV[1][1], DV[0][1]] };
+  const lv = R[last], both = idx.filter(i => S[5][i] != null), avg = a => both.reduce((s, i) => s + a[i], 0) / both.length;
+  const say = !on.length ? 'Nothing is selected. Pick one or more lines above the chart.' : on.length === 1 && on[0] === 3 && both.length ? `From ${keys[both[0]]} to ${keys[both[both.length - 1]]}, CPI inflation averaged <b>${pc(avg(S[5]))}</b> a year. To compare, also select “Inflation (the gap)”.` : dvShow.has(3) && both.length ? `From ${keys[both[0]]} to ${keys[both[both.length - 1]]}, the gap averaged <b>${pc(avg(S[2]))}</b> a year and CPI inflation averaged <b>${pc(avg(S[5]))}</b>. In a typical year they were about <b>${(both.reduce((s, i) => s + Math.abs(S[2][i] - S[5][i]), 0) / both.length).toFixed(1)} points</b> apart.`
+    : `In ${last}, spending grew <b>${pc(lv[0])}</b> and production grew <b>${pc(lv[1])}</b>. The gap, about <b>${pc(lv[2])}</b>, is inflation.`;
+  const pick = `<div class="dm-pick" role="group" aria-label="Show or hide lines">${DV.map(([l, c], d) => `<button type="button" data-dv="${d}" aria-pressed="${dvShow.has(d)}"><i style="border-top:3px ${d === 3 ? 'dashed' : 'solid'} ${c}"></i>${l}${dvShow.has(d) ? '<span aria-hidden="true" style="margin-left:6px;opacity:.65">✕</span>' : ''}</button>`).join('')}<button type="button" data-dv="${on.length ? 'none' : 'all'}">${on.length ? 'Deselect all' : 'Select all'}</button></div>`;
+  const table = `<details class="ctable"><summary>Show as table</summary><div class="ctable-wrap"><table><caption class="sr-only">${esc(M[k].l)}</caption><thead><tr><th scope="col">Year</th>${['Money', 'Velocity', 'Spending', 'Production', 'Inflation (gap)', 'CPI'].map(l => `<th scope="col">${l}</th>`).join('')}</tr></thead><tbody>${keys.map((y, i) => `<tr><th scope="row">${y}</th>${[3, 4, 0, 1, 2, 5].map(j => `<td>${pc(S[j][i])}</td>`).join('')}</tr>`).reverse().join('')}</tbody></table></div></details>`;
+  return `${pick}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(M[k].l + '. ' + say.replace(/<[^>]+>/g, ''))}" data-keys='${JSON.stringify(keys)}' data-custom='${JSON.stringify(data)}'>
+    ${ticks.map(t => `<line x1="${L0}" x2="${W - R0}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="${Math.abs(t) < 1e-9 ? 'var(--muted)' : 'var(--line)'}"/><text x="${L0 - 6}" y="${(Y(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--muted)">${+t.toFixed(1)}%</text>`).join('')}
+    ${xt.map(([y, i]) => `<text x="${X(i).toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="11" fill="var(--muted)">${y}</text>`).join('')}
+    ${marks}${names}${on.length ? '' : `<text x="${L0 + PW / 2}" y="${T0 + PH / 2}" text-anchor="middle" font-size="14" fill="var(--muted)">Pick a line above</text>`}
+    <line class="xh" x1="0" x2="0" y1="${T0}" y2="${H - B0}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>
+    <rect x="${L0}" y="${T0}" width="${PW}" height="${PH}" fill="transparent"/>
+  </svg><p class="world-say">${say}</p>${table}
+  <p class="chart-src">Source: ${sourceHtml(k, keys)}${releaseText(k) ? `<br><span class="rel">${esc(releaseText(k))}</span>` : ''}</p>`;
+}
+// What if? Inflation over the next 12 months from the reader's own money, velocity and production growth (sliders)
+const whatIf = (m, v, p) => ((1 + m / 100) * (1 + v / 100) / (1 + p / 100) - 1) * 100;
+const WI_LIM = { m: [-5, 20], v: [-17, 11], p: [-4, 9] };
+let wiSet = null; // the reader's numbers; null: the starting ones
+function whatIfNow() {
+  const o = D.meta.money || {}, R = o.drivers || {}, ys = Object.keys(R).sort(), lm = Object.keys(o.level_m || {}).sort().pop(), g = o.gap_now || [], r1 = x => Math.round(x * 10) / 10;
+  const money = r1((o.level_m[lm] / o.level_m[`${lm.slice(0, 4) - 1}${lm.slice(4)}`] - 1) * 100), prod = r1(ys.slice(-10).reduce((s, y) => s + R[y][1], 0) / 10), swing = r1(ys.reduce((s, y) => s + Math.abs(R[y][4]), 0) / ys.length);
+  const avg = (j, n) => { const a = ys.slice(-n); return a.reduce((s, y) => s + R[y][j], 0) / a.length; }, mean = n => [avg(3, n), avg(4, n), avg(1, n)];
+  const cases = [['Default (historical average)', ...mean(ys.length)], ['Last 10 years', ...mean(10)], ['Right now', g[2], g[3], g[4]], ['Velocity slows down', money, -swing, prod], ['Velocity speeds up', money, swing, prod]];
+  const [m, v, p] = wiSet || cases[0].slice(1);
+  return { q: g[0], gap: g[1], lm, money, prod, swing, cases, m, v, p, nowV: r1(g[3]), nowP: r1(g[4]), avgs: mean(ys.length), R, ys };
+}
+function whatIfDraw(w) {
+  const narrow = innerWidth <= 820, W = narrow ? 400 : 760, H = narrow ? 270 : 360, L0 = narrow ? 34 : 44, R0 = narrow ? 10 : 16, T0 = 14, B0 = 26, PW = W - L0 - R0, PH = H - T0 - B0, C = ['#257de0', '#f47230'];
+  const last = w.ys[w.ys.length - 1], ys = chartRange === 'all' ? w.ys : w.ys.filter(y => +y >= +last - +chartRange), n = ys.length, r = whatIf(w.m, w.v, w.p), pc = v => fmt(v, 'pct');
+  const lows = [whatIf(w.money, -w.swing, w.prod), whatIf(w.money, w.swing, w.prod)], all = [...ys.map(y => w.R[y][2]), w.gap, r, ...lows, 0], lo = Math.floor(Math.min(...all) / 2) * 2, hi = Math.ceil((Math.max(...all) + .6) / 2) * 2;
+  const next = narrow ? 104 : 170, XN = W - R0 - next, XE = XN + next * .62, X = i => L0 + (XN - L0) * i / n, Y = v => T0 + PH * (hi - v) / (hi - lo), fs = narrow ? 11 : 13;
+  const step = niceStep((hi - lo) / 6), ticks = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) ticks.push(v);
+  const f1 = v => v.toFixed(1), every = yearStep(n, narrow ? 5 : 9), xt = [];
+  ys.forEach((y, i) => { if (+y % every === 0 && (y === last || X(n - 1) - X(i) > 34)) xt.push([y, i]); }); if (!xt.some(q => q[0] === last)) xt.push([last, n - 1]);
+  const nq = `${+w.q.slice(0, 4) + 1}${w.q.slice(4)}`, keys = [...ys, w.q, nq], past = [...ys.map(y => w.R[y][2]), w.gap, null], fut = [...ys.map(() => null), null, Math.round(r * 100) / 100];
+  const data = { keys, kind: 'line', n: n + 2, L0, PW, T0, PH, W, H, skip: 1, xs: [...ys.map((y, i) => +f1(X(i))), +f1(XN), +f1(XE)], rows: [['With your numbers', fut, 'pct'], ['Inflation', past, 'pct']], colors: [C[1], C[0]] };
+  const words = (x, y, t, a, b) => `<text x="${f1(x)}" y="${f1(y)}" text-anchor="${a}" font-size="${b ? fs : fs - 1}" font-weight="${b ? 700 : 400}" fill="var(--${b ? 'text' : 'muted'})" stroke="var(--panel)" stroke-width="3" paint-order="stroke">${t}</text>`;
+  const inner = `<rect x="${f1(XN + 5)}" y="${T0}" width="${f1(next - 5)}" height="${PH}" fill="${C[1]}" fill-opacity=".1"/>${words((XN + 5 + W - R0) / 2, T0 + 16, 'Next 12 months', 'middle', 1)}
+    ${ticks.map(t => `<line x1="${L0}" x2="${W - R0}" y1="${f1(Y(t))}" y2="${f1(Y(t))}" stroke="${Math.abs(t) < 1e-9 ? 'var(--muted)' : 'var(--line)'}"/><text x="${L0 - 6}" y="${f1(Y(t) + 3.5)}" text-anchor="end" font-size="11" fill="var(--muted)">${+t.toFixed(1)}%</text>`).join('')}
+    ${xt.map(([y, i]) => `<text x="${f1(X(i))}" y="${H - 7}" text-anchor="middle" font-size="11" fill="var(--muted)">${y}</text>`).join('')}
+    ${lows.map((z, i) => `<path d="M${f1(XN)},${f1(Y(w.gap))}L${f1(XE)},${f1(Y(z))}" stroke="var(--muted)" stroke-opacity=".6" stroke-width="1.6" stroke-dasharray="2 5" fill="none"/>${Math.abs(Y(z) - Y(r)) < 24 ? '' : words(XE + 7, Y(z) + 4, i ? 'faster' : 'slower', 'start')}`).join('')}
+    <path d="M${ys.map((y, i) => `${f1(X(i))},${f1(Y(w.R[y][2]))}`).join('L')}L${f1(XN)},${f1(Y(w.gap))}" fill="none" stroke="${C[0]}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M${f1(XN)},${f1(Y(w.gap))}L${f1(XE)},${f1(Y(r))}" fill="none" stroke="${C[1]}" stroke-width="3" stroke-dasharray="8 5"/>
+    <circle cx="${f1(XN)}" cy="${f1(Y(w.gap))}" r="4.5" fill="${C[0]}" stroke="var(--panel)" stroke-width="1.5"/>
+    <circle cx="${f1(XE)}" cy="${f1(Y(r))}" r="5.5" fill="${C[1]}" stroke="var(--panel)" stroke-width="1.5"/>${words(XE, Y(r) + (Y(r) < T0 + 44 ? 21 : -11), pc(r), 'middle', 1)}
+    <line class="xh" x1="0" x2="0" y1="${T0}" y2="${H - B0}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>
+    <rect x="${L0}" y="${T0}" width="${PW}" height="${PH}" fill="transparent"/>`;
+  return { inner, W, H, keys, data, say: `With these numbers, inflation would be about <b>${pc(r)}</b> over the next 12 months.` };
+}
+const wiOn = (w, c) => Math.abs(c[1] - w.m) + Math.abs(c[2] - w.v) + Math.abs(c[3] - w.p) < .01;
+const wiYear = w => w.ys.find(y => wiOn(w, ['', w.R[y][3], w.R[y][4], w.R[y][1]])) || '';
+const wiNum = (id, v) => `${id === 'v' && v >= .05 ? '+' : ''}${v.toFixed(1).replace('-0.0', '0.0')}%`;
+function whatIfChart() {
+  const o = D.meta.money || {}, k = 'inf_whatif';
+  if (!o.gap_now || !o.gap_now.length || !o.level_m || !o.drivers) return '<p class="note">Not available right now.</p>';
+  const w = whatIfNow(), d = whatIfDraw(w), pc = v => fmt(v, 'pct'), at = v => pc(whatIf(w.money, v, w.prod)), was = v => ` · average since ${w.ys[0]}: ${pc(v)}`;
+  const slide = (id, l, v, s) => `<label class="kpi" style="cursor:default;display:block"><span>${l}</span><b data-wi-v="${id}">${wiNum(id, v)}</b><input type="range" data-wi="${id}" min="${WI_LIM[id][0]}" max="${WI_LIM[id][1]}" step="0.1" value="${v}" style="width:100%;margin:8px 0 4px;accent-color:#257de0"><small style="display:block;color:var(--muted);font-size:11.5px">${s}</small></label>`;
+  return `<div class="dm-pick" role="group" aria-label="Ready-made cases">${w.cases.map((c, i) => `<button type="button" data-wi-case="${i}" aria-pressed="${wiOn(w, c)}">${i ? '' : '↺ '}${c[0]}</button>`).join('')}<select data-wi-year aria-label="Use the real numbers of a past year" style="font:inherit;font-size:12.5px;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 10px;max-width:100%"><option value="">Use a past year…</option>${[...w.ys].reverse().map(y => `<option value="${y}"${wiYear(w) === y ? ' selected' : ''}>${y} (inflation ${pc(w.R[y][2])})</option>`).join('')}</select></div>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0">${slide('m', 'Money growth', w.m, `Now: ${pc(w.money)} (${ymLabel(w.lm)})${was(w.avgs[0])}`)}${slide('v', 'Velocity change', w.v, `Now: ${pc(w.nowV)} (${qLabel(w.q)})${was(w.avgs[1])}`)}${slide('p', 'Production growth', w.p, `Now: ${pc(w.nowP)} (${qLabel(w.q)})${was(w.avgs[2])}`)}</div>
+  <p class="world-say" data-wi-say aria-live="polite">${d.say}</p>
+  <svg viewBox="0 0 ${d.W} ${d.H}" role="img" aria-label="${esc(M[k].l)}" data-keys='${JSON.stringify(d.keys)}' data-custom='${JSON.stringify(d.data)}'>${d.inner}</svg>
+  <p class="note" style="margin:8px 0"><b>This is a what-if tool, not a prediction.</b> Velocity is the hard part: nobody can predict it well. In a typical year it moves about ${w.swing.toFixed(1)}% up or down, enough to turn ${at(0)} inflation into ${at(-w.swing)} or ${at(w.swing)}.</p>
+  <p class="chart-src">Source: ${sourceHtml(k, d.keys.slice(0, -1))}${releaseText(k) ? `<br><span class="rel">${esc(releaseText(k))}</span>` : ''}</p>`;
+}
+// (moving a slider redraws only the line and the answer, so the slider keeps the finger or the keyboard)
+document.getElementById('dBody').addEventListener('input', e => {
+  const s = e.target.closest('[data-wi]'); if (!s) return;
+  const w = whatIfNow(), box = s.closest('.chart') || document.getElementById('dBody'); w[s.dataset.wi] = +s.value; wiSet = [w.m, w.v, w.p];
+  const d = whatIfDraw(w), svg = box.querySelector('svg[data-custom]'); svg.innerHTML = d.inner; svg.dataset.custom = JSON.stringify(d.data);
+  box.querySelector(`[data-wi-v="${s.dataset.wi}"]`).textContent = wiNum(s.dataset.wi, +s.value); box.querySelector('[data-wi-say]').innerHTML = d.say;
+  box.querySelectorAll('[data-wi-case]').forEach((b, i) => b.setAttribute('aria-pressed', wiOn(w, w.cases[i])));
+  box.querySelector('[data-wi-year]').value = wiYear(w);
+});
+document.getElementById('dBody').addEventListener('change', e => {
+  const s = e.target.closest('[data-wi-year]'); if (!s) return;
+  const r = whatIfNow().R[s.value]; wiSet = r ? [r[3], r[4], r[1]] : null;
+  renderDrawer(); const f = document.querySelector('[data-wi-year]'); if (f) f.focus({ preventScroll: true });
+});
+// Debt for every $1 of money: one line for the world and one for each big currency, each named at its end
+function debtMoneyChart() {
+  const k = 'debt_money', R = debtMoney(), N = DM.n.length;
+  let keys = Object.keys(R).sort();
+  const last = keys[keys.length - 1];
+  const show = dmPick.size ? [...dmPick].sort() : DM.n.map((l, j) => j);
+  keys = keys.filter(y => show.some(j => R[y][j] != null) && (chartRange === 'all' || +y >= +last - +chartRange));
+  if (keys.length < 2) return '<p class="note">Not enough history for this range.</p>';
+  const n = keys.length, lines = DM.n.map((l, j) => keys.map(y => R[y][j])), lv = R[last];
+  const narrow = innerWidth <= 820, W = narrow ? 400 : 760, H = narrow ? 290 : 400, L0 = narrow ? 34 : 46, R0 = narrow ? 108 : 150, T0 = 18, B0 = 26, PW = W - L0 - R0, PH = H - T0 - B0;
+  const yMax = Math.max(...show.flatMap(j => lines[j]).map(v => v || 0)) * 1.08, X = i => L0 + PW * i / (n - 1), Y = v => T0 + PH * (1 - v / yMax);
+  const step = niceStep(yMax / 5), ticks = []; for (let v = 0; v <= yMax + 1e-9; v += step) ticks.push(v);
+  const marks = [1, 2, 3, 4, 0].filter(j => show.includes(j)).map(j => `<path d="${lines[j].map((v, i) => v == null ? '' : `${i && lines[j][i - 1] != null ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join('')}" fill="none" stroke="${DM.c[j]}" stroke-width="${j ? 2.4 : 3.6}" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(n - 1).toFixed(1)}" cy="${Y(lv[j]).toFixed(1)}" r="4" fill="${DM.c[j]}" stroke="var(--panel)" stroke-width="1.5"/>`).join('');
+  // names at the end of each line, pushed apart where they would touch
+  const sep = narrow ? 31 : 36, order = [...show].sort((a, b) => lv[b] - lv[a]), at = {};
+  let prev = -1e9; for (const j of order) { at[j] = Math.max(Y(lv[j]), prev + sep, T0 + 8); prev = at[j]; }
+  let next = H - B0 - 12 + sep; for (const j of [...order].reverse()) { at[j] = Math.min(at[j], next - sep); next = at[j]; }
+  const nx = W - R0 + (narrow ? 10 : 16), fs = narrow ? 11 : 13;
+  const names = show.map(j => [DM.n[j], j]).map(([l, j]) => `<rect x="${nx}" y="${(at[j] - 9).toFixed(1)}" width="8" height="8" rx="2" fill="${DM.c[j]}"/><text x="${nx + 12}" y="${(at[j] - 1).toFixed(1)}" font-size="${fs}" font-weight="600" fill="var(--text)">${esc(l)}</text><text x="${nx + 12}" y="${(at[j] + (narrow ? 12 : 15)).toFixed(1)}" font-size="${fs}" fill="var(--muted)">${fmt(lv[j], 'per1')}</text>`).join('');
+  const every = yearStep(n, narrow ? 6 : 10), xt = [];
+  keys.forEach((y, i) => { if (+y % every === 0) xt.push([y, i]); });
+  if (!xt.length || xt[xt.length - 1][0] !== last) { while (xt.length && X(n - 1) - X(xt[xt.length - 1][1]) < 34) xt.pop(); xt.push([last, n - 1]); }
+  const tipOrder = [...order].reverse();
+  const data = { keys, kind: 'line', n, L0, PW, T0, PH, W, H, skip: 1, rows: tipOrder.map(j => [DM.n[j], lines[j], 'per1']), colors: tipOrder.map(j => j ? DM.c[j] : '#ffffff') };
+  const say = dmPick.size ? `At the end of ${last}, for every $1 of ${show.map(j => `${DM.of[j]} there was about <b>${fmt(lv[j], 'per1')}</b> of debt`).join('; for every $1 of ')}. This is our own unofficial estimate.` : `At the end of ${last} there was about <b>${fmt(lv[0], 'per1')}</b> of debt for every $1 of money in the world. For the US dollar it was <b>${fmt(lv[1], 'per1')}</b>. This is our own unofficial estimate.`;
+  const table = `<details class="ctable"><summary>Show as table</summary><div class="ctable-wrap"><table><caption class="sr-only">${esc(M[k].l)}</caption><thead><tr><th scope="col">Year</th>${DM.n.map(l => `<th scope="col">${esc(l)}</th>`).join('')}</tr></thead><tbody>${keys.map((y, i) => `<tr><th scope="row">${y}</th>${lines.map(v => `<td>${v[i] == null ? '—' : fmt(v[i], 'per1')}</td>`).join('')}</tr>`).reverse().join('')}</tbody></table></div></details>`;
+  const pick = `<div class="dm-pick" role="group" aria-label="Choose which lines to show"><button type="button" data-dm="all" aria-pressed="${!dmPick.size}">All lines</button>${[0, 1, 3, 4, 2].map(j => `<button type="button" data-dm="${j}" aria-pressed="${dmPick.has(j)}"><i style="border-top:3px solid ${DM.c[j]}"></i>${esc(DM.n[j])}</button>`).join('')}</div>`;
+  return `${pick}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(M[k].l + '. ' + say.replace(/<[^>]+>/g, ''))}" data-keys='${JSON.stringify(keys)}' data-custom='${JSON.stringify(data)}'>
+    ${ticks.map(t => `<line x1="${L0}" x2="${W - R0}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="var(--line)"/><text x="${L0 - 6}" y="${(Y(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--muted)">${t ? '$' + +t.toFixed(2) : '0'}</text>`).join('')}
+    ${xt.map(([y, i]) => `<text x="${X(i).toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="11" fill="var(--muted)">${y}</text>`).join('')}
+    ${marks}${names}
+    <line class="xh" x1="0" x2="0" y1="${T0}" y2="${H - B0}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>
+    <rect x="${L0}" y="${T0}" width="${PW}" height="${PH}" fill="transparent"/>
+  </svg><p class="world-say">${say}</p>${table}
+  <p class="chart-src">Source: ${sourceHtml(k, keys)}${releaseText(k) ? `<br><span class="rel">${esc(releaseText(k))}</span>` : ''}</p>`;
+}
 function customChart(k, level, id, p) {
+  if (k === 'debt_money') return debtMoneyChart();
+  if (k === 'inf_drivers') return driversChart();
+  if (k === 'inf_whatif') return whatIfChart();
+  if (WORLD[k]) return worldChart(k);
   if (k === 'rstar_gap') return rstarChart();
   let src, keys, layers, line, kind, yFmt, yMax;
   if (k === 'rate_mix') {
@@ -3336,9 +3617,17 @@ function csvDownload(kind) {
   } else if (kind === 'chart' && openPlace && hist) {
     const { level, id } = openPlace, p = D[level][id], k = ui.metric, s = seriesFor(k, hist, p) || {};
     const ov = overlayKey && overlayKey !== k && !isLocked(overlayKey) ? seriesFor(overlayKey, hist, p) || {} : null;
+    if (k === 'inf_whatif') { const R = (D.meta.money || {}).drivers || {}, W = whatIfNow(); saveCsv(M[k].l, [['Year', 'Inflation (GDP price index) %'], ...Object.keys(R).sort().map(y => [y, R[y][2]]), [`Latest: ${qLabel(W.q)}`, W.gap], [], ['Your numbers for the next 12 months', '%'], ['Money growth', +W.m.toFixed(1)], ['Velocity change', +W.v.toFixed(1)], ['Production growth', +W.p.toFixed(1)], ['Inflation with these numbers', +whatIf(W.m, W.v, W.p).toFixed(1)], [], [`Source: ${sourceText(k)}`], [`Open Housing Atlas (openhousingatlas.com), downloaded ${new Date().toISOString().slice(0, 10)}`]]); return; }
+    if (k === 'inf_drivers') { const R = (D.meta.money || {}).drivers || {}; saveCsv(M[k].l, [['Year', 'Spending growth (money × velocity) %', 'Production growth (real GDP) %', 'Inflation (the gap) %', 'Money supply growth (M2) %', 'Velocity change %', 'CPI inflation %'], ...Object.keys(R).sort().map(y => [y, ...R[y].map(v => v == null ? '' : v)]), [], [`Source: ${sourceText(k)}`], [`Open Housing Atlas (openhousingatlas.com), downloaded ${new Date().toISOString().slice(0, 10)}`]]); return; }
+    if (k === 'debt_money') { const R = debtMoney(); saveCsv(M[k].l, [['Year', ...DM.n.map(x => `${x} (debt per $1 of money)`)], ...Object.keys(R).sort().map(y => [y, ...R[y].map(v => v == null ? '' : v)]), [], [`Source: ${sourceText(k)}`], [`Open Housing Atlas (openhousingatlas.com), downloaded ${new Date().toISOString().slice(0, 10)}`]]); return; }
+    if (WORLD[k]) { // stacked: one column per part of the bar
+      const R = worldRows(k), n = WORLD[k].n;
+      saveCsv(M[k].l, [[Object.keys(R)[0].length === 4 ? 'Year' : 'Month', ...n.map(x => `${x} ($ trillions)`), 'Total ($ trillions)'], ...Object.keys(R).sort().map(q => [q, ...n.map((x, i) => R[q][i]), s[q]]), [], [`Source: ${sourceText(k)}`], [`Open Housing Atlas (openhousingatlas.com), downloaded ${new Date().toISOString().slice(0, 10)}`]]);
+      return;
+    }
     const ks = [...new Set([...Object.keys(s), ...Object.keys(ov || {})])].sort();
-    saveCsv(`${placeName(level, p)}-${M[k].l}`, [[ks[0] && ks[0].length === 4 ? 'Year' : 'Month', M[k].l, ...(ov ? [M[overlayKey].l] : [])],
-      ...ks.map(x => [x, rawV(k, s[x]), ...(ov ? [rawV(overlayKey, ov[x])] : [])]), [], [placeName(level, p)], ...csvFoot([])]);
+    saveCsv(`${scopeName(k) || placeName(level, p)}-${M[k].l}`, [[ks[0] && ks[0].length === 4 ? 'Year' : 'Month', M[k].l, ...(ov ? [M[overlayKey].l] : [])],
+      ...ks.map(x => [x, rawV(k, s[x]), ...(ov ? [rawV(overlayKey, ov[x])] : [])]), [], [scopeName(k) || placeName(level, p)], ...(k === 'usd_owed' || overlayKey === 'usd_owed' ? [[`This chart: ${sourceText('usd_owed')}`]] : []), ...csvFoot([])]);
   }
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-csv]'); if (b) { e.preventDefault(); csvDownload(b.dataset.csv); } });
@@ -3368,7 +3657,7 @@ function exportChart() {
     const g = c.getContext('2d');
     g.scale(S, S);
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H + TOP + BOTTOM);
-    g.fillStyle = '#1e40af'; g.font = `700 20px ${font}`; g.fillText(placeName(level, p), 18, 30);
+    g.fillStyle = '#1e40af'; g.font = `700 20px ${font}`; g.fillText(scopeName(k) || placeName(level, p), 18, 30);
     g.fillStyle = '#111827'; g.font = `600 14px ${font}`;
     g.fillText(`${M[k].l}${svg.dataset.vals2 && overlayKey ? ` vs ${M[overlayKey].l}` : ''} · ${ymLabel(keys[0])} – ${ymLabel(keys[keys.length - 1])}`, 18, 54);
     g.drawImage(img, 0, TOP, W, H);
@@ -3381,7 +3670,7 @@ function exportChart() {
     c.toBlob(blob => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `${placeName(level, p)} - ${M[k].l}`.replace(/[^\w\s.-]+/g, '').replace(/\s+/g, ' ').trim() + '.png';
+      a.download = `${scopeName(k) || placeName(level, p)} - ${M[k].l}`.replace(/[^\w\s.-]+/g, '').replace(/\s+/g, ' ').trim() + '.png';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     }, 'image/png');
@@ -3411,13 +3700,13 @@ document.getElementById('dBody').addEventListener('mousemove', e => {
   if (svg.dataset.rstar) { rsHover(e, svg); return; }
   if (svg.dataset.custom) { // stacked charts: every layer's value for the quarter under the pointer
     const c = JSON.parse(svg.dataset.custom), r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) * c.W / r.width;
-    const i = Math.max(0, Math.min(c.n - 1, c.kind === 'bar' ? Math.floor((sx - c.L0) / (c.PW / c.n)) : Math.round((sx - c.L0) / c.PW * (c.n - 1))));
-    const cx = c.kind === 'bar' ? c.L0 + c.PW / c.n * (i + 0.5) : c.L0 + c.PW * i / (c.n - 1);
+    const i = Math.max(0, Math.min(c.n - 1, c.kind === 'bar' ? Math.floor((sx - c.L0) / (c.PW / c.n)) : c.xs ? c.xs.reduce((a, v, j) => Math.abs(v - sx) < Math.abs(c.xs[a] - sx) ? j : a, 0) : Math.round((sx - c.L0) / c.PW * (c.n - 1))));
+    const cx = c.xs ? c.xs[i] : c.kind === 'bar' ? c.L0 + c.PW / c.n * (i + 0.5) : c.L0 + c.PW * i / (c.n - 1);
     const xh = svg.querySelector('.xh'); xh.setAttribute('x1', cx); xh.setAttribute('x2', cx); xh.setAttribute('visibility', 'visible');
-    const q = c.keys[i], qLabel = q.length === 4 ? q : `Q${Math.ceil(+q.slice(5) / 3)} ${q.slice(0, 4)}`;
+    const q = c.keys[i];
     const t = svg.parentElement.querySelector('.ctip');
-    t.innerHTML = [`<b>${qLabel}</b>`, ...c.rows.slice().reverse().map(([l, v, f]) => `${esc(l)}: ${fmtC(v[i], f)}`),
-      c.total ? `Total home value: ${fmtC(c.total[i], 'T')}` : '', c.extra ? c.extra[i] : '', `<span class="gap">${esc(c.line[0])}: ${fmtC(c.line[1][i], c.line[2])}</span>`].filter(Boolean).join('<br>');
+    t.innerHTML = [`<b>${qLabel(q)}</b>`, ...c.rows.map(([l, v, f], j) => c.skip && v[i] == null ? '' : `${c.colors ? `<i class="dot" style="background:${c.colors[j]}"></i>` : ''}${esc(l)}: ${fmtC(v[i], f)}${c.share ? ` (${Math.round(v[i] / c.share[i] * 100)}%)` : ''}`).reverse(),
+      c.total ? `${c.totalL || 'Total home value'}: ${fmtC(c.total[i], 'T')}` : '', c.extra ? c.extra[i] : '', !c.line ? '' : `<span class="gap">${esc(c.line[0])}: ${fmtC(c.line[1][i], c.line[2])}</span>`].filter(Boolean).join('<br>');
     t.style.display = 'block';
     const px = cx * r.width / c.W, tw = t.offsetWidth;
     t.style.left = Math.max(0, Math.min(r.width - tw, px - tw / 2)) + 'px'; t.style.top = '4px';
@@ -3936,7 +4225,7 @@ document.getElementById('timePlay').addEventListener('click', () => {
 
 init();
 </script>
-<script src="/us/ask.js?v=20261222q"></script>
+<script src="/us/ask.js?v=20261224a"></script>
 <script src="/us/hoods.js"></script>
 <!-- Visitor counts (GoatCounter: no cookies, no personal data; stats at https://openhousingatlas.goatcounter.com) -->
 <script data-goatcounter="https://openhousingatlas.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>

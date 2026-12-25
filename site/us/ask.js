@@ -324,6 +324,15 @@ async function understand(q) {
     || findMetric(words, nq) || metricFromSearch(words);
   // everyday phrasings the words alone get wrong
   if (/\bhow old\b.*\b(homes?|houses?|housing)\b|\b(age of|older|old) (the )?(homes|houses|housing)\b|\byear built\b/.test(nq)) metric = 'year_built';
+  else if (/\binflation\b/.test(nq) && /\b(forecast\w*|project\w*|predict\w*|outlook|headed|heading|future|expect\w*|next year|going to|will|calculator|what if)\b/.test(nq) && M.inf_whatif) metric = 'inf_whatif';
+  else if (/\binflation\b/.test(nq) && /\b(velocity|cause\w*|driv\w+|why|production)\b/.test(nq) && M.inf_drivers) metric = 'inf_drivers';
+  else if (/\bvelocity\b/.test(nq) && M.vel) metric = 'vel';
+  else if (/\bdebts?\b/.test(nq) && /\b(money|currency|currencies|circulation|m2)\b/.test(nq) && /\b(ratio|per|every|vs|versus|compared|divided)\b/.test(nq) && M.debt_money) metric = 'debt_money';
+  else if (/\b(world|worlds|worldwide|global|globally|everyone|all countries)\b/.test(nq) && /\b(debts?|owes?|owed|borrowed|indebted)\b/.test(nq) && M.world_debt) metric = 'world_debt';
+  else if (/\b(euro ?dollars?|offshore dollars?)\b|\b(dollars?|usd|money)\b.*\b(outside|abroad|overseas)\b/.test(nq) && M.usd_world) metric = /\b(owes?|owed|debts?|borrow\w*|loans?)\b/.test(nq) ? 'usd_owed' : 'usd_world';
+  else if (/\b(world|worlds|worldwide|global|globally)\b/.test(nq) && /\b(dollars?|usd)\b/.test(nq) && M.usd_world) metric = 'usd_world';
+  else if (/\b(world|worlds|worldwide|global|globally)\b/.test(nq) && /\b(money|m2|cash)\b/.test(nq) && M.world_money) metric = M.world_money_all && /\b(unofficial|uncounted|real|true|actual|currency|currencies)\b/.test(nq) ? 'world_money_all' : 'world_money';
+  else if (/\b(money supply|m2)\b/.test(nq) && /\b(how much|how big|total|level|size|cumulative|trillions?)\b/.test(nq) && !/\b(grow\w*|growth|change|mortgages?|payments?|homes?|houses?|income)\b/.test(nq) && M.m2_level) metric = 'm2_level';
   else if (/\b(money supply|m2)\b/.test(nq) && /\b(mortgage|payments?)\b/.test(nq) && !/\b(rates?|debt|and|vs|versus)\b/.test(nq) && M.mtg_m2) metric = 'mtg_m2';
   else if (/\b(job market|labor market|economy|employment)\b/.test(nq) && (!metric || ['jobs', 'market_heat'].includes(metric))) metric = 'job_growth';
   else if (/\b(famil(y|ies)|kids|children)\b/.test(nq) && !/\bsingle.?family\b/.test(nq) && (!metric || /^(sfr|family_hh)/.test(metric))) metric = 'school_score';
@@ -347,6 +356,7 @@ async function understand(q) {
     const nb = { studio: 0, efficiency: 0, one: 1, two: 2, three: 3, four: 4 }[bm[1]] ?? +bm[1];
     metric = /\b(census|survey|acs)\b/.test(nq) && nb >= 3 ? `rent_${nb}br` : `fmr_${nb}br`;
   }
+  if (/^(usd_|world_|debt_money)/.test(metric) && !/\b(money|cash|dollars?|usd|euro ?dollars?|debts?|owes?|owed|borrow\w*|m2)\b/.test(nq)) metric = null; // "cheapest city in the world"
   // a figure for states only: "Wyoming" is the state, not the metro with Wyoming in its name
   if (metric === 'nw_gdp_st') for (const p of places) { const s = (p.cands || []).filter(c => c.level === 'state'); if (s.length) p.cands = s; }
   return { q, nq, toks, places, money, level, radius: rm ? Math.min(250, +rm[1]) : null, words, metric };
@@ -354,6 +364,8 @@ async function understand(q) {
 
 // ----- answering -----
 // Visitors asking about ★ Premium data get a short "this is Premium" answer; free questions are answered as usual.
+// figures that exist for the whole country (or the world) only, whatever place the question names
+const WHOLE = new Set(['nw_gdp', 'nw_pc', 'nw_med', 'm2_yoy', 'vel', 'inf_drivers', 'inf_whatif', 'm2_level', 'usd_world', 'usd_owed', 'world_money', 'world_money_all', 'world_debt', 'debt_money']);
 let last = { place: '', k: null }; // the last question's place and data point, for follow-ups
 async function answer(q) {
   // "net worth vs GDP" is one data point, not two to put on a chart
@@ -362,7 +374,7 @@ async function answer(q) {
   if (fu && (last.place || last.k)) {
     const u = await understand(q);
     const hasPlace = u.places.some(m => !m.us) || u.places.some(m => m.us);
-    if (!hasPlace && last.place && u.metric && !['nw_gdp', 'nw_pc', 'nw_med'].includes(u.metric)) q = q.replace(/[?.!\s]*$/, '') + ' in ' + last.place;
+    if (!hasPlace && last.place && u.metric && !WHOLE.has(u.metric)) q = q.replace(/[?.!\s]*$/, '') + ' in ' + last.place;
     else if (hasPlace && !u.metric && last.k && M[last.k] && /^\s*(and|what about|how about|what of|same for|same in|now|ok and|then)\b/i.test(q)) q = q.replace(/[?.!\s]*$/, '') + ' ' + shortLabel(last.k).toLowerCase();
   }
   const a = await answerAll(q);
@@ -422,7 +434,7 @@ async function answerAll(q) {
     if (c.level !== 'city') return chartAnswer(c, k, u);
   }
   // the nationwide figures that aren't interest rates: recession odds, household debt payments, bank lending, ...
-  if (metric && M[metric].national && !RATE_KEYS.has(metric) && (metric === 'nw_gdp' || metric === 'nw_pc' || metric === 'nw_med' || (!named.length && !within.length))) {
+  if (metric && M[metric].national && !RATE_KEYS.has(metric) && (WHOLE.has(metric) || (!named.length && !within.length))) {
     const r = await chartAnswer({ level: 'us', id: 'US' }, metric, u);
     // asked about a place, but this figure exists for the whole country only: say so first
     if ((metric === 'nw_pc' || metric === 'nw_med') && places.some(p => !p.us) && !locked(metric)) r.html = '<p>This figure is only published for the whole country, so here is the US.</p>' + r.html;
@@ -569,10 +581,10 @@ async function chartAnswer(c, k, u) {
   const pctLike = /^pct/.test(M[k].f) || M[k].d || /_yoy$|_pct$|_growth$/.test(k);
   const chg = pctLike ? `${b - a >= 0 ? 'up' : 'down'} ${Math.abs(b - a).toFixed(2).replace(/\.?0+$/, '')} percentage points`
     : a ? `${b >= a ? 'up' : 'down'} ${fmt(Math.abs(b / a - 1) * 100, 'pct')}` : '';
-  const say = `<p>${esc(M[k].l)} in ${plBtn(level, id, k, where)} went from <b>${fv(k, a)}</b> (${esc(lab(ks[0]))}) to <b>${fv(k, b)}</b> (${esc(lab(ks[ks.length - 1]))})${chg ? `, ${chg}` : ''}. ` +
+  const say = `<p>${scopeName(k) ? plBtn(level, id, k, M[k].l) : `${esc(M[k].l)} in ${plBtn(level, id, k, where)}`} went from <b>${fv(k, a)}</b> (${esc(lab(ks[0]))}) to <b>${fv(k, b)}</b> (${esc(lab(ks[ks.length - 1]))})${chg ? `, ${chg}` : ''}. ` +
     `Highest: ${fv(k, s[hi])} (${esc(lab(hi))}); lowest: ${fv(k, s[lo])} (${esc(lab(lo))}).</p>`;
   const art = saveArt({ title: `${M[k].l} · ${where}`, k, lines: [{ name: shortLabel(k), k, s }], since: ks[0].slice(0, 4) > Object.keys(s).sort()[0].slice(0, 4) ? ks[0].slice(0, 4) : null });
-  return { k, html: `<p class="ask-h">${esc(M[k].l)} · ${esc(level === 'us' ? 'United States' : nm(level, id))}</p>` + say + multiChart(art) +
+  return { k, html: `<p class="ask-h">${esc(M[k].l)} · ${esc(scopeName(k) || (level === 'us' ? 'United States' : nm(level, id)))}</p>` + say + multiChart(art) +
     `<p class="ask-note">Source: ${esc(src(k))}. The downloads show the full history; the PNG has the source and the site's name on it.</p>` + btns };
 }
 // "rent vs income", "home value and income", "mortgage rate compared to inflation": two different data points

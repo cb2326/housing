@@ -2524,6 +2524,279 @@ def nominal_gdp():
         return s
 
 
+# ---------- all the money, debt and dollars in the world (free charts: BIS data may only be shown without a charge) ----------
+BIS_BULK = "https://data.bis.org/static/bulk/{}_csv_col.zip"
+EURO_AREA = set("AUT BEL BGR CYP DEU ESP EST FIN FRA GRC HRV IRL ITA LTU LUX LVA MLT NLD PRT SVK SVN".split())
+# China's M2 at the end of the year (trillion yuan, People's Bank of China), for years the World Bank doesn't have yet.
+CHINA_M2 = {2025: 340.29}
+# The euro area's M2 at the end of the years before world_money() starts ($ trillions, European Central Bank)
+EURO_EARLY = {"1999": 4.098, "2000": 3.933}
+
+
+def bis_series(dataset, keep, timeout=60, tries=2):
+    """Series from one of the BIS's bulk files (one row per series, one column per quarter):
+    {keep(row as a dict of its codes): {"YYYY-MM": value}}, for the rows where keep() returns a name."""
+    zf = zipfile.ZipFile(io.BytesIO(fetch(BIS_BULK.format(dataset), f"bis_{dataset}.zip", PLAIN, timeout=timeout, tries=tries)))
+    out = {}
+    with zf.open(zf.namelist()[0]) as raw:
+        r = csv.reader(io.TextIOWrapper(raw, encoding="utf-8-sig"))
+        head = next(r)
+        codes = [(i, h) for i, h in enumerate(head) if re.fullmatch(r"[A-Z][A-Z0-9_]+", h)]
+        quarters = [(i, f"{h[:4]}-{int(h[6]) * 3:02d}") for i, h in enumerate(head) if re.fullmatch(r"\d{4}-Q[1-4]", h)]
+        for row in r:
+            name = keep({h: row[i] for i, h in codes})
+            if name:
+                out[name] = {q: v for i, q in quarters if i < len(row) and (v := num(row[i])) is not None}
+    return out
+
+
+def world_debt():
+    """Everything the world owes (governments, companies and households; not banks), quarterly since 2001 in $ trillions,
+    split by currency (our estimate from two BIS datasets): each country's own debt counts in its own currency (total
+    credit), and dollars, euros and yen borrowed by people outside those countries (global liquidity indicators) are moved
+    to that currency. {"debt": {"YYYY-MM": [dollar, yuan, euro, yen, others]}, "owed": {"YYYY-MM": $ borrowed outside the US}}"""
+    cached = load_dcache("world_debt.json") or {}
+    try:
+        g = bis_series("WS_GLI", lambda s: s["CURR_DENOM"] if s["CURR_DENOM"] == s["UNIT_MEASURE"] and s["BORROWERS_CTY"] == "3P"
+                       and s["BORROWERS_SECTOR"] == "N" and s["LENDERS_SECTOR"] == "A" and s["L_POS_TYPE"] == "I" and s["L_INSTR"] == "B" else None)
+        c = bis_series("WS_TC", lambda s: f"{s['BORROWERS_CTY']}.{s['UNIT_TYPE']}" if s["BORROWERS_CTY"] in ("5A", "US", "CN", "XM", "JP") and s["TC_BORROWERS"] == "C"
+                       and s["TC_LENDERS"] == "A" and s["TC_ADJUST"] == "A" and s["VALUATION"] == "M" and s["UNIT_TYPE"] in ("USD", "XDC") else None)
+        debt = {}
+        for q, total in sorted(c["5A.USD"].items()):  # (credit: $ billions; borrowed abroad: millions of the currency)
+            try:
+                usd = c["US.USD"][q] + g["USD"][q] / 1000
+                eur = c["XM.USD"][q] + g["EUR"][q] / 1000 * c["XM.USD"][q] / c["XM.XDC"][q]
+                jpy = c["JP.USD"][q] + g["JPY"][q] / 1000 * c["JP.USD"][q] / c["JP.XDC"][q]
+                parts = [usd, c["CN.USD"][q], eur, jpy]
+            except KeyError:
+                continue
+            parts.append(total - sum(parts))
+            if min(parts) <= 0:
+                raise ValueError(f"a negative share in {q}")
+            debt[q] = [round(x / 1000, 2) for x in parts]
+        # each home's own debt at the end of every year it is known, for the debt-to-money chart
+        home = {k: {q[:4]: round(v / 1000, 4) for q, v in c[a].items() if q[5:] == "12" and q >= "1959"}
+                for k, a in (("USD", "US.USD"), ("CNY", "CN.XDC"), ("EUR", "XM.USD"), ("JPY", "JP.XDC"))}
+        # China's and Japan's money in their own currency (trillions, World Bank), so exchange rates don't move their lines.
+        # (Japan's figures are counted another way before 2001: they fall 17% in one year)
+        own = dict(cached.get("own") or {})
+        try:
+            for x in json.loads(fetch(f"https://api.worldbank.org/v2/country/JPN;CHN/indicator/FM.LBL.BMNY.CN?date=1995:{date.today().year}&format=json&per_page=500", "wb_own_money.json", PLAIN, timeout=45, tries=2))[1]:
+                k = {"JPN": "JPY", "CHN": "CNY"}[x["countryiso3code"]]
+                if x["value"] and (k == "CNY" or x["date"] > "2000"):
+                    own.setdefault(k, {})[x["date"]] = round(x["value"] / 1e12, 2)
+        except Exception as e:
+            print(f"  (Japan's and China's own money not available: {e})")
+        owed = {q: round(v / 1e6, 3) for q, v in g["USD"].items()}
+        last = sum(debt[max(debt)])
+        if len(debt) < max(80, len(cached.get("debt") or {}) * 0.9) or not 200 < last < 600 or len(owed) < 100 or not 8 < owed[max(owed)] < 50:
+            raise ValueError(f"only {len(debt)} quarters, or an implausible total ({last})")
+        cached = {"debt": debt, "owed": owed, "home": home, "own": own, "cny": {q: round(c["CN.XDC"][q] / v, 4) for q, v in c["CN.USD"].items() if q >= "2000" and v and c["CN.XDC"].get(q)}}
+        save_dcache("world_debt.json", cached)
+    except Exception as e:
+        print(f"  (world debt not available: {e}); using the saved copy")
+    if cached:
+        q = max(cached["debt"])
+        print(f"  World debt {min(cached['debt'])} to {q}: ${sum(cached['debt'][q]):.1f}T, {cached['debt'][q][0]:.1f} of it in dollars; ${cached['owed'][max(cached['owed'])]:.1f}T owed outside the US")
+    return cached
+
+
+def money_abroad():
+    """Money that customers other than banks keep at a bank in another country, quarterly since 1995 in $ trillions (BIS
+    locational banking statistics, deposits and loans to banks): {currency: {quarter: amount}}, for
+    dollars, euros and yen, and "TO1" for every currency together.
+    The BIS file is big (about 125 MB), so it is only read when a new quarter should be out."""
+    off = load_dcache("world_abroad.json") or {}
+    y, m = (int(x) for x in max(off["USD"]).split("-")) if off else (1990, 12)
+    if date.today().toordinal() >= date(y + (m + 3 > 12), (m + 2) % 12 + 1, 28).toordinal() + 125:
+        try:
+            s = bis_series("WS_LBS_D_PUB", lambda s: s["L_DENOM"] if s["L_DENOM"] in ("USD", "EUR", "JPY", "TO1") and s["L_MEASURE"] == "S" and s["L_POSITION"] == "L"
+                           and s["L_INSTR"] == "G" and s["L_CURR_TYPE"] == "A" and s["L_PARENT_CTY"] == "5J" and s["L_REP_BANK_TYPE"] == "A"
+                           and s["L_REP_CTY"] == "5A" and s["L_CP_SECTOR"] == "N" and s["L_CP_COUNTRY"] == "5J" and s["L_POS_TYPE"] == "N" else None, timeout=120, tries=1)
+            new = {k: {q: round(v / 1e6, 3) for q, v in s[k].items()} for k in ("USD", "EUR", "JPY", "TO1")}
+            last = max(new["USD"])
+            if min(len(v) for v in new.values()) < max(80, len(off.get("USD") or {}) * 0.9) or not 3 < new["USD"][last] < new["TO1"][last] < 80:
+                raise ValueError(f"only {len(new['USD'])} quarters, or an implausible value")
+            off = new
+            save_dcache("world_abroad.json", off)
+        except Exception as e:
+            print(f"  (money in banks abroad not available: {e}); using the saved copy")
+    return off
+
+
+def world_dollars(m2, off):
+    """All the dollars in the world (estimate), quarterly since 1995 in $ trillions: [US money supply M2 (Federal Reserve),
+    dollars that customers keep at a bank in another country (see money_abroad)]. Some of the second part sits at banks in
+    the US and is in M2 too, while dollar accounts at a bank in the holder's own country are missing."""
+    mm = {k[:7]: v for k, v in (m2 or {}).items() if v}
+    out = {q: [round(mm[q] / 1000, 3), v] for q, v in sorted((off.get("USD") or {}).items()) if q in mm}
+    if out:
+        q = max(out)
+        print(f"  All dollars {min(out)} to {q}: ${out[q][0]:.1f}T in the US + ${out[q][1]:.1f}T in banks abroad")
+    return out
+
+
+def world_money(m2, cny):
+    """All the money in the world at the end of each year since 2001 (Japan counted its money another way before), in $ trillions (estimate): [US, China, euro area,
+    Japan, all other countries, how much of that is carried forward from a country's older figure]. US: Fed M2; euro area:
+    ECB M2; the others: World Bank broad money (% of GDP) x GDP. A country missing a year keeps its last known percentage."""
+    cached = load_dcache("world_money.json") or {}
+    try:
+        def ecb(key, name):
+            r = csv.DictReader(io.StringIO(fetch(f"https://data-api.ecb.europa.eu/service/data/{key}?format=csvdata", name, PLAIN, timeout=45, tries=2).decode("utf-8")))
+            return {x["TIME_PERIOD"]: float(x["OBS_VALUE"]) for x in r if x["OBS_VALUE"]}
+
+        def bank(path, name):
+            j = json.loads(fetch(f"https://api.worldbank.org/v2/{path}{'&' if '?' in path else '?'}format=json&per_page=20000", name, PLAIN, timeout=60, tries=3))
+            if j[0]["pages"] != 1:
+                raise ValueError("the World Bank sent more than one page")
+            return j[1]
+        eur, fx = ecb("BSI/M.U2.Y.V.M20.X.1.U2.2300.Z01.E", "ecb_m2.csv"), ecb("EXR/M.USD.EUR.SP00.E", "ecb_usd.csv")
+        # (the World Bank's figures for Syria are wrong: money worth 58 times GDP)
+        skip = EURO_AREA | {"USA", "SYR"} | {x["id"] for x in bank("country", "wb_countries.json") if x["region"]["id"] == "NA"}
+        ratio, gdp = {}, {}
+        for d, ind in ((ratio, "FM.LBL.BMNY.GD.ZS"), (gdp, "NY.GDP.MKTP.CD")):
+            for x in bank(f"country/all/indicator/{ind}?date=1983:{date.today().year}", f"wb_{ind}.json"):
+                if x["value"] is not None and x["countryiso3code"] and x["countryiso3code"] not in skip:
+                    d.setdefault(x["countryiso3code"], {})[int(x["date"])] = x["value"]
+        us, out = {k[:7]: v for k, v in (m2 or {}).items() if v}, {}
+        for y in range(2001, date.today().year):
+            dec = f"{y}-12"
+            if dec not in us or dec not in eur or dec not in fx or sum(y in g for g in gdp.values()) < 130:
+                continue
+            row = {"CHN": 0, "JPN": 0, "other": 0}
+            old = 0
+            for c, z in ratio.items():
+                last = max((k for k in z if y - 17 <= k <= y), default=None)
+                gy = max((k for k in gdp.get(c, {}) if k <= y), default=None)
+                if last is None or gy is None:
+                    continue
+                v = z[last] / 100 * gdp[c][gy] / 1e12
+                if c == "CHN" and last < y and y in CHINA_M2 and (cny or {}).get(dec):
+                    v, last = CHINA_M2[y] / cny[dec], y
+                row[c if c in row else "other"] += v
+                old += v if last < y else 0
+            out[str(y)] = [round(x, 2) for x in (us[dec] / 1000, row["CHN"], eur[dec] / 1e6 * fx[dec], row["JPN"], row["other"], old)]
+        last = out[max(out)]
+        if len(out) < max(25, len(cached)) or min(last[:5]) <= 0 or not 100 < sum(last[:5]) < 400:
+            raise ValueError(f"only {len(out)} years, or an implausible total ({sum(last[:5])})")
+        cached = out
+        save_dcache("world_money.json", out)
+    except Exception as e:
+        print(f"  (world money not available: {e}); using the saved copy")
+    if cached:
+        y = max(cached)
+        print(f"  World money {min(cached)} to {y}: ${sum(cached[y][:5]):.1f}T (US {cached[y][0]}, China {cached[y][1]}, euro area {cached[y][2]}, Japan {cached[y][3]})")
+    return cached
+
+
+def debt_per_money(m2, d, money, both):
+    """Debt for every $1 of money at the end of each year since 1959 (our estimate): {year: [whole world, dollar, yuan, euro,
+    yen]}, None where a part isn't published that far back. A currency is the debt and the money in its home (US, China, euro
+    area, Japan), so each line means the same thing in every year; the whole world has all debt and all money, abroad too."""
+    home, own, mm, out = d.get("home") or {}, {"CNY": {}, "JPY": {}, **(d.get("own") or {})}, {k[:7]: v for k, v in (m2 or {}).items() if v}, {}
+    for y in sorted(home.get("USD") or {}):
+        if f"{y}-12" not in mm:
+            continue
+        r, m, w = money.get(y) or [None] * 6, both.get(y), (d.get("debt") or {}).get(f"{y}-12")
+        parts = (("USD", mm[f"{y}-12"] / 1000), ("CNY", own["CNY"].get(y) or CHINA_M2.get(int(y))), ("EUR", r[2] or EURO_EARLY.get(y)), ("JPY", own["JPY"].get(y)))
+        out[y] = [round(sum(w) / sum(m[:5]), 2) if w and m else None] + [round(home[k][y] / v, 2) if v and home[k].get(y) else None for k, v in parts]
+    if out:
+        print(f"  Debt for every $1 of money {min(out)} to {max(out)}: {out[max(out)]}")
+    return out
+
+
+def world_charts(m2):
+    """meta.json's "world": the free charts of the world's money, debt and dollars."""
+    d, off = world_debt(), money_abroad()
+    money, both = world_money(m2, d.get("cny")), {}
+    # the "unofficial" total, by currency: what each country counts (in its own currency) plus the money people keep at a
+    # bank in another country, which most countries leave out: [dollar, yuan, euro, yen, others, how much of it is that uncounted money]
+    for y, r in money.items():
+        try:
+            usd, eur, jpy, every = (off[c][f"{y}-12"] for c in ("USD", "EUR", "JPY", "TO1"))
+        except KeyError:
+            continue
+        both[y] = [round(v, 2) for v in (r[0] + usd, r[1], r[2] + eur, r[3] + jpy, r[4] + every - usd - eur - jpy, every)]
+    if both:
+        y = max(both)
+        print(f"  World money with uncounted money abroad, {y}: ${sum(both[y][:5]):.1f}T ({both[y][5]:.1f} of it uncounted)")
+    return {"debt": d.get("debt") or {}, "owed": d.get("owed") or {}, "usd": world_dollars(m2, off), "money": money, "money_all": both, "ratio": debt_per_money(m2, d, money, both)}
+
+
+def money_velocity(m2, gdp):
+    """The US money supply itself (M2, $ trillions, monthly since 1959) and its velocity: nominal GDP (annual rate) divided by
+    the quarter's average M2, the same sum as FRED's M2V. 1.4 = each dollar is spent about 1.4 times a year."""
+    mm = {k[:7]: v for k, v in (m2 or {}).items() if v}
+    vel = {}
+    for k, g in (gdp or {}).items():
+        y, q1 = k[:4], int(k[5:7])
+        ms = [mm.get(f"{y}-{q1 + i:02d}") for i in range(3)]
+        if g and all(ms):
+            vel[f"{y}-{q1 + 2:02d}"] = round(g / (sum(ms) / 3), 3)
+    if len(vel) < 200:
+        return {}
+    print(f"  Velocity of money {min(vel)} to {max(vel)}: {vel[max(vel)]}")
+    return {"level_m": {k: round(v / 1000, 3) for k, v in sorted(mm.items())}, "vel": vel}
+
+
+def real_gdp():
+    """What the US economy really makes: GDP with price changes taken out (BEA, chained dollars, $ billions, annual rate),
+    quarterly since 1947, from FRED or, when that fails or is old, from the BEA's own file."""
+    s = fred_series("GDPC1", min_rows=200)
+    if s and max(s) >= date.fromordinal(date.today().toordinal() - 215).isoformat():
+        return s
+    try:
+        data = fetch("https://apps.bea.gov/national/Release/TXT/NipaDataQ.txt", "bea_nipa_q.txt", UA, timeout=180, tries=2)
+        out = {}
+        for r in csv.reader(io.StringIO(data.decode("utf-8", "replace"))):
+            if len(r) == 3 and r[0] == "A191RX" and re.fullmatch(r"\d{4}Q[1-4]", r[1]) and (v := num(r[2].replace(",", ""))):
+                out[f"{r[1][:4]}-{(int(r[1][-1]) - 1) * 3 + 1:02d}-01"] = round(v / 1000, 3)
+        if len(out) < max(200, len(s) * 0.9):
+            raise ValueError(f"only {len(out)} quarters")
+        save_dcache("fred_GDPC1.json", out)
+        return out
+    except Exception as e:
+        print(f"  (real GDP not available: {e}); using the saved copy")
+        return s
+
+
+def inflation_drivers(m2, gdp, real, cpi):
+    """What drives inflation, for each full year since 1960 (% change of the yearly average): {year: [spending = money x
+    velocity = nominal GDP, production = real GDP, inflation = the gap between them (GDP price index), money (M2), velocity, consumer price inflation (CPI) to compare]}."""
+    def yearly(s, n):
+        by = {}
+        for k, v in (s or {}).items():
+            if v:
+                by.setdefault(k[:4], []).append(v)
+        return {y: sum(v) / n for y, v in by.items() if len(v) == n}
+    c = dict(cpi or {})
+    for k in list(cpi or {}):  # a month the BLS never published (October 2025): the midpoint of the months around it
+        gap, after = months_back(k, -1), months_back(k, -2)
+        if gap not in c and after in c:
+            c[gap] = (c[k] * c[after]) ** 0.5
+    g, q, m, ci, out = yearly(gdp, 4), yearly(real, 4), yearly(m2, 12), yearly(c, 12), {}
+    for y in sorted(g):
+        p = str(int(y) - 1)
+        if all(y in s and p in s for s in (g, q, m)):
+            a, b, mg = g[y] / g[p], q[y] / q[p], m[y] / m[p]
+            out[y] = [round((v - 1) * 100, 2) for v in (a, b, a / b, mg, a / mg)] + [round((ci[y] / ci[p] - 1) * 100, 2) if y in ci and p in ci else None]
+    if len(out) < 50:
+        return {}
+    print(f"  What drives inflation {min(out)} to {max(out)}: {out[max(out)]}")
+    # the same by quarter, against a year earlier: the gap (inflation) for every quarter, and all the parts for the newest
+    gap_q, now = {}, []
+    for k in sorted(gdp):
+        p, months = f"{int(k[:4]) - 1}{k[4:]}", [f"{k[:5]}{int(k[5:7]) + i:02d}-01" for i in range(3)]
+        before = [f"{int(x[:4]) - 1}{x[4:]}" for x in months]
+        if real.get(k) and real.get(p) and gdp.get(p) and all(m2.get(x) for x in months + before):
+            a, b = gdp[k] / gdp[p], real[k] / real[p]
+            mg = sum(m2[x] for x in months) / sum(m2[x] for x in before)
+            gap_q[months[2][:7]] = round((a / b - 1) * 100, 2)
+            now = [months[2][:7]] + [round((v - 1) * 100, 2) for v in (a / b, mg, a / mg, b)]
+    return {"drivers": out, "gap_q": gap_q, "gap_now": now}
+
+
 def net_worth_gdp(gdp):
     """The "Buffett indicator" for all wealth: US households' and nonprofits' net worth (everything they own, homes
     included, minus everything they owe; Fed Z.1 table B.101, FL152090005, $ millions) divided by nominal GDP (annual
@@ -4248,7 +4521,7 @@ def main():
     LONG = long_view(rate_hist, cpi_index, m2_raw, gold_prices(), btc_prices(),
                      fred_series("CES0500000003", min_rows=200))
     gdp = nominal_gdp()
-    money = {**money_supply_growth(m2_raw), **gdp_growth(gdp), **net_worth_gdp(gdp), **net_worth_per_person(cpi_index), **median_net_worth()}
+    money = {**money_supply_growth(m2_raw), **money_velocity(m2_raw, gdp), **inflation_drivers(m2_raw, gdp, real_gdp(), cpi_index), **gdp_growth(gdp), **net_worth_gdp(gdp), **net_worth_per_person(cpi_index), **median_net_worth()}
 
     print("Zillow")
     LV = (("county", "County"), ("metro", "Metro"), ("state", "State"))
@@ -4802,6 +5075,8 @@ def main():
         # M2 money supply growth over the past year (%, monthly since 1960) and nominal GDP growth (%, quarterly since 1948)
         # for the charts "Money supply growth" and "Fed funds rate minus nominal GDP growth" (Premium)
         "money": money,
+        # all the money, debt and dollars in the world, $ trillions (free: see world_charts)
+        "world": world_charts(m2_raw),
         # recession probability, debt payments vs income, banks' mortgage standards, bank mortgage delinquency (Premium; see credit_conditions)
         "credit": credit,
         # the market value of all US stocks (Fed Z.1), yearly + latest quarter: a yardstick in "What did owning earn?" (Premium)
