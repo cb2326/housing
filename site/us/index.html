@@ -1281,7 +1281,9 @@ function breaksFrom(vals, diverging) {
     for (let i = 1; i < 3; i++) if (t[i] <= t[i - 1]) t[i] = t[i - 1] * 1.5;
     return [-t[2], -t[1], -t[0], t[0], t[1], t[2]];
   }
-  const b = [1, 2, 3, 4, 5, 6].map(i => niceRound(quantile(vals, i / 7)));
+  const raw = [1, 2, 3, 4, 5, 6].map(i => quantile(vals, i / 7));
+  let b = raw.map(niceRound);
+  if (new Set(b).size < 6 && raw[5] - raw[0] >= 6 && raw[0] > 1000) b = raw.map(Math.round); // big numbers close together (years): whole numbers
   for (let i = 1; i < b.length; i++) if (b[i] <= b[i - 1]) b[i] = b[i - 1] + Math.abs(b[i - 1] || 1) * 0.01;
   return b;
 }

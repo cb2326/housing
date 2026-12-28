@@ -357,7 +357,7 @@
     <div class="groups" id="groups"></div>
     <a class="side-support" href="https://ko-fi.com/chrisbogh" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.1C.8 8.4 2.9 4.5 6.7 4.5c2.1 0 3.6 1.1 5.3 3 1.7-1.9 3.2-3 5.3-3 3.8 0 5.9 3.9 4.3 7.4C19.5 16.4 12 21 12 21z"/></svg><span><b>Support on Ko-fi</b><small>Keep this atlas free for everyone</small></span></a>
     <div class="side-foot">
-      Created by Chris B. Data: <a href="https://cadastre.am/en/market_analysis" target="_blank" rel="noopener">Cadastre Committee of Armenia</a>,
+      Created by Chris B. Data: <a href="https://cadastre.gov.am/%D5%B7%D5%B8%D6%82%D5%AF%D5%A1%D5%B5%D5%AB-%D5%BE%D5%A5%D6%80%D5%AC%D5%B8%D6%82%D5%AE%D5%B8%D6%82%D5%A9%D5%B5%D5%B8%D6%82%D5%B6" target="_blank" rel="noopener">Cadastre Committee of Armenia</a>,
       <a href="https://statbank.armstat.am/" target="_blank" rel="noopener">Armstat</a>,
       <a href="https://www.cba.am/" target="_blank" rel="noopener">Central Bank of Armenia</a>.
       Map shapes © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.
@@ -425,6 +425,12 @@ const METRICS = [
     info: 'All real estate transactions registered with the Cadastre in the month: sales, gifts, mortgages, leases and more.' },
   { id: 'sales', group: 'Market activity', label: 'Property sales (month)', level: 'district · marz', rel: 'month',
     info: 'Sales of all kinds of property registered with the Cadastre in the month.' },
+  { id: 'loans', group: 'Market activity', label: 'Mortgages registered (month)', level: 'Armenia · marz', rel: 'month',
+    info: 'Mortgages registered with the Cadastre in the month (its table of mortgage pledges): how many buyers are borrowing. About 7 in 10 are for apartments. Some months are missing where the Cadastre\'s report has not been read yet.' },
+  { id: 'rentals', group: 'Market activity', label: 'Leases registered (month)', level: 'district · marz', rel: 'month',
+    info: 'Rental contracts registered with the Cadastre in the month, for all kinds of property. Most are shops, offices and other commercial space (65% in October 2026), so this is not a count of home rentals. Some months are missing where the Cadastre\'s report has not been read yet.' },
+  { id: 'comp_sales', group: 'Market activity', label: 'Sales by companies (month)', level: 'Armenia · marz', rel: 'month',
+    info: 'Property sold by companies in the month (Cadastre), as opposed to sold by individuals. Many are new apartments sold by developers, so it is a rough sign of developer activity. Some months are missing where the Cadastre\'s report has not been read yet.' },
   { id: 'house_sales', group: 'Market activity', label: 'House sales (year)', level: 'marz', yearly: true, rel: 'year',
     info: 'Number of private houses sold in the year, by marz (Armstat, from Cadastre registrations). Armenia publishes no house prices, only how many sell.' },
   { id: 'apt_sales', group: 'Market activity', label: 'Apartment sales (year)', level: 'marz', yearly: true, rel: 'year',
@@ -438,11 +444,11 @@ const METRICS = [
   { id: 'space', group: 'Housing', label: 'Housing space per person', level: 'marz', unit: 'm²', yearly: true, rel: 'year',
     info: 'Total floor area of the housing stock divided by the population, by marz (Armstat).' },
   { id: 'built_total', group: 'Housing', label: 'New housing built (m², year)', level: 'Armenia · marz', yearly: true, rel: 'year',
-    info: 'Total floor area of new homes put into use in the year (houses and apartments), in m² (Armstat).' },
+    info: 'Total floor area of new homes put into use in the year (houses and apartments), in m² (Armstat). Yerevan\'s 2024 figure is worked out as Armenia\'s total minus the other marzes, because the number in Armstat\'s table doesn\'t match its own total.' },
   { id: 'built_yoy', group: 'Housing', label: 'New housing built, 1-year change', level: 'Armenia · marz', pct: true, yearly: true, rel: 'year',
-    info: 'Change in the floor area of new homes put into use compared with the year before (Armstat).' },
+    info: 'Change in the floor area of new homes put into use compared with the year before (Armstat). Yerevan\'s 2024 figure is worked out as Armenia\'s total minus the other marzes, because the number in Armstat\'s table doesn\'t match its own total.' },
   { id: 'built', group: 'Housing', label: 'New housing built (m² per 1,000 people)', level: 'marz', yearly: true, rel: 'year',
-    info: 'Floor area of new homes put into use in the latest year, per 1,000 residents (Armstat).' },
+    info: 'Floor area of new homes put into use in the latest year, per 1,000 residents (Armstat). Yerevan\'s 2024 figure is worked out as Armenia\'s total minus the other marzes, because the number in Armstat\'s table doesn\'t match its own total.' },
   // (calc: worked out from seriesFor, the latest year being the value on the map)
   { id: 'unemployment', calc: true, group: 'People and income', label: 'Unemployment rate', level: 'Armenia · marz', unit: '%', yearly: true, rel: 'year',
     info: 'Share of the labor force (people working or looking for work) without a job, by marz (Armstat labor force survey).' },
@@ -568,13 +574,16 @@ const zoneName = props => `${(D.districts[props.district]?.en || '').split(' (')
 const ZONE_METRICS = ['price', 'typical', 'chg12', 'chg1', 'mtg_pmt', 'ptoi', 'price_real', 'typical_real', 'mtg_real'];
 // "Armenia" (the whole country, like "US" on the US map) is always there, even where a figure is published only for
 // smaller places: the panel then says so
+// Monthly counts from the Cadastre: the data point and where its numbers are kept
+const COUNTS = { deals: 'deals', sales: 'sales', loans: 'loans', rentals: 'rentals', comp_sales: 'company_sales' };
+const countMonth = metric => ['deals', 'sales'].includes(metric) ? D.deals_month : lastKey(D.national[COUNTS[metric]] || {}) || D.deals_month;
 function levelsFor(metric) {
   const m = M[metric];
   if (!m || m.nat) return ['armenia'];                           // nationwide: one number for the whole country
   if (m.level === 'marz' || m.level === 'Armenia · marz') return ['armenia', 'marz'];
   if (m.level === 'Armenia') return ['armenia'];
   if (m.level === 'town') return ['armenia', 'town'];
-  if (metric === 'deals' || metric === 'sales') return ['armenia', 'marz', 'district'];
+  if (['deals', 'sales', 'rentals'].includes(metric)) return ['armenia', 'marz', 'district'];
   // apartment prices: each marz is calculated from its towns (Yerevan from its districts), see marzPrices()
   return ['armenia', 'marz', 'district', 'town', ...(ZONES && ZONE_METRICS.includes(metric) ? ['zone'] : [])];
 }
@@ -802,7 +811,7 @@ document.addEventListener('click', e => {
 }, true);
 addEventListener('resize', closeWithPicker);
 // a dashed average line for data points that swing around a long-run norm (money supply growth)
-const AVG_LINE = ['nat_m2_yoy'];
+const AVG_LINE = ['nat_m2_yoy', 'nat_velocity'];
 function avgRef(metric, s) { if (!AVG_LINE.includes(metric) || ui.showAvg === false) return null; const v = Object.values(s || {}).filter(x => x != null && !isNaN(x)); if (v.length < 12) return null; const ks = Object.keys(s).sort(); return { v: v.reduce((a, b) => a + b, 0) / v.length, label: `Average ${ks[0].slice(0, 4)}–${ks[ks.length - 1].slice(0, 4)}` }; }
 // "Show fair value" on the apartment price charts, like the US map's home value chart: a dashed line of what the
 // price would be at the place's usual price-to-wage ratio (seriesFor 'fair_value')
@@ -841,6 +850,7 @@ function valueOf(kind, id, metric = ui.metric) {
     case 'rate_amd': case 'rate_usd': case 'rate_eur': { const s = natSeries(M[metric].nat), k = lastKey(s); return k ? s[k] : null; }
     case 'deals': return p.deals ? p.deals[D.deals_month] ?? null : null;
     case 'sales': return p.sales ? p.sales[D.deals_month] ?? null : null;
+    case 'loans': case 'rentals': case 'comp_sales': return p[COUNTS[metric]]?.[countMonth(metric)] ?? null;
     case 'wage': { const w = latestYearVal(p.wage); return w == null ? null : ui.cur === 'USD' ? w / usdRate(lastKey(p.wage) + '-12') : w; }
     case 'poverty': return latestYearVal(p.poverty);
     case 'population': return p.population ? p.population['2022'] ?? latestYearVal(p.population) : null;
@@ -1140,7 +1150,7 @@ function updateLabels() {
 function renderLegend() {
   const m = M[ui.metric];
   const qk = m.rel === 'quarter' ? lastKey((D.national.rppi?.yoy || {}).yerevan) : null;   // the price index is quarterly
-  const when = qk ? `Q${Math.ceil(+qk.slice(5) / 3)} ${qk.slice(0, 4)}` : m.yearly ? latestYearLabel(ui.metric) : monthLabel(['deals', 'sales'].includes(ui.metric) ? D.deals_month : D.latest_month);
+  const when = qk ? `Q${Math.ceil(+qk.slice(5) / 3)} ${qk.slice(0, 4)}` : m.yearly ? latestYearLabel(ui.metric) : monthLabel(COUNTS[ui.metric] ? countMonth(ui.metric) : D.latest_month);
   const lv = curLevel();
   if (lv === 'armenia') {   // the whole country: one figure, like "US" on the US map
     const { s } = seriesFor('armenia', 'armenia', ui.metric), k = lastKey(s);
@@ -1387,6 +1397,8 @@ function seriesFor(kind, id, metric, zone) {
     case 'rate_amd': case 'rate_usd': case 'rate_eur': return { s: natSeries(M[metric].nat) };
     case 'deals': return { s: kind === 'town' ? {} : (kind === 'district' ? p.deals : m.deals), bars: true };
     case 'sales': return { s: kind === 'town' ? {} : (kind === 'district' ? p.sales : m.sales), bars: true };
+    case 'loans': case 'comp_sales': return { s: m[COUNTS[metric]] || {}, marz: kind !== 'marz' && kind !== 'armenia', bars: true };
+    case 'rentals': return { s: kind === 'town' ? {} : (kind === 'district' ? p.rentals : m.rentals) || {}, bars: true };
     case 'wage': return { s: yearlyIn(m.wage), marz: kind !== 'marz' && kind !== 'armenia' };
     case 'poverty': return { s: yearly(m.poverty), marz: kind !== 'marz' && kind !== 'armenia' };
     case 'population': return { s: yearly(m.population), marz: kind !== 'marz' && kind !== 'armenia', bars: true };
@@ -1485,12 +1497,12 @@ function renderDetail() {
   else if (seriesFor(kind, id, ui.metric).natOnly) why = `<p class="note">Armstat publishes this for the whole country only, so this is all of Armenia.</p>`;
   else if (!keys.length && m.level === 'town') why = `<p class="note">${esc(m.label)} is published for towns only. Pick Town above to see it.</p>`;
   else if (!keys.length && kind === 'marz' && m.level !== 'marz') why = `<p class="note">${esc(m.label)} is published for Yerevan districts and towns, not for whole marzes. ${mid === 'yerevan' ? 'See the districts below.' : 'See the towns below.'}</p>`;
-  else if (!keys.length && kind === 'town' && ['deals', 'sales'].includes(ui.metric)) why = `<p class="note">Transactions are published by marz, not by town. Open ${esc(D.marzes[mid].en)} to see them.</p>`;
+  else if (!keys.length && kind === 'town' && ['deals', 'sales', 'rentals'].includes(ui.metric)) why = `<p class="note">Transactions are published by marz, not by town. Open ${esc(D.marzes[mid].en)} to see them.</p>`;
   let h = `<div class="metric-head"><label class="dp-switch" title="Switch to another data point"><span>${esc(m.label)}${m.money ? ` (${ui.cur})` : ''}</span><span class="sw">⇅ Switch</span><select id="mPick" aria-label="Switch data point">${metricOptions(ui.metric)}</select></label>
       <div class="mnow"><b>${last ? esc(fmt(s[last])) : '–'}</b><span>${esc(when)}</span></div></div>
     <div class="chart-ctrl"><span class="note" style="margin:0">${m.yearly ? 'One value per year' : m.rel === 'quarter' ? 'By quarter' : 'By month'}</span><span style="display:flex;gap:6px;flex-wrap:wrap">${keys.length > 1 ? rangeButtons() + PNG_BTN : ''}</span></div>
     ${keys.length > 1 ? avgToggle(ui.metric) + withRow(m) : ''}
-    ${keys.length > 1 ? chart(rangeFilter(s), fmt, !!bars, true, rf(est), extra && { ...extra, s: rf(extra.s), est: rf(extra.est) }, avgRef(ui.metric, s) || fairRef(kind, id, ui.metric), !['deals', 'sales'].includes(m.real || ui.metric)) + (m.real ? realNote() : '') + (fairRef(kind, id, ui.metric) ? fairNote() : '') : `<div class="chart-empty">${last ? `<b>${esc(fmt(s[last]))}</b><span>Only one value so far, so there is no history to chart yet.</span>` : `<span>No ${esc(m.label.toLowerCase())} for this place.</span>`}</div>`}
+    ${keys.length > 1 ? chart(rangeFilter(s), fmt, !!bars, true, rf(est), extra && { ...extra, s: rf(extra.s), est: rf(extra.est) }, avgRef(ui.metric, s) || fairRef(kind, id, ui.metric), !COUNTS[m.real || ui.metric]) + (m.real ? realNote() : '') + (fairRef(kind, id, ui.metric) ? fairNote() : '') : `<div class="chart-empty">${last ? `<b>${esc(fmt(s[last]))}</b><span>Only one value so far, so there is no history to chart yet.</span>` : `<span>No ${esc(m.label.toLowerCase())} for this place.</span>`}</div>`}
     ${why}`;
   if (m.usdNative && ui.cur === 'AMD' && last) h += `<p class="note">The Central Bank publishes this in US dollars; drams use each month's average rate.</p>`;
   if (m.money && ui.cur === 'USD' && !m.yearly && !m.usdNative && last) h += `<p class="note">USD uses the Central Bank's average rate for each month (${usdRate(last)?.toFixed(2)} ֏ per $1 in ${monthLabel(last)}). The dram has moved against the dollar, so changes in USD can differ from changes in drams.</p>`;
@@ -1577,6 +1589,7 @@ const NAT = {
   house_sales: { label: 'House sales (year)', bars: true, yearly: true, note: 'Private houses sold in the year, whole country (Armstat).' },
   m2: { label: 'Money supply in drams (M2)', unit: () => ui.cur === 'USD' ? '$ bn' : 'bn ֏', note: 'Money in Armenian drams: currency in circulation plus dram deposits (M2), end of each month (Central Bank of Armenia). Shown in US dollars at that month\'s exchange rate when $ is selected.' },
   m2_yoy: { label: 'Money supply in drams, 1-year change', note: 'Change in the money supply in drams (M2) from the same month a year earlier (Central Bank of Armenia).' },
+  velocity: { label: 'Velocity of money', yearly: true, note: 'How many times a year the money in Armenia is spent: the year\'s economic output (GDP, Armstat) ÷ the average amount of money that year (Central Bank of Armenia). High = money changes hands quickly; low = more of it sits in savings. The money counted here is cash plus all deposits, including those in dollars and other foreign currencies (broad money, M2X), so it is a wider count than Money supply in drams (M2). A new year appears once Armstat publishes its GDP.' },
   rppi_houses: { label: 'House price index (1-year change)', quarterly: true, note: 'Central Bank of Armenia index for individual houses: change from the same quarter a year earlier. Experimental, so it may be revised.' },
   eur: { label: 'Dram per euro', note: 'Official Central Bank rate, average of each month.' },
   rub: { label: 'Dram per Russian ruble', note: 'Official Central Bank rate, average of each month. Many buyers since 2022 earn in rubles, and most money sent home comes from Russia.' },
@@ -1617,16 +1630,16 @@ for (const [k, d] of Object.entries(NAT)) {
 const SIDEBAR = {
   'Prices and affordability': ['price', 'price_real', 'typical', 'typical_real', 'chg12', 'chg1', 'ptoi', 'mtg_pmt', 'mtg_real'],
   'Rent and living costs': ['nat_rent_yoy', 'nat_reg_rent', 'nat_elec', 'nat_gas', 'nat_water'],
-  'Mortgages and interest rates': ['rate_amd', 'rate_usd', 'rate_eur', 'nat_mortgage', 'nat_amd_share', 'nat_reg_pledge', 'nat_policy',
+  'Mortgages and interest rates': ['rate_amd', 'rate_usd', 'rate_eur', 'loans', 'nat_mortgage', 'nat_amd_share', 'nat_reg_pledge', 'nat_policy',
     'nat_dep_amd', 'nat_dep_amd_long', 'nat_dep_usd', 'nat_dep_usd_long'],
-  'Sales and transactions': ['sales', 'deals', 'apt_sales', 'house_sales', 'land_sales', 'home_gifts', 'nat_reg_inherit'],
+  'Sales and transactions': ['sales', 'deals', 'comp_sales', 'rentals', 'apt_sales', 'house_sales', 'land_sales', 'home_gifts', 'nat_reg_inherit'],
   'Homes and housing stock': ['apartments', 'apt_chg1', 'apt_chg10', 'apt_size', 'houses', 'housing_area', 'space'],
   'Building and construction': ['built_total', 'built_yoy', 'built', 'new_apts', 'new_apt_size', 'new_bldgs', 'cons_vol', 'nat_cost_yoy', 'nat_cost_idx'],
   'Population': ['population', 'nat_pop_year', 'nat_births', 'nat_nat_incr', 'nat_net_mig'],
   'Jobs and income': ['wage', 'spending', 'poverty', 'unemployment', 'employment_rate', 'participation', 'nat_vacancies', 'nat_vac_ratio'],
   'Schools and health care': ['schools_pc', 'kinder_pc', 'beds_pc', 'doctors_pc'],
   'Money from abroad': ['remit_in', 'remit_net', 'remit_fast', 'remit_pp', 'nat_remit_ru', 'nat_remit_us'],
-  'Economy and currency': ['nat_inflation', 'nat_econ_yoy', 'nat_usd', 'nat_eur', 'nat_rub', 'nat_m2', 'nat_m2_yoy'],
+  'Economy and currency': ['nat_inflation', 'nat_econ_yoy', 'nat_usd', 'nat_eur', 'nat_rub', 'nat_m2', 'nat_m2_yoy', 'nat_velocity'],
   'Tourism': ['hotels', 'hotel_rev'],
 };
 {
@@ -1660,6 +1673,14 @@ function natSeries(k) {
     case 'house_sales': return yearly(n.house_sales);
     case 'm2': return Object.fromEntries(Object.entries(n.money || {}).map(([m, v]) => [m, toCur(v.m2 * 1e6, m) / 1e9]));
     case 'm2_yoy': { const s = n.money || {}; return Object.fromEntries(Object.keys(s).filter(m => s[addMonths(m, -12)]).map(m => [m, (s[m].m2 / s[addMonths(m, -12)].m2 - 1) * 100])); }
+    case 'velocity': {   // GDP ÷ the average of the year's 12 month-end amounts of broad money (complete years only)
+      const out = {}, s = n.money || {};
+      for (const [y, g] of Object.entries(n.gdp || {})) {
+        const ms = Array.from({ length: 12 }, (_, i) => s[`${y}-${String(i + 1).padStart(2, '0')}`]?.m2x);
+        if (ms.every(x => x > 0)) out[y] = g / (ms.reduce((a, b) => a + b, 0) / 12);
+      }
+      return yearly(out);
+    }
     case 'rppi_houses': return (n.rppi?.yoy || {})[k.slice(5)] || {};
     case 'eur': return n.eur || {};
     case 'rub': return n.rub || {};
@@ -1697,6 +1718,7 @@ function natFmt(k, v) {
   if (k === 'elec' || k === 'gas' || k === 'water') return (v % 1 ? v.toFixed(1) : v) + ' ֏';
   if (k.startsWith('dep_')) return v.toFixed(2) + '%';
   if (k === 'vac_ratio') return v.toFixed(1) + '%';
+  if (k === 'velocity') return v.toFixed(2) + '×';
   if (k === 'cost_idx') return v.toFixed(1);
   if (NAT[k]?.usdNative) { const a = Math.abs(v) >= 1000 ? (v / 1000).toFixed(1) + ' bn' : Math.round(v) + ' mln'; return ui.cur === 'USD' ? '$' + a : a + ' ֏'; }
   return fmtInt(v);
@@ -1726,7 +1748,7 @@ function renderNational() {
 function sourceNote() {
   const gaps = D.months_unreadable?.length ? ` Some monthly reports could not be read automatically (${D.months_unreadable.length} months), so some stretches of the price charts are gaps.` : '';
   return `<div class="d-src">Prices: average market prices of apartments in apartment buildings, from the monthly reports of the
-    <a href="https://cadastre.am/en/market_analysis" target="_blank" rel="noopener">State Committee of the Real Estate Cadastre</a>.
+    <a href="https://cadastre.gov.am/%D5%B7%D5%B8%D6%82%D5%AF%D5%A1%D5%B5%D5%AB-%D5%BE%D5%A5%D6%80%D5%AC%D5%B8%D6%82%D5%AE%D5%B8%D6%82%D5%A9%D5%B5%D5%B8%D6%82%D5%B6" target="_blank" rel="noopener">State Committee of the Real Estate Cadastre</a>.
     Wages, poverty, population and housing: <a href="https://statbank.armstat.am/" target="_blank" rel="noopener">Armstat</a>.
     Exchange rates and mortgages: <a href="https://www.cba.am/" target="_blank" rel="noopener">Central Bank of Armenia</a>.${gaps}</div>`;
 }
@@ -1877,7 +1899,7 @@ function chart(series, fmt, bars = false, big = false, est = null, extra = null,
     : fairKey ? `<div class="chart-legend"><span><i style="background:#1e40af"></i>${esc(ref.mainLabel || M[ui.metric]?.label || '')}</span>${fairKey}</div>` : '';
   const label = ym => yearlyPts ? ym.slice(0, 4) : monthLabel(ym);
   return legend + `<div class="chart-wrap"><svg class="chart${big ? ' big' : ''}" id="${id}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Chart">${axis}${body}<line class="cur" x1="0" x2="0" y1="${T0}" y2="${H - B0}" stroke="#9ca3af" stroke-dasharray="2 2" visibility="hidden"/><circle class="dot" r="5" fill="#f59e0b" stroke="#fff" stroke-width="2" visibility="hidden"/><circle class="dot2" r="5" fill="#e76f51" stroke="#fff" stroke-width="2" visibility="hidden"/></svg><div class="chart-bubble" id="${id}b"></div></div>
-    <div class="chart-tip" id="${id}t">${esc(label(pts[0][0]))} → ${esc(label(pts[pts.length - 1][0]))}: ${esc(fmt(pts[0][1]))} → ${esc(fmt(pts[pts.length - 1][1]))}${pts[0][1] > 0 && !bars && !String(fmt(pts[0][1])).endsWith('%') ? ` (${fmtPct((pts[pts.length - 1][1] / pts[0][1] - 1) * 100)})` : ''}</div>${ePts.length ? '<p class="note" style="margin:2px 0 0">Months where the Cadastre\'s monthly reports are missing (mostly 2020–2024) are estimated from the Central Bank of Armenia price index; hover to see which (marked \"estimate\").</p>' : ''}${bridged.length ? '<p class="note" style="margin:2px 0 0">The dotted line joins a short gap where no figure was published; values there are estimates (a straight line between the periods on either side).</p>' : ''}`;
+    <div class="chart-tip" id="${id}t">${esc(label(pts[0][0]))} → ${esc(label(pts[pts.length - 1][0]))}: ${esc(fmt(pts[0][1]))} → ${esc(fmt(pts[pts.length - 1][1]))}${pts[0][1] > 0 && !bars && !String(fmt(pts[0][1])).endsWith('%') ? ` (${fmtPct((pts[pts.length - 1][1] / pts[0][1] - 1) * 100)})` : ''}</div>${ePts.length ? '<p class="note" style="margin:2px 0 0">Months where the Cadastre\'s monthly reports are missing are estimated from the Central Bank of Armenia price index; hover to see which (marked \"estimate\").</p>' : ''}${bridged.length ? '<p class="note" style="margin:2px 0 0">The dotted line joins a short gap where no figure was published; values there are estimates (a straight line between the periods on either side).</p>' : ''}`;
 }
 // Charts are drawn at the panel's width; if the panel wasn't laid out yet (it was just opening), draw once more
 // at its real width so nothing gets squashed
@@ -1896,11 +1918,12 @@ const PNG_BTN = `<button type="button" class="dl-btn" data-export title="Downloa
 function sourceOf(id) {
   const m = M[id] || {}, base = m.real || id;
   const s = new Set();
-  if (['price', 'typical', 'mtg_pmt', 'ptoi', 'chg12', 'chg1', 'deals', 'sales'].includes(base)) s.add('Cadastre Committee of Armenia');
+  if (['price', 'typical', 'mtg_pmt', 'ptoi', 'chg12', 'chg1', ...Object.keys(COUNTS)].includes(base)) s.add('Cadastre Committee of Armenia');
   if (FAIR_LINE.includes(base) && ui.showFair !== false) s.add('fair value: wages from Armstat');
   const ARMSTAT_NAT = ['inflation', 'cost_yoy', 'cost_idx', 'pop_year', 'net_mig', 'reg_rent', 'reg_pledge', 'reg_inherit', 'births', 'nat_incr', 'vacancies', 'vac_ratio', 'econ_yoy', 'rent_yoy', 'elec', 'gas', 'water'];
   if (['mtg_pmt', 'rate_amd', 'rate_usd', 'rate_eur'].includes(base) || m.usdNative || (m.nat && !ARMSTAT_NAT.includes(m.nat))) s.add('Central Bank of Armenia');
   if (['ptoi', 'wage', 'poverty', 'population', 'space', 'built', 'built_total', 'built_yoy', 'house_sales', 'apt_sales'].includes(base) || (m.calc && !m.usdNative) || ARMSTAT_NAT.includes(m.nat)) s.add('Armstat');
+  if (m.nat === 'velocity') s.add('Armstat');
   if (m.real) s.add(ui.cur === 'USD' ? 'US inflation: BLS' : 'inflation: Armstat');
   if (m.money && ui.cur === 'USD') s.add('exchange rates: Central Bank of Armenia');
   if (ui.sel?.kind === 'armenia' && base === 'chg12') s.add('Central Bank of Armenia price index');
@@ -1917,7 +1940,7 @@ function exportChart() {
   const legendEl = svg.closest('.chart-wrap')?.previousElementSibling;
   const legend = legendEl?.classList.contains('chart-legend') ? [...legendEl.querySelectorAll('span')].map(s => ({ text: s.textContent.trim(), color: getComputedStyle(s.querySelector('i')).backgroundColor })) : [];
   const notes = [];
-  if (svg.querySelector('path[data-est]')) notes.push('Months where the Cadastre\'s monthly reports are missing (mostly 2020–2024) are estimated from the Central Bank of Armenia price index.');
+  if (svg.querySelector('path[data-est]')) notes.push('Months where the Cadastre\'s monthly reports are missing are estimated from the Central Bank of Armenia price index.');
   if (svg.querySelector('path[data-bridge]')) notes.push('The dotted line joins a short gap where no figure was published; values there are estimates.');
   if (m.real) notes.push(`In today's ${ui.cur === 'USD' ? 'dollars' : 'drams'}: earlier values adjusted for ${ui.cur === 'USD' ? 'US' : 'Armenian'} inflation.`);
   const srcs = [...new Set([...sourceOf(ui.metric), ...(ui.with && M[ui.with] ? sourceOf(ui.with) : [])])];
@@ -2082,7 +2105,7 @@ function renderCompare() {
   body.innerHTML = `<div class="cmp-legend">${cmpList.map((p, i) => `<span class="cmp-chip" style="--c:${CMP_COLORS[i]}"><i></i>${esc(cmpName(p))}<button type="button" data-cmp-rm="${i}" aria-label="Remove">✕</button></span>`).join('')}</div>
     <div class="cmp-wrap">${chartH}<div class="cmp-tip"></div></div>${realOn(k) ? realNote() : ''}
     ${m.money && ui.cur === 'USD' ? '<p class="note">In US dollars at each month\'s Central Bank rate.</p>' : ''}
-    ${lines.some(l => l.est.length) ? '<p class="note">Months where the Cadastre\'s monthly reports are missing (mostly 2020–2024) are estimated from the Central Bank of Armenia price index.</p>' : ''}
+    ${lines.some(l => l.est.length) ? '<p class="note">Months where the Cadastre\'s monthly reports are missing are estimated from the Central Bank of Armenia price index.</p>' : ''}
     <table class="cmp-table"><thead><tr><th>Latest</th>${cmpList.map((p, i) => `<th style="color:${CMP_COLORS[i]}">${esc(cmpName(p))}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(r => `<tr><td>${esc(M[r].label)}${M[r].money ? ` (${ui.cur})` : ''}</td>${cmpList.map(p => `<td>${esc(fmtValue(cmpValue(p, r), r))}</td>`).join('')}</tr>`).join('')}</tbody></table>
     <p class="note">Data published only by marz (wages, poverty) shows the place's marz; Yerevan districts and zones show Yerevan. The price index is published for 5 areas of Yerevan and for the rest of the country.</p>`;

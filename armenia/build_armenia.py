@@ -23,6 +23,8 @@ import urllib.request, zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from read_pictures import report_rows
+
 ROOT = Path(__file__).resolve().parent            # armenia/
 REPO = ROOT.parent
 STATIC = ROOT / "static"
@@ -30,7 +32,7 @@ CACHE = ROOT / "cache"
 DL = Path(os.environ.get("ARMENIA_DOWNLOADS") or REPO / ".cache" / "armenia")   # PDFs are deleted once read
 OUT = REPO / "site" / "armenia" / "data"
 NOTICES = REPO / "notices.txt"
-PARSER_VERSION = 4
+PARSER_VERSION = 5
 UA = "OpenHousingAtlas/1.0 (+https://openhousingatlas.com; free public housing data map)"
 FIRST_MONTH = "2019-01"   # oldest Cadastre monthly report the build tries to read
 
@@ -263,6 +265,71 @@ def number_rows(text):
             out.append([num(m.group("a")), num(m.group("b")), num(m.group("c"))])   # last year, this month, last month
     return out
 
+WIDEROW = re.compile(rf"^\s*(?:.*?\s)?(?P<a>{VAL})\s+(?P<c1>{CHG}|\d+-ով\s+\S+)\s+(?P<b>{VAL})\s+(?P<c2>{CHG}|\d+-ով\s+\S+)\s+(?P<c>{VAL})\s*$")
+
+def wide_rows(text):
+    """Like number_rows, but also rows with more numbers in front: only the last five columns are kept."""
+    return [[num(m.group("a")), num(m.group("b")), num(m.group("c"))] for m in map(WIDEROW.match, text.splitlines()) if m]
+
+# Tables by marz (11 marzes + Armenia) or by Yerevan district (12 + Yerevan) that are recognized by their numbers alone.
+MARZ_ORDER = ("yerevan", "aragatsotn", "ararat", "armavir", "gegharkunik", "lori", "kotayk", "shirak", "syunik",
+              "vayots-dzor", "tavush", "armenia")
+DISTRICT_ORDER = ("davtashen", "erebuni", "ajapnyak", "avan", "arabkir", "kentron", "malatia-sebastia", "kanaker-zeytun",
+                  "shengavit", "nor-nork", "nork-marash", "nubarashen", "yerevan")
+EXTRA_TABLES = {"marz_loans": MARZ_ORDER,          # mortgages registered (table 5.4-1)
+                "marz_rentals": MARZ_ORDER,        # leases registered (4.1-1)
+                "marz_company_sales": MARZ_ORDER,  # property sold by companies (3.4-2, right half)
+                "district_rentals": DISTRICT_ORDER}  # leases registered in Yerevan (4.2-1)
+
+def total_blocks(rows):
+    """Every run of 12 or 13 rows whose last row is the exact sum of the others in all three columns."""
+    out = []
+    for size in (12, 13):
+        for i in range(len(rows) - size + 1):
+            part = rows[i:i + size]
+            if all(part[-1][c] and sum(r[c] or 0 for r in part[:-1]) == part[-1][c] for c in range(3)):
+                out.append([[None if v is None else int(v) for v in r] for r in part])
+    return out
+
+def find_extra(reports):
+    """{table: {month: {place: {"ly", "cur", "prev"}}}}. Every report repeats last month's and last year's numbers, so a
+    table is followed from month to month, starting from the ones checked by eye in static/extra_tables.json."""
+    found = {t: {} for t in EXTRA_TABLES}
+    for t, months in load_json(STATIC / "extra_tables.json", {}).items():
+        for ym, block in months.items():
+            found[t][ym] = block
+    for t, order in EXTRA_TABLES.items():
+        known = {}
+        def learn(ym, block):
+            for col, back in ((1, 0), (2, -1), (0, -12)):
+                known.setdefault(month_add(ym, back), []).append([r[col] or 0 for r in block])
+        for ym, block in found[t].items():
+            learn(ym, block)
+        waiting, progress = [ym for ym in sorted(reports, reverse=True) if ym not in found[t]], True
+        while progress:
+            progress = False
+            for ym in list(waiting):
+                best = (0, None)
+                for block in reports[ym].get("blocks", []):
+                    if len(block) != len(order):
+                        continue
+                    for col, back in ((1, 0), (2, -1), (0, -12)):
+                        for k in known.get(month_add(ym, back), []):
+                            same = sum((r[col] or 0) == v for r, v in zip(block, k))
+                            if same > best[0] and (block[-1][col] or 0) == k[-1]:
+                                best = (same, block)
+                if best[0] >= len(order) - 2:       # the total and nearly every place are the same
+                    found[t][ym] = best[1]
+                    learn(ym, best[1])
+                    waiting.remove(ym)
+                    progress = True
+    # Yerevan's districts must add up to the Yerevan figure in the table by marz of the same report
+    for ym, block in list(found["district_rentals"].items()):
+        marz = found["marz_rentals"].get(ym)
+        if not marz or marz[0][1] != block[-1][1]:
+            del found["district_rentals"][ym]
+    return {t: {ym: {p: {"ly": r[0], "cur": r[1], "prev": r[2]} for p, r in zip(EXTRA_TABLES[t], b)} for ym, b in m.items()} for t, m in found.items()}
+
 TABLES = ("district_price", "town_price", "district_deals", "marz_deals", "district_sales", "marz_sales")
 
 def table_values(res, table):
@@ -305,7 +372,18 @@ def decode_table(nums, keys, known, month):
         target = [known(k, month_add(month, offset)) for k in keys]
         if sum(t is not None for t in target) < 5:
             continue
-        pairs = align(target, [r[col] for r in nums])
+        column = [r[col] for r in nums]
+        pairs = align(target, column)
+        size = int(len(keys) * 1.3) + 3
+        if pairs and pairs[-1][1] - pairs[0][1] + 1 > size:
+            # a stray equal number elsewhere in the report pulled the match apart: look for the table in one piece
+            starts = sorted({max(0, j - i) for i, t in enumerate(target) if t is not None for j, v in enumerate(column) if v == t})
+            hits = lambda u: sum(1 for i, t in enumerate(target) if t is not None and t in column[max(0, u + i - 3):u + i + 4])
+            for u in sorted(starts, key=hits, reverse=True)[:5]:
+                near = [(i, j + u) for i, j in align(target, column[u:u + size])]
+                if len(near) > len(pairs) * 0.8 or len(near) >= 0.6 * len(keys):
+                    pairs = near
+                    break
         if best is None or len(pairs) > len(best):
             best = pairs
     if not best or len(best) < max(5, 0.6 * len(keys)):
@@ -319,6 +397,21 @@ def decode_table(nums, keys, known, month):
             for k in range(1, t2 - t1):
                 assign[t1 + k] = u1 + k
     return {keys[t]: {"ly": nums[u][0], "cur": nums[u][1], "prev": nums[u][2]} for t, u in assign.items()}
+
+def fits_totals(res, table):
+    """The marzes must add up to the printed Armenia total, and the districts to the printed Yerevan total."""
+    kind = table.split("_")[1]
+    if kind not in ("deals", "sales"):
+        return True
+    total = res["marz_" + kind].get("armenia" if table.startswith("marz") else "yerevan")
+    parts = {k: v for k, v in res[table].items() if k != "armenia"}
+    if not total or len(parts) < (11 if table.startswith("marz") else 12):
+        return True                       # can't be checked
+    for col in ("cur", "prev", "ly"):
+        vals = [v[col] for v in parts.values()]
+        if total[col] and None not in vals and abs(sum(vals) / total[col] - 1) > 0.01:
+            return False
+    return True
 
 def decode_numbers(reports):
     """Give place names to reports that only have numbers, working outwards from the readable ones."""
@@ -359,6 +452,10 @@ def decode_numbers(reports):
                         res["district_zones"].setdefault(did, {})[z] = v
                     else:
                         res[table][k] = v
+            for table in TABLES:
+                if not fits_totals(res, table):
+                    print(f"  {ym}: {table} does not add up to its printed total, left out")
+                    res[table], res["order"][table] = {}, []
             if len(res["district_price"]) >= 11 and not [p for p in check_report(res) if "price" in p and "only" not in p]:
                 res.update({"month": ym, "status": "decoded", "source": reports[ym]["source"]})
                 decoded[ym] = res
@@ -418,7 +515,7 @@ def update_cadastre(max_reports):
         if ym < FIRST_MONTH:
             continue
         saved = store.get(ym)
-        if saved and (saved.get("parser", 0) >= PARSER_VERSION or (saved.get("status") == "ok" and saved.get("order"))):
+        if saved and saved.get("parser", 0) >= PARSER_VERSION:
             continue
         todo.append(ym)
     for ym in todo[:max_reports]:
@@ -437,13 +534,19 @@ def update_cadastre(max_reports):
             continue
         res = parse_report(text)
         problems = check_report(res)
+        nums, wide = number_rows(text), wide_rows(text)
+        try:                                     # some or all tables can be pictures: read those too
+            nums, wide, failed = report_rows(pdf, number_rows, wide_rows)
+            if failed:
+                print(f"  {ym}: {failed} pictured rows left out (their percentages don't fit their numbers)")
+        except Exception as e:
+            print(f"  {ym}: the pictured tables could not be read: {e}")
         pdf.unlink(missing_ok=True)
-        nums = number_rows(text)
-        # ok = names and numbers readable; numbers = names are pictures, numbers are text (matched later);
-        # unreadable = the tables are pictures
+        # ok = names and numbers readable; numbers = the numbers are readable, as text or as pictures of digits, and
+        # are matched to places later; unreadable = neither
         status = "ok" if not problems else "numbers" if len(nums) >= 40 else "unreadable"
         entry = {"month": ym, "source": url, "status": status, "problems": problems, "parser": PARSER_VERSION,
-                 "text_chars": len(text), **res}
+                 "text_chars": len(text), "blocks": total_blocks(wide), **res}
         if status == "numbers":
             entry["nums"] = nums
         store[ym] = entry
@@ -492,6 +595,14 @@ def combine_cadastre():
             for z, v in zs.items():
                 if v.get("cur") is not None:
                     zones_latest[did][z] = (ym, v["cur"], v.get("ly"))
+    for group, months in find_extra(reports).items():
+        for ym, places in sorted(months.items()):
+            for pid, v in places.items():
+                s = series.setdefault((group, pid), {})
+                for col, month, prio in (("cur", ym, 3), ("prev", month_add(ym, -1), 2), ("ly", month_add(ym, -12), 1)):
+                    val = v.get(col) or 0        # a dash in these tables means none
+                    if month not in s or s[month][0] < prio:
+                        s[month] = (prio, val)
     out = {}
     for (group, pid), s in series.items():
         out.setdefault(group, {})[pid] = {m: round(v[1]) for m, v in sorted(s.items())}
@@ -504,12 +615,31 @@ def combine_cadastre():
 # ---------------------------------------------------------------- Armstat (PxWeb API)
 PX = "https://statbank.armstat.am/api/v1/en/ArmStatBank/"
 
+PX_FOLDERS = {}
+
+def px_newest(path):
+    """Armstat puts a year in some table names and publishes the next year under a new name (PS-eu-19-2024.px became
+    PS-eu-19-2025.px), so look in the table's folder and use the newest one."""
+    folder, _, name = path.rpartition("/")
+    m = re.fullmatch(r"(.+-)(20\d\d)\.px", name)
+    if not m:
+        return path
+    if folder not in PX_FOLDERS:
+        try:
+            PX_FOLDERS[folder] = [t["id"] for t in json.loads(fetch(PX + urllib.parse.quote(folder)).decode("utf-8-sig"))]
+        except Exception as e:
+            print(f"Armstat folder {folder} could not be listed: {e}")
+            PX_FOLDERS[folder] = []
+    years = [y.group(1) for t in PX_FOLDERS[folder] if (y := re.fullmatch(re.escape(m.group(1)) + r"(20\d\d)\.px", t))]
+    return f"{folder}/{m.group(1)}{max(years)}.px" if years else path
+
 def px_meta(path):
     return json.loads(fetch(PX + urllib.parse.quote(path)).decode("utf-8-sig"))
 
 def px_table(path, pick):
     """Download one table. pick(variable_code, value_text) -> True to keep that value.
     Returns a list of dicts {variable_code: value_text, ..., "value": number}."""
+    path = px_newest(path)
     meta = px_meta(path)
     query, names = [], {}
     for v in meta["variables"]:
@@ -560,6 +690,22 @@ def drop_incomplete_years(by_area, name):
         print(f"Armstat {name}: leaving out incomplete year(s) {sorted(bad)}")
     return {k: {y: x for y, x in v.items() if y not in bad} for k, v in by_area.items()}
 
+def fix_misprints(by_area, shares, name):
+    """When the marzes don't add up to the printed Armenia total and exactly one marz also disagrees with its own
+    printed share of that total, its number is a misprint: use the total minus the other marzes. (Armstat's Yerevan
+    new-housing figure for 2024 is 1,313,762 sq. m; its total, share and growth figures all give about 1,009,400.)"""
+    for y, total in by_area.get("armenia", {}).items():
+        parts = {a: v[y] for a, v in by_area.items() if a != "armenia" and y in v}
+        if not total or len(parts) < 11 or abs(sum(parts.values()) / total - 1) < 0.01:
+            continue
+        off = [a for a, v in parts.items() if y in shares.get(a, {}) and abs(v / total * 100 - shares[a][y]) > 2]
+        if len(off) == 1:
+            a = off[0]
+            fixed = round(total - sum(parts.values()) + parts[a], 2)
+            if abs(fixed / total * 100 - shares[a][y]) < 1:
+                print(f"Armstat {name}: {a} {y} is misprinted ({parts[a]:,.0f}); using {fixed:,.0f}, which fits the total and share")
+                by_area[a][y] = fixed
+
 def update_armstat():
     """Yearly tables: refreshed at most once a week (they change once a year)."""
     saved = load_json(CACHE / "armstat.json", {})
@@ -568,7 +714,7 @@ def update_armstat():
               "new_apartment_size", "new_buildings", "apartments_stock", "houses_stock", "housing_area", "hotels", "hotel_revenue",
               "town_apartments", "town_apartment_area", "construction_volume", "construction_cost", "population_year", "migration",
               "census_homes", "participation", "registrations", "land_sales", "home_gifts", "births", "vacancies", "econ_activity",
-              "living_prices", "services")
+              "living_prices", "services", "gdp")
     # refresh weekly, or at once when a table was added since the last download
     if saved.get("fetched") and (dt.date.today() - dt.date.fromisoformat(saved["fetched"])).days < 7 and all(k in saved for k in needed) \
             and "armenia" in saved.get("wage", {}):   # (re-download once to add the national wage)
@@ -604,6 +750,9 @@ def update_armstat():
                     vals["armenia"] = dict(sorted(nat.items()))
             if len(vals) < 10:
                 raise ValueError(f"only {len(vals)} marzes found")
+            if name == "new_housing_m2":
+                shares = px_table(path, lambda c, t: c != "indicators" or re.match(r"Total space of dwellings put in place\s+\(in % of total\)", t.strip()))
+                fix_misprints(vals, by_marz_year(shares, marz_code), name)
             out[name] = vals
             print(f"Armstat {name}: {len(vals)} areas, years {min(min(v) for v in vals.values())}-{max(max(v) for v in vals.values())}")
         except Exception as e:
@@ -929,6 +1078,21 @@ def update_armstat():
         notice(f"Armenia: Armstat average rent/utility prices failed: {e}")
         if "living_prices" in saved:
             out["living_prices"] = saved["living_prices"]
+    # Gross domestic product of each year, million drams at that year's prices (for the velocity of money)
+    try:
+        gdp = {}
+        for r in px_table("1 Econnomy and finance/15 National Accounts/151 SNA 2008/1511 Annual data/EF-NA-08A.px", lambda c, t: True):
+            y = year_of(r["years"])
+            if y and r["value"] > 0 and any(str(v).strip() == "GDP, mil. drams" for v in r.values()):
+                gdp[y] = round(r["value"], 1)
+        if len(gdp) < 10:
+            raise ValueError(f"only {len(gdp)} years found")
+        out["gdp"] = dict(sorted(gdp.items()))
+        print(f"Armstat GDP {max(gdp)}: {gdp[max(gdp)] / 1000:,.0f} bn AMD")
+    except Exception as e:
+        notice(f"Armenia: Armstat GDP table failed: {e}")
+        if "gdp" in saved:
+            out["gdp"] = saved["gdp"]
     # Schools, kindergartens, hospital beds and doctors by marz (Armstat, yearly), and each marz's population worked
     # out from its pensioners (number ÷ pensioners per 1,000 people), since Armstat has no yearly population by marz
     try:
@@ -1479,7 +1643,8 @@ def build(max_reports):
         i = d["id"]
         data["districts"][i] = {"hy": d["hy"], "en": d["en"],
                                 "price": dp.get(i, {}), "deals": series.get("district_deals", {}).get(i, {}),
-                                "sales": series.get("district_sales", {}).get(i, {}), "zones": zones.get(i),
+                                "sales": series.get("district_sales", {}).get(i, {}),
+                                "rentals": series.get("district_rentals", {}).get(i, {}), "zones": zones.get(i),
                                 "zone_prices": {k.split("#")[1]: v for k, v in sorted(series.get("zone_price", {}).items(), key=lambda kv: int(kv[0].split("#")[1])) if k.split("#")[0] == i},
                                 "apartments": armstat.get("district_apartments", {}).get(i, {})}
     for t in PLACES["towns"]:
@@ -1491,6 +1656,7 @@ def build(max_reports):
         i = m["id"]
         data["marzes"][i] = {"hy": m["hy"], "en": m["en"],
                              "deals": series.get("marz_deals", {}).get(i, {}), "sales": series.get("marz_sales", {}).get(i, {}),
+                             **{k: series.get("marz_" + k, {}).get(i, {}) for k in ("loans", "rentals", "company_sales")},
                              "remit": cba.get("remit_marz", {}).get(i, {}),
                              **{k: armstat.get(k, {}).get(i, {}) for k in ("poverty", "wage", "space_per_person", "new_housing_m2", "population", "house_sales", "apartment_sales", *MARZ_EXTRA)}}
     data["national"] = {
@@ -1505,8 +1671,9 @@ def build(max_reports):
         "migration": armstat.get("migration", {}), "census_homes": armstat.get("census_homes", {}),
         "registrations": armstat.get("registrations", {}), "births": armstat.get("births", {}), "vacancies": armstat.get("vacancies", {}),
         "econ_activity": armstat.get("econ_activity", {}), "deposit_rate": cba.get("deposit_rate", {}),
-        "living_prices": armstat.get("living_prices", {}),
+        "living_prices": armstat.get("living_prices", {}), "gdp": armstat.get("gdp", {}),
         "deals": series.get("marz_deals", {}).get("armenia", {}), "sales": series.get("marz_sales", {}).get("armenia", {}),
+        **{k: series.get("marz_" + k, {}).get("armenia", {}) for k in ("loans", "rentals", "company_sales")},
         **{k: armstat.get(k, {}).get("armenia", {}) for k in ("poverty", "wage", "space_per_person", "new_housing_m2", "population", "house_sales", "apartment_sales", *MARZ_EXTRA)},
     }
     save_json(OUT / "armenia.json", data)
@@ -1520,7 +1687,7 @@ def build(max_reports):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--max-reports", type=int, default=12, help="most new Cadastre reports to download in one run")
+    ap.add_argument("--max-reports", type=int, default=25, help="most new Cadastre reports to download in one run")
     args = ap.parse_args()
     try:
         build(args.max_reports)

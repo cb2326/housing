@@ -5935,7 +5935,10 @@ def scale_breaks(vals, diverging):
                 t[i] = t[i - 1] * 1.5 or 1
         b = [-t[2], -t[1], -t[0], t[0], t[1], t[2]]
     else:
-        b = [nice(q(vals, i / 7)) for i in range(1, 7)]
+        raw = [q(vals, i / 7) for i in range(1, 7)]
+        b = [nice(v) for v in raw]
+        if len(set(b)) < 6 and raw[5] - raw[0] >= 6 and raw[0] > 1000:  # big numbers close together (years): whole numbers
+            b = [round(v) for v in raw]
         for i in range(1, 6):
             if b[i] <= b[i - 1]:
                 b[i] = b[i - 1] + abs(b[i - 1] or 1) * 0.01
