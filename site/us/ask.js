@@ -320,10 +320,15 @@ async function understand(q) {
   const LW = new Set(Object.values(LEVEL_WORDS).flat().flatMap(w => w.split(' ')));
   const words = toks.filter((t, i) => !used.has(i) && /^[a-z]/.test(t.w) && t.w.length > 1).map(t => t.w)
     .filter(w => (!QWORDS.has(w) || KEEP.has(w)) && !LW.has(w)).map(w => ({ cheapest: 'cheap', priciest: 'expensive', safest: 'safe', warmest: 'warm', coldest: 'cold', hottest: 'hot', richest: 'rich', oldest: 'old', youngest: 'young', walkable: 'walk', quietest: 'noise', quiet: 'noise', loudest: 'noise', cleanest: 'air', healthiest: 'health', unhealthiest: 'health', healthy: 'health', unhealthy: 'health', longest: 'life' }[w] || w));
+  const named0 = () => places.some(p => !p.us);
   let metric = findMetric(words.filter(w => !['price', 'prices', 'cost', 'home', 'cheap', 'expensive', 'afford', 'affordable', 'fastest', 'slowest'].includes(w)), nq)
     || findMetric(words, nq) || metricFromSearch(words);
   // everyday phrasings the words alone get wrong
   if (/\bhow old\b.*\b(homes?|houses?|housing)\b|\b(age of|older|old) (the )?(homes|houses|housing)\b|\byear built\b/.test(nq)) metric = 'year_built';
+  else if (M.vs_m2 && ((/\b(stocks?|stock market|s ?(and|&)? ?p ?500|sp500|gold|bitcoin|btc)\b/.test(nq) && /\b(vs|versus|or|compared?|than|beat\w*|outperform\w*|better|real estate|return\w*)\b/.test(nq) && !/\b(income|value|price|worth|cost\w*) in (gold|bitcoins?)\b/.test(nq)) || (/\b(beat\w*|outperform\w*|outpace\w*|keep up|kept up|faster than)\b/.test(nq) && /\b(money supply|m2|money printing)\b/.test(nq)))) metric = 'vs_m2';
+  // home values and rents of decades ago: the long charts, for the whole country
+  else if (M.rent_long && !named0() && /\b(19[2-9]\d(s)?|200\d|201[0-4]|long run|long history|historical(ly)?|decades?)\b/.test(nq) && /\brents?\b/.test(nq) && !/\b(income|own|buy|vs|versus)\b/.test(nq)) metric = /\b(real|inflation|today'?s dollars)\b/.test(nq) ? 'rent_real' : 'rent_long';
+  else if (M.rent_long && !named0() && /\b(19[2-9]\d(s)?)\b/.test(nq) && /\b(home|house|housing) (values?|prices?|costs?)\b/.test(nq) && !/\b(gold|bitcoin|money supply|m2|income)\b/.test(nq)) metric = /\b(real|inflation|today'?s dollars)\b/.test(nq) ? 'hv_real' : 'hv_long';
   else if (/\binflation\b/.test(nq) && /\b(forecast\w*|project\w*|predict\w*|outlook|headed|heading|future|expect\w*|next year|going to|will|calculator|what if)\b/.test(nq) && M.inf_whatif) metric = 'inf_whatif';
   else if (/\binflation\b/.test(nq) && /\b(velocity|cause\w*|driv\w+|why|production)\b/.test(nq) && M.inf_drivers) metric = 'inf_drivers';
   else if (/\bvelocity\b/.test(nq) && M.vel) metric = 'vel';
@@ -365,7 +370,7 @@ async function understand(q) {
 // ----- answering -----
 // Visitors asking about ★ Premium data get a short "this is Premium" answer; free questions are answered as usual.
 // figures that exist for the whole country (or the world) only, whatever place the question names
-const WHOLE = new Set(['nw_gdp', 'nw_pc', 'nw_med', 'm2_yoy', 'vel', 'inf_drivers', 'inf_whatif', 'm2_level', 'usd_world', 'usd_owed', 'world_money', 'world_money_all', 'world_debt', 'debt_money']);
+const WHOLE = new Set(['vs_m2', 'rent_long', 'rent_real', 'nw_gdp', 'nw_pc', 'nw_med', 'm2_yoy', 'vel', 'inf_drivers', 'inf_whatif', 'm2_level', 'usd_world', 'usd_owed', 'world_money', 'world_money_all', 'world_debt', 'debt_money']);
 let last = { place: '', k: null }; // the last question's place and data point, for follow-ups
 async function answer(q) {
   // "net worth vs GDP" is one data point, not two to put on a chart
@@ -561,6 +566,15 @@ async function chartAnswer(c, k, u) {
     return { k, html: `<p>I don't have <b>${esc(M[k].l.toLowerCase())}</b> for ${esc(nm(level, id))}.${M[k].none && level === 'state' ? ' ' + esc(M[k].none) : ''}</p>` + chips([`Tell me about ${nm(level, id)}`]) };
   }
   if (locked(k)) return premiumAnswer(k);
+  if (k === 'vs_m2') { // one row per investment for a start year (its history is not a line over time)
+    const B = beatM(), ys = Object.keys(B.y || {}), y0 = (u.nq.match(/\b(?:since|from|after|in) ((?:19|20)\d\d)\b/) || [])[1], dp = (u.nq.match(/\b(5|10|20)\W*(?:percent )?down\b/) || [])[1], y = ys.includes(y0) ? y0 : vmY();
+    if (dp && B.down) vmDown = dp;
+    const r = (B.y || {})[y] && vmRow(y);
+    if (!r) return { k, html: '<p>Those numbers are not available right now.</p>' };
+    vmYear = y;
+    return { k, html: `<p class="ask-h">${esc(M[k].l)}</p><p>Average growth per year since the start of ${y}, to the end of ${B.end}. The money supply grew <b class="ask-big">${fmt(r[0], 'pct')}</b> a year${vmCpi(y) != null ? ` and everyday prices (CPI) <b>${fmt(vmCpi(y), 'pct')}</b>` : ''}.</p><p>${VM.map((l, i) => i && r[i] != null ? `${i > 3 ? 'Home: ' + esc(l.toLowerCase()) : esc(l)}: <b>${vmPct(r, i, y)}</b> (${vmGap(vmDiff(r, i, y))})` : '').filter(Boolean).join('<br>')}</p>${vmStar(3, y) ? `<p class="ask-note">${vmStarNote()}</p>` : ''}` +
+      `<p class="ask-note">In brackets: points above or below the money supply. Homes are the typical US home; the mortgage is ${vmDown}% down${vmDown === '20' ? '' : ', with mortgage insurance'}; rent is after 35% for costs. Past results, not a forecast and not advice.</p><div class="ask-acts"><button type="button" class="ask-act" data-l="us" data-i="US" data-k="vs_m2">Open the full chart</button></div>` };
+  }
   let s = null;
   try { s = seriesFor(k, await loadHist(level, id), p); } catch (e) { s = null; }
   const where = level === 'us' ? 'the US' : nm(level, id);

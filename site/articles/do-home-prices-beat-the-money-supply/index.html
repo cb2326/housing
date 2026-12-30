@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home prices rarely beat the money supply. Rent changes that · Open Housing Atlas</title>
+<meta name="description" content="The typical US home tripled since 2000, but the amount of money grew almost five times. See how homes, rent, stocks and gold compare since 1935.">
+<link rel="canonical" href="https://openhousingatlas.com/articles/do-home-prices-beat-the-money-supply/">
+<meta property="og:site_name" content="Open Housing Atlas">
+<meta property="og:title" content="Home prices rarely beat the money supply. Rent changes that">
+<meta property="og:description" content="The typical US home tripled since 2000, but the amount of money grew almost five times. See how homes, rent, stocks and gold compare since 1935.">
+<meta property="og:url" content="https://openhousingatlas.com/articles/do-home-prices-beat-the-money-supply/">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://openhousingatlas.com/articles/do-home-prices-beat-the-money-supply/chart.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Home prices rarely beat the money supply. Rent changes that", "description": "The typical US home tripled since 2000, but the amount of money grew almost five times. See how homes, rent, stocks and gold compare since 1935.", "datePublished": "2026-12-30", "author": {"@type": "Person", "name": "Chris B."}, "publisher": {"@type": "Organization", "name": "Open Housing Atlas"}, "image": "https://openhousingatlas.com/articles/do-home-prices-beat-the-money-supply/chart.png", "mainEntityOfPage": "https://openhousingatlas.com/articles/do-home-prices-beat-the-money-supply/"}</script>
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231e40af'/%3E%3Cpath d='M14 20l11-5 14 5 11-5v29l-11 5-14-5-11 5z' fill='none' stroke='%23e8eefc' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpath d='M25 15v29M39 20v29' stroke='%239db4ef' stroke-width='3.5'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
+<script data-goatcounter="https://openhousingatlas.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Slab:wght@600;700&display=swap">
+<link rel="stylesheet" href="/articles/articles.css?v=3">
+<style>
+.pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 6px; } .pick button { background: #fff; color: var(--text); border: 1px solid #9ca3af; border-radius: 999px; padding: 8px 15px; font: 600 14.5px var(--sans); cursor: pointer; } .pick button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; } .pick button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+.bars { list-style: none; margin: 14px 0 6px; padding: 0; } .bars li { display: grid; grid-template-columns: 236px 1fr; align-items: center; column-gap: 14px; padding: 7px 0; font-size: 16px; line-height: 1.35; } .bars li > div { display: flex; align-items: center; gap: 10px; padding-right: 62px; } .bars i { display: block; height: 24px; border-radius: 4px; flex: none; transition: width .3s; } .bars b { white-space: nowrap; margin-right: -62px; } .bars .m span { font-weight: 700; }
+.dec { margin: 0 0 24px; } .dec table { font-size: 16px; } .dec caption { text-align: left; font: 700 17px/1.4 var(--slab); padding-bottom: 6px; } .dec thead th { position: static; font-size: 14.5px; color: var(--muted); } .dec td { padding-block: 8px; } .g { color: #08704f; } .o { color: #b4430e; } h3 { font: 700 20px/1.35 var(--slab); margin: 28px 0 8px; }
+.key .sq { width: 14px; height: 14px; border-radius: 4px; } .say { font-size: 16px; line-height: 1.55; margin: 8px 0 4px; }
+.math { background: var(--soft); border-radius: 16px; padding: 22px 24px; margin: 0 0 24px; } .math h3 { font: 700 20px/1.35 var(--slab); margin: 0 0 4px; } .math p { font-size: 16px; line-height: 1.6; margin: 0; }
+.math ol { list-style: none; counter-reset: s; margin: 14px 0; padding: 0; } .math li { counter-increment: s; display: grid; grid-template-columns: 30px 1fr auto; gap: 12px; align-items: center; background: #fff; border-radius: 10px; padding: 11px 14px; margin-top: 8px; font-size: 16px; line-height: 1.45; } .math li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 14.5px; display: grid; place-items: center; }
+.math li small { display: block; font-size: 14.5px; color: var(--muted); } .math li strong { font-size: 16px; text-align: right; } .math li:last-child { outline: 2px solid var(--accent); }
+.years { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 18px; } .years h4 { font: 700 19px/1.3 var(--slab); margin: 0; } .math .years p { font-size: 15px; color: var(--muted); }
+@media (min-width: 861px) { .math { margin-inline: -60px; } }
+@media (max-width: 760px) { .years { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .math { padding: 18px 14px; } .math li { padding: 10px; gap: 10px; } .bars li { grid-template-columns: 1fr; row-gap: 3px; padding: 6px 0; font-size: 15px; } .bars i { height: 20px; } }
+@media (prefers-reduced-motion: reduce) { .bars i { transition: none; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><div class="in">
+  <a class="brand" href="/"><span class="logo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><b>Open Housing Atlas</b></a>
+  <nav aria-label="Main"><a href="/us/">Map</a><a href="/articles/" aria-current="page">Articles</a><a href="/premium/">★ Premium</a></nav>
+  <a class="btn" href="/us/">Open the map</a>
+</div></header>
+<main id="main"><article>
+  <p class="crumb"><a href="/articles/">← All articles</a></p>
+  <h1>Home prices rarely beat the money supply. Rent changes that</h1>
+  <p class="lead">Your home can go up in price every year and still lose ground, because the amount of money grows too.</p>
+  <p class="by">By Chris B. · December 30, 2026 · Data through 2025</p>
+  <div class="share"><button type="button" data-like hidden aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9C1.4 8 3.4 4.8 6.8 4.8c2.2 0 3.8 1.2 5.2 3 1.4-1.8 3-3 5.2-3 3.4 0 5.4 3.2 4.1 6.7-1.8 4.4-9.3 9-9.3 9z"/></svg><span>Like</span></button><button type="button" data-share><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>Share</span></button></div>
+
+  <p>At the start of 2000, the typical US home was worth about $118,000. By the end of 2025, it was worth about $362,000. It tripled, and that sounds great.</p>
+  <p>But over the same years, the amount of money in the US grew almost <b>five times</b>. If the home had kept up with it, it would be worth about <b>$569,000</b>.</p>
+  <h2>Why compare with the money supply?</h2>
+  <p>Think of all the money in the country as a pie, and your home as one slice. If the pie gets five times bigger and your slice only three times bigger, you have more dollars, but a smaller share of the pie.</p>
+  <p>The money supply here is called M2. It counts cash, checking accounts, savings and similar accounts. It grows when banks make loans and when the Federal Reserve adds money. At the start of 2000 it was about $4.6 trillion. By the end of 2025 it was $22.3 trillion. In 2020 and 2021 alone, it grew 40%.</p>
+  <p>Some of that growth is normal, because the country has more people and produces more. But the population only grew by about a fifth since 2000. Even per person, there is about four times as much money.</p>
+  <p>So let’s ask a different question. Not “did it go up?”, but “did it grow faster than money?”</p>
+
+  <figure>
+    <figcaption><b>What grew faster than the money supply?</b><span>Average growth per year, from the start of the year you pick to the end of 2025. The money supply is M2: cash, checking and savings. Everyday prices are the CPI, the official inflation measure. The home is the typical US home.</span></figcaption>
+    <div class="pick" role="group" aria-label="Starting year"><button type="button" data-y="1935" aria-pressed="false">Since 1935</button><button type="button" data-y="1971" aria-pressed="false">Since 1971</button><button type="button" data-y="2000" aria-pressed="true">Since 2000</button><button type="button" data-y="2009" aria-pressed="false">Since 2009</button><button type="button" data-y="2020" aria-pressed="false">Since 2020</button></div>
+    <ul class="key"><li><i class="sq" style="background:#2f5fd0"></i>Money supply</li><li><i class="sq" style="background:#6b7280"></i>Everyday prices</li><li><i class="sq" style="background:#0b8f6a"></i>Grew faster</li><li><i class="sq" style="background:#e0702a"></i>Did not keep up</li></ul>
+    <ul class="bars" id="bars"><li class=m><span>Money supply (M2)</span><div><i style="width:56.4%;background:#2f5fd0"></i><b>6.2%</b></div></li><li><span>Everyday prices (CPI)</span><div><i style="width:23.6%;background:#6b7280"></i><b>2.6%</b></div></li><li><span>US stocks</span><div><i style="width:72.7%;background:#0b8f6a"></i><b>8.0%</b></div></li><li><span>Gold</span><div><i style="width:100.0%;background:#0b8f6a"></i><b>11.0%</b></div></li><li><span>Home: price only</span><div><i style="width:40.0%;background:#e0702a"></i><b>4.4%</b></div></li><li><span>Home: rented out, no loan</span><div><i style="width:81.8%;background:#0b8f6a"></i><b>9.0%</b></div></li><li><span>Home: rented out, 20% down</span><div><i style="width:88.2%;background:#0b8f6a"></i><b>9.7%</b></div></li></ul>
+    <p class="say" id="say" aria-live="polite"></p>
+    <p class="src">Sources: Federal Reserve (M2; Friedman and Schwartz via NBER before 1959); Zillow (home values and rents); Case-Shiller home prices, S&amp;P 500 with dividends and gold from Aswath Damodaran, NYU Stern; Freddie Mac and FHA (mortgage rates); BLS (CPI); BLS and Census (rents before 2015); Census (population); Blockchain.com and Coinbase via FRED (Bitcoin). Returns worked out by Open Housing Atlas. Older years are estimates.</p>
+    <details><summary>Show the numbers</summary><div class="tw"><table><thead><tr><th scope="col">Growth per year since</th><th scope="col">1935</th><th scope="col">1971</th><th scope="col">2000</th><th scope="col">2009</th><th scope="col">2020</th></tr></thead><tbody><tr><td>Money supply (M2)</td><td>7.0%</td><td>6.7%</td><td>6.2%</td><td>6.1%</td><td>6.4%</td></tr><tr><td>Everyday prices (CPI)</td><td>3.6%</td><td>3.9%</td><td>2.6%</td><td>2.6%</td><td>3.9%</td></tr><tr><td>US stocks</td><td>11.2%</td><td>11.1%</td><td>8.0%</td><td>14.7%</td><td>14.9%</td></tr><tr><td>Gold</td><td>5.5%</td><td>9.0%</td><td>11.0%</td><td>9.9%</td><td>19.1%</td></tr><tr><td>Bitcoin</td><td>–</td><td>–</td><td>–</td><td>149%*</td><td>51.8%</td></tr><tr><td>Home: price only</td><td>4.7%</td><td>5.0%</td><td>4.4%</td><td>4.0%</td><td>6.6%</td></tr><tr><td>Home: price only, 20% down loan</td><td>4.6%</td><td>4.6%</td><td>2.3%</td><td>2.7%</td><td>11.8%</td></tr><tr><td>Home: rented out, no loan</td><td>11.9%</td><td>11.8%</td><td>9.0%</td><td>8.2%</td><td>11.4%</td></tr><tr><td>Home: rented out, 20% down loan</td><td>21.4%</td><td>15.9%</td><td>9.7%</td><td>11.7%</td><td>27.4%</td></tr></tbody></table></div><p class="src">* Bitcoin is counted from August 2010, the first market price in our data.</p></details>
+    <script type="application/json" id="d">{"r": ["Money supply (M2)", "Everyday prices (CPI)", "US stocks", "Gold", "Home: price only", "Home: rented out, no loan", "Home: rented out, 20% down"], "y": {"1935": [7.0, 3.6, 11.2, 5.5, 4.7, 11.9, 21.4], "1971": [6.7, 3.9, 11.1, 9.0, 5.0, 11.8, 15.9], "2000": [6.2, 2.6, 8.0, 11.0, 4.4, 9.0, 9.7], "2009": [6.1, 2.6, 14.7, 9.9, 4.0, 8.2, 11.7], "2020": [6.4, 3.9, 14.9, 19.1, 6.6, 11.4, 27.4]}}</script>
+  </figure>
+
+  <h2>The price alone usually loses</h2>
+  <p>We checked every starting year from 1935 to 2023. That’s 89 of them, all measured to the end of 2025. The home’s price alone beat the money supply in only <b>10</b>. All ten start in 2013 or later.</p>
+  <p>Looking at each decade by itself tells the same story. Money grew faster than the typical home’s price in every decade from the 1940s to the 2010s.</p>
+  <div class="dec"><table><caption>Average growth per year</caption><thead><tr><th scope="col">Decade</th><th scope="col">Money supply</th><th scope="col">Home price</th><th scope="col">US stocks</th></tr></thead><tbody><tr><td>1940s</td><td>11.2%</td><td><b class="o">8.1%</b></td><td><b class="o">8.5%</b></td></tr><tr><td>1950s</td><td>3.9%</td><td><b class="o">3.0%</b></td><td><b class="g">19.5%</b></td></tr><tr><td>1960s</td><td>7.0%</td><td><b class="o">2.2%</b></td><td><b class="g">7.7%</b></td></tr><tr><td>1970s</td><td>9.6%</td><td><b class="o">8.7%</b></td><td><b class="o">5.9%</b></td></tr><tr><td>1980s</td><td>7.9%</td><td><b class="o">5.9%</b></td><td><b class="g">17.3%</b></td></tr><tr><td>1990s</td><td>3.9%</td><td><b class="o">2.7%</b></td><td><b class="g">18.0%</b></td></tr><tr><td>2000s</td><td>6.3%</td><td><b class="o">3.8%</b></td><td><b class="o">−1.0%</b></td></tr><tr><td>2010s</td><td>6.1%</td><td><b class="o">3.6%</b></td><td><b class="g">13.4%</b></td></tr><tr><td>2020s (to 2025)</td><td>6.4%</td><td><b class="g">6.6%</b></td><td><b class="g">14.9%</b></td></tr></tbody></table><p class="src"><b class="g">Green</b> grew faster than the money supply. <b class="o">Orange</b> did not.</p></div>
+  <p>Why? One big reason is that a home’s price depends on what buyers can pay each month, so it can’t run away from incomes and mortgage rates for long. New money doesn’t have those limits, and it goes to many places besides homes.</p>
+  <h3>The ten exceptions</h3>
+  <p>The ten years when the price did win all start between 2013 and 2023. That’s not a surprise. From 2007 to early 2012, the typical home lost about 24% of its value. Buyers after that started from a low price. Then mortgage rates fell to around 3% in 2020 and 2021, and there were few homes for sale.</p>
+  <p>This doesn’t mean homes were a bad deal. Since 2000, home prices grew 4.4% a year and everyday prices 2.6%, so owners did beat inflation. The money supply is simply a harder test.</p>
+
+  <h2>Rent changes the answer</h2>
+  <p>A home does something gold can’t do. It pays you, either in rent you collect or in rent you don’t have to pay.</p>
+  <p>Take the same home, bought with cash since 2000. The price alone grew 4.4% a year. Add the rent, after 35% for taxes, insurance, repairs and empty months, and it becomes <b>9.0%</b>. That beats the money supply, and it did in all 89 starting years.</p>
+  <p>Here is where that number comes from. In 2000, the typical rent was about $744 a month. After costs, that’s about $5,800 a year, or 4.9% of the home’s price. Add 4.4% from the price going up, and you get to about 9%.</p>
+  <p>If you live in the home, nobody sends you a check. But you don’t pay rent either, and that works in a similar way.</p>
+
+  <h2>What about a mortgage?</h2>
+  <p>A fixed mortgage has one big advantage: the payment stays the same for 30 years, while rents go up. The typical rent went from about $744 in 2000 to $1,852 in 2025.</p>
+  <p>With 20% down, you also control the whole home with a small part of the money. That can make a good result much better. It can also make a weak one worse. Here are two buyers of the typical home, both renting it out until the end of 2025.</p>
+
+  <div class="math"><h3>Same home, two different years</h3>
+    <div class="years">
+      <div><h4>Bought in 2020</h4><p>Lower price, 3.7% mortgage</p><ol>
+        <li><span>Put 20% down<small>on a $246,036 home</small></span><strong>$49,207</strong></li>
+        <li><span>Rent after costs, minus the loan<small>$1,085 − $908, monthly average</small></span><strong>+$177 a month</strong></li>
+        <li><span>Home value minus the loan left<small>$361,856 − $172,829</small></span><strong>$189,027</strong></li>
+        <li><span>Yearly return on your own cash</span><strong>27.4%</strong></li>
+      </ol></div>
+      <div><h4>Bought in 2023</h4><p>Higher price, 6.4% mortgage</p><ol>
+        <li><span>Put 20% down<small>on a $343,083 home</small></span><strong>$68,617</strong></li>
+        <li><span>Rent after costs, minus the loan<small>$1,175 − $1,710, monthly average</small></span><strong>−$535 a month</strong></li>
+        <li><span>Home value minus the loan left<small>$361,856 − $264,383</small></span><strong>$97,473</strong></li>
+        <li><span>Yearly return on your own cash</span><strong>3.9%</strong></li>
+      </ol></div>
+    </div>
+    <p>The first buyer did better than stocks (14.9% a year). The second did much worse than stocks (22.9% a year), and had to add money every month.</p></div>
+
+  <h2>Stocks and gold have bad times too</h2>
+  <p>Stocks, with dividends put back in, beat the money supply in <b>all 89</b> starting years. But look at the decades again. They fell behind in the 1940s, the 1970s and the 2000s. From 2000 to 2009, they lost about 1% a year. You had to wait, and many people don’t.</p>
+  <p>Gold looks great since 2000. But from 1980 to 1999, it lost almost 3% a year. And before 1971, the government set its price, so the older numbers don’t say much.</p>
+
+  <div class="note"><h2>What this doesn’t tell you</h2><p>A high number with a mortgage is the return on a small down payment, with the rent taken out as cash. It doesn’t mean the money kept growing that fast. Income tax, the costs of buying and selling, and the owner’s time are left out. The 89 starting years overlap, so they are not 89 separate tests. Rents and home values from long ago are estimates, and the 1930s and 1940s are the least certain. This is the typical US home, and yours may be very different. All of it is the past, not a forecast and not advice.</p></div>
+
+  <h2>So, is a home a good investment?</h2>
+  <p>The price alone is only part of the answer. From most starting years, it grew more slowly than money itself. What made a home pull ahead was the rent, and the year you bought it.</p>
+  <p>Next time someone says their home doubled, ask one more question: how much did the money supply grow?</p>
+
+  <div class="cta"><b>Try your own starting year</b><p>On the map, you can pick any starting year since 1928, change the down payment to 5%, 10% or 20%, and compare Bitcoin too. This chart is free.</p><a class="btn" href="/us/#us/US/vs_m2">Open this chart on the map</a></div>
+  <section class="talk" id="comments" data-article="do-home-prices-beat-the-money-supply" hidden></section>
+</article></main>
+<script>
+(() => {
+  const d = JSON.parse(document.getElementById('d').textContent), ul = document.getElementById('bars'), say = document.getElementById('say'), f = v => v.toFixed(1).replace('-', '\u2212') + '%';
+  const show = y => {
+    const v = d.y[y], top = Math.max(...v);
+    ul.querySelectorAll('li').forEach((li, i) => { const b = li.querySelector('i'); b.style.width = Math.max(1, v[i] / top * 100) + '%'; b.style.background = i > 1 ? v[i] > v[0] ? '#0b8f6a' : '#e0702a' : i ? '#6b7280' : '#2f5fd0'; li.querySelector('b').textContent = f(v[i]); });
+    say.innerHTML = `Since ${y}, the money supply grew <b>${f(v[0])}</b> a year, everyday prices <b>${f(v[1])}</b> and the home\u2019s price <b>${f(v[4])}</b>. With the rent added, it was <b>${f(v[5])}</b>.`;
+    document.querySelectorAll('.pick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.y === y));
+  };
+  document.querySelectorAll('.pick button').forEach(b => b.addEventListener('click', () => show(b.dataset.y)));
+  show('2000');
+})();
+</script>
+<script src="/articles/chart.js?v=3"></script><script src="/articles/comments.js?v=1"></script>
+<footer><div class="in"><span>Open Housing Atlas · Personal use; not financial advice.</span><span><a href="/us/">US map</a><a href="/markets/">Market reports</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="mailto:contact@openhousingatlas.com">Contact</a></span></div></footer>
+</body>
+</html>

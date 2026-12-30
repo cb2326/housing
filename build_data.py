@@ -3862,6 +3862,209 @@ def btc_prices():
     return {**early, **(fred or {})}
 
 
+def market_returns():
+    """What $100 put in at the start of 1928 grew to by the end of each year: {"YYYY": [US stocks (S&P 500 with
+    dividends), home prices (Case-Shiller), gold]}. From Aswath Damodaran's yearly table (NYU Stern), which adds a year
+    each January. Saved, so a failed download (or a table that changed its layout) keeps the last copy."""
+    cached = load_dcache("market_returns.json") or {}
+    try:
+        page = fetch("https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html",
+                     "damodaran_histretSP.html", PLAIN, timeout=60, tries=2).decode("utf-8", "replace")
+        cell = lambda c: re.sub(r"\s+", " ", re.sub(r"<[^>]+>|&nbsp;", " ", c).replace("&amp;", "&")).strip()
+        table = [[cell(c) for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", r, flags=re.S)]
+                 for r in re.findall(r"<tr[^>]*>(.*?)</tr>", page, flags=re.S)]
+        head = next(r for r in table if r and r[0] == "Year" and len(r) > 12 and r[1].startswith("S&P 500"))
+        col = {n: [i for i, h in enumerate(head) if h.startswith(n)] for n in ("S&P 500", "Real Estate", "Gold")}
+        if any(len(c) != 2 for c in col.values()):   # (each has its yearly change first, then what $100 grew to)
+            raise ValueError(f"unexpected columns {head}")
+        out = {}
+        for r in table:
+            if len(r) == len(head) and re.fullmatch(r"(19|20)\d\d", r[0]):
+                out[r[0]] = [float(re.sub(r"[$, ]", "", r[col[n][1]])) for n in ("S&P 500", "Real Estate", "Gold")]
+                pct = [float(r[col[n][0]].rstrip("%")) for n in ("S&P 500", "Real Estate", "Gold")]
+                prev = out.get(str(int(r[0]) - 1))
+                if prev and any(abs((b / a - 1) * 100 - c) > 0.1 for a, b, c in zip(prev, out[r[0]], pct)):
+                    raise ValueError(f"the value and the yearly change disagree in {r[0]}")
+        years = sorted(out)
+        if len(years) < 95 or int(years[-1]) - int(years[0]) + 1 != len(years):
+            raise ValueError(f"only {len(years)} years read")
+        save_dcache("market_returns.json", out)
+        print(f"  stock, home and gold returns (Damodaran, NYU): {years[0]}-{years[-1]}")
+        return out
+    except Exception as e:
+        print(f"  (Damodaran's yearly returns not available: {e}); using the saved copy")
+        return cached
+
+
+# The years before today's series begin, for beat_money (finished history, so it never needs updating):
+# M2 before 1959: December money stock of Friedman and Schwartz, billions, 1927-1958 (NBER Macrohistory m14144a, m14144c),
+# moved onto today's M2 where both exist (January 1959: 207.6). Their M2 leaves out savings banks.
+OLD_M2 = dict(zip(range(1927, 1959), [
+               45, 46.6, 45.9, 44, 37.3, 34, 30.8, 35.1, 40.3, 45, 44, 46.6, 51.2, 57.7, 64.1, 78.9, 99, 115,
+               132.7, 141.5, 148.5, 147.5, 147.6, 152.9, 160.9, 168.6, 173.4, 180.7, 185.2, 188.8, 193.3,
+               206.5]))
+OLD_M2_JAN59 = 207.6
+# BLS rent index (CUUR0000SEHA), yearly averages 1928-1974.
+OLD_RENT = dict(zip(range(1928, 1975), [
+               32.7, 31.95, 31, 29.15, 25.7, 22.25, 21.3, 21.4, 21.9, 23, 23.675, 23.7, 23.767, 24.15,
+               24.692, 24.692, 24.74, 24.825, 24.975, 25.792, 27.5, 28.692, 29.758, 30.925, 32.217, 33.908,
+               35.117, 35.608, 36.258, 36.958, 37.642, 38.175, 38.742, 39.233, 39.717, 40.117, 40.533,
+               40.933, 41.492, 42.242, 43.25, 44.65, 46.5, 48.65, 50.325, 52.525, 55.15]))
+# Census: a year's median rent (with utilities) as a share of the median owner-occupied home's value. Rent and value:
+# 2000 $602, $119,600; 1990 $447, $79,100; 1980 $243, $47,200; 1970 $108, $17,000; 1960 $71, $11,900; 1950 $42, $7,354;
+# 1940 $27, $2,938; 1930 $27.15 without utilities (about $34.60 with them, as in 1940), $4,778.
+CENSUS_YIELD = {y: r * 12 / v for y, r, v in ((1930, 34.6, 4778), (1940, 27, 2938), (1950, 42, 7354), (1960, 71, 11900),
+                                               (1970, 108, 17000), (1980, 243, 47200), (1990, 447, 79100), (2000, 602, 119600))}
+# Mortgage rates before Freddie Mac's survey (1971), by the year the home is bought. 1935-1949: the FHA's maximum rate
+# (5%, then 4.5% from 1939); 1950-1963: yields on FHA loans the December before (NBER Macrohistory m13045); both plus the
+# FHA's 0.5% yearly insurance. 1964-1970: new-home mortgages (Economic Report of the President 2000, table B-71), the
+# average of the year before and the year itself. Before the FHA (1934) loans like this one did not exist.
+# OLD_FHA: the same FHA yields as yearly averages (for the charts by year).
+OLD_FHA = {1949: 4.34, 1950: 4.16, 1951: 4.23, 1952: 4.3, 1953: 4.63, 1954: 4.6, 1955: 4.65,
+           1956: 4.85, 1957: 5.44, 1958: 5.49, 1959: 5.81, 1960: 6.16, 1961: 5.76, 1962: 5.6}
+_NEW_HOME = {1963: 5.89, 1964: 5.83, 1965: 5.81, 1966: 6.25, 1967: 6.46, 1968: 6.97, 1969: 7.81, 1970: 8.45}
+OLD_MORTGAGE = {**{y: 5.5 for y in range(1935, 1940)}, **{y: 5.0 for y in range(1940, 1950)},
+                **{y: round(v + 0.5, 2) for y, v in zip(range(1950, 1964), [
+               4.32, 4.08, 4.26, 4.32, 4.78, 4.56, 4.73, 5.15, 5.61, 5.6, 6.23, 6.04, 5.69, 5.53])},
+                **{y: round((_NEW_HOME[y - 1] + _NEW_HOME[y]) / 2, 2) for y in range(1964, 1971)}}
+RENT_COSTS = 0.35  # share of rent that goes to taxes, insurance, upkeep and vacancy (same as the cap rate)
+
+# Private mortgage insurance for a down payment under 20%, % of the loan a year, paid until the loan is down to 80% of the
+# price (typical costs are about 0.5% to 1.5% a year). Loans before 1963 already carry the FHA's insurance in their rate.
+SMALL_DOWN = {5: 0.8, 10: 0.5}
+
+
+def yearly_return(flows):
+    """The average yearly return (%) of money put in (-) and taken out (+) once a month: the internal rate of return."""
+    lo, hi = -0.15, 0.1
+    for _ in range(50):
+        r = (lo + hi) / 2
+        v = 0.0
+        for c in reversed(flows):
+            v = v / (1 + r) + c
+        lo, hi = (r, hi) if v > 0 else (lo, r)
+    return ((1 + r) ** 12 - 1) * 100
+
+
+def beat_money(m2, market, btc, rate_hist, homes, rents, rent_cpi):
+    """The chart "Which investments beat the money supply?" (free: it uses Zillow). Average yearly growth from the start
+    of each year since 1928 to the end of the last full year: {"end": "2025", "y": {"2000": [money supply (M2), US stocks
+    with dividends, gold, Bitcoin, then the typical US home: bought with cash, with a mortgage, with cash and rented
+    out, with a mortgage and rented out]}, "rate": {"2000": the mortgage rate used}}; None where there is no data.
+    Homes: Zillow's typical home value since 2000, moved back with the Case-Shiller index. Mortgage: 20% down, 30-year
+    fixed at the average rate of the month before (1971: April, the first one published), never refinanced; the return
+    is on the owner's own money (down payment and monthly payments). Rent: Zillow since 2015, before that moved back
+    with the BLS rent index, minus RENT_COSTS. The index alone makes old rents too high (the BLS says it missed part of
+    the increases then), so before 2000 it is tied to the Census every ten years: rent compared with home values changed
+    as much as CENSUS_YIELD did. Before 1971: OLD_M2, OLD_RENT and OLD_MORTGAGE above; no mortgage before 1935.
+    Income tax and the costs of buying and selling are left out."""
+    m2 = {d[:7]: v for d, v in (m2 or {}).items()}
+    if m2.get("1959-01"):
+        m2.update({f"{y}-12": v * m2["1959-01"] / OLD_M2_JAN59 for y, v in OLD_M2.items()})
+    if not (m2 and market and homes and rents and rent_cpi):
+        return None
+    end = min(int(max(market)), *(int(max(s)[:4]) - (max(s)[5:7] != "12") for s in (m2, homes, rents)))
+    dec, e = (lambda y: f"{y}-12"), str(end)
+    btc_end = {}
+    for d in sorted(btc or {}):
+        btc_end[d[:4]] = btc[d]   # (the last price of each year)
+    if market:
+        market = {"1927": [100.0, 100.0, 100.0], **market}   # (the table counts from $100 at the start of 1928)
+    def home(y):   # the typical home's price at the end of year y
+        if y >= 2000:
+            return homes.get(dec(y))
+        return homes[dec(2000)] * market[str(y)][1] / market["2000"][1] if homes.get(dec(2000)) else None
+    base = [v for k, v in rents.items() if k[:4] == "2015"]
+    base, idx = sum(base) / len(base), {**{str(y): v for y, v in OLD_RENT.items()}, **rent_cpi["years"]}
+    def rent(ym):   # monthly rent; before 2015 the yearly index, in a straight line between the middles of the years
+        if ym in rents:
+            return rents[ym]
+        t = int(ym[:4]) + (int(ym[5:]) - 6.5) / 12
+        y = max(1928, math.floor(t))
+        r = base * (idx[str(y)] * (1 - (t - y)) + idx[str(min(y + 1, 2015))] * (t - y)) / idx["2015"]
+        if t >= 2000:
+            return r
+        d = min(6, max(0, math.floor(t / 10) - 193))   # (between two censuses the correction moves in a straight line)
+        w = min(1, max(0, (t - 1930 - d * 10) / 10))
+        return r * fix[1930 + d * 10] ** (1 - w) * fix[1940 + d * 10] ** w
+    mid = lambda y: (home(y - 1) + home(y)) / 2
+    fix = {y: (CENSUS_YIELD[y] / CENSUS_YIELD[2000]) * (mid(y) / mid(2000)) / (idx[str(y)] / idx["2000"]) for y in CENSUS_YIELD}
+    first_rate = min(rate_hist)
+    grow = lambda a, b, n: round(((b / a) ** (1 / n) - 1) * 100, 1) if a and b else None
+    out, used, small = {}, {}, {str(d): {} for d in SMALL_DOWN}
+    for y in range(1928, end - 1):   # (at least three years)
+        p, n = y - 1, end - y + 1
+        row = [grow(m2.get(dec(p)), m2.get(dec(end)), n), grow(market[str(p)][0], market[e][0], n),
+               grow(market[str(p)][2], market[e][2], n), grow(btc_end.get(str(p)), btc_end.get(e), n)]
+        price, worth = home(p), home(end)
+        row.append(grow(price, worth, n))
+        rate = rate_hist.get(dec(p)) or (rate_hist[first_rate] if first_rate[:4] == str(y) else OLD_MORTGAGE.get(y))
+        months = n * 12
+        flows = lambda put, pay, get, sale: yearly_return([-put] + [g - (pay if i < 360 else 0) + (sale if i == months - 1 else 0) for i, g in enumerate(get)])
+        none = [0.0] * months
+        net = [rent(f"{y + i // 12}-{i % 12 + 1:02d}") * (1 - RENT_COSTS) for i in range(months)]
+        mort = mort_rent = None
+        if price and worth and rate:
+            i, loan = rate / 1200, price * 0.8
+            pay = loan * i / (1 - (1 + i) ** -360)
+            owed = max(0.0, loan * (1 + i) ** months - pay * ((1 + i) ** months - 1) / i) if months < 360 else 0.0
+            mort = round(flows(price * 0.2, pay, none, worth - owed), 1)
+            if net:
+                mort_rent = round(flows(price * 0.2, pay, net, worth - owed), 1)
+            used[str(y)] = round(rate, 1)
+            for d, fee in SMALL_DOWN.items():   # the same two loans with a smaller down payment: [with a mortgage, and rented out]
+                put, owe = price * d / 100, price * (1 - d / 100)
+                pay = owe * i / (1 - (1 + i) ** -360)
+                pmi, out_go = owe * fee / 1200 if y >= 1963 else 0.0, []
+                for _ in range(months):
+                    if len(out_go) >= 360:
+                        out_go.append(0.0)
+                        continue
+                    out_go.append(pay + (pmi if owe > price * 0.8 else 0.0))
+                    owe = owe * (1 + i) - pay
+                left = worth - (owe if months < 360 else 0.0)
+                run = lambda get: round(yearly_return([-put] + [g - c + (left if n_ == months - 1 else 0) for n_, (g, c) in enumerate(zip(get, out_go))]), 1)
+                small[str(d)][str(y)] = [run(none), run(net)]
+        row += [mort, round(flows(price, 0, net, worth), 1) if net and price and worth else None, mort_rent]
+        if row[0] is not None:
+            out[str(y)] = row
+    print(f"  what beat the money supply: {min(out)}-{end}; since 2000: {out.get('2000')}; since {min(out)}: {out[min(out)]}")
+    # the typical US rent, yearly averages ("Rent since 1928"): estimates until 2014, Zillow from 2015
+    rent_year = {str(y): round(sum(rent(f"{y}-{i:02d}") for i in range(1, 13)) / 12) for y in range(1928, end + 1)}
+    # Bitcoin began in January 2009 but had no market price until August 2010: for the start years 2009 and 2010 the map
+    # shows its growth since that first price, next to the money supply's over the same months.
+    first = min(btc) if btc else None
+    since = None
+    if first and first[:4] in ("2009", "2010") and btc_end.get(e) and m2.get(first[:7]):
+        n = (date(end, 12, 31) - date.fromisoformat((first + "-01")[:10])).days / 365.25
+        since = {"from": first[:7], "v": grow(btc[first], btc_end[e], n), "m2": grow(m2[first[:7]], m2[dec(end)], (end - int(first[:4])) + (12 - int(first[5:7])) / 12)}
+    return {"end": e, "y": out, "rate": used, "rent": rent_year, "btc_first": since, "down": small}
+
+
+def old_years(market, m2, gold, cpi_index):
+    """1928-1974 for the whole US, so the long-run charts (which start in 1975 with FHFA's index) can go further back:
+    yearly {"hv": home prices with 1975 = 1 (Case-Shiller, as in market_returns), "rate": mortgage rate since 1935 (see
+    OLD_MORTGAGE), "cpi", "m2" ($ billions, see OLD_M2), "gold" ($ per ounce)}. Free charts only."""
+    if not (market and market.get("1975") and m2 and gold and cpi_index):
+        return None
+    market = {"1927": [100.0, 100.0, 100.0], **market}
+    mid = lambda i, y: (market[str(y - 1)][i] + market[str(y)][i]) / 2   # (a year's average from its two ends)
+    by = lambda s: {int(y): sum(v) / len(v) for y, v in _group_years(s).items()}
+    m2_year, gold_year, cpi_year = by(m2), by(gold), by(cpi_index)
+    join = next(v for d, v in sorted(m2.items()) if d[:7] == "1959-01") / OLD_M2_JAN59
+    fha = {y: v + 0.5 for y, v in OLD_FHA.items()}
+    years = range(1928, 1975)
+    return {
+        "hv": {str(y): round(mid(1, y) / mid(1, 1975), 4) for y in years},
+        "rate": {str(y): round(v, 2) for y, v in sorted({**{y: 5.5 for y in range(1935, 1939)}, 1939: 5.3,
+                 **{y: 5.0 for y in range(1940, 1949)}, **fha, **_NEW_HOME}.items())},
+        "cpi": {str(y): round(cpi_year[y], 3) for y in years if y in cpi_year},
+        "m2": {str(y): round(m2_year[y] if y in m2_year else (OLD_M2[y - 1] + OLD_M2[y]) / 2 * join, 1) for y in years},
+        # (1934: the new price of $35 held from January 31)
+        "gold": {str(y): round(gold_year[y] if y in gold_year else (market["1934"][2] if y == 1934 else mid(2, y)) * gold_year[1960] / mid(2, 1960), 2) for y in years},
+    }
+
+
 def gold_prices():
     """Monthly gold price, $ per troy ounce (London fixing), from the World Bank's commodity prices ("Pink Sheet"),
     since 1960. The file's address changes when the World Bank republishes it, so it's looked up on their page first.
@@ -4518,7 +4721,9 @@ def main():
     cpi, cpi_index = cpi_inflation()
     # yardsticks for the home-value-in-… charts: M2 money supply (Federal Reserve H.6), gold (World Bank), Bitcoin (Coinbase via FRED)
     m2_raw = fred_series("M2SL", min_rows=500)
-    LONG = long_view(rate_hist, cpi_index, m2_raw, gold_prices(), btc_prices(),
+    btc_raw = btc_prices()
+    gold_raw = gold_prices()
+    LONG = long_view(rate_hist, cpi_index, m2_raw, gold_raw, btc_raw,
                      fred_series("CES0500000003", min_rows=200))
     gdp = nominal_gdp()
     money = {**money_supply_growth(m2_raw), **money_velocity(m2_raw, gdp), **inflation_drivers(m2_raw, gdp, real_gdp(), cpi_index), **gdp_growth(gdp), **net_worth_gdp(gdp), **net_worth_per_person(cpi_index), **median_net_worth()}
@@ -5052,6 +5257,14 @@ def main():
         write_json(os.path.join(OUT, "time", f"{lvl}.json"), {"years": years, "last": zillow_month, "hv": ts_hv, "hv_yoy": ts_yoy})
 
     realtor_month = max((max(r["inv"]) for r in rt["state"].values() if r["inv"]), default=None)
+    beat = old = None
+    try:
+        market = market_returns()
+        old = old_years(market, m2_raw, gold_raw, cpi_index)
+        beat = beat_money(m2_raw, market, btc_raw, rate_hist, ((zv.get("us") or {}).get("US") or {}).get("series"),
+                          ((zr.get("us") or {}).get("US") or {}).get("series"), rent_us)
+    except Exception as e:  # (one chart must never stop the whole build)
+        print(f"  ! what beat the money supply, or the years before 1975: {e}")
     meta = {
         "built": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "months": {"zillow": zillow_month, "realtor": realtor_month, "redfin": rf_month, "income": inc_year, "population": pop_year},
@@ -5077,6 +5290,9 @@ def main():
         "money": money,
         # all the money, debt and dollars in the world, $ trillions (free: see world_charts)
         "world": world_charts(m2_raw),
+        # homes, stocks, gold and Bitcoin against the growth of the money supply (free: see beat_money)
+        "beat": beat,
+        "old": old,  # (the US before 1975, for the long-run charts: see old_years)
         # recession probability, debt payments vs income, banks' mortgage standards, bank mortgage delinquency (Premium; see credit_conditions)
         "credit": credit,
         # the market value of all US stocks (Fed Z.1), yearly + latest quarter: a yardstick in "What did owning earn?" (Premium)
