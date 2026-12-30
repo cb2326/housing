@@ -811,7 +811,7 @@ const M = {
   mtg_long:      { l: 'Mortgage payment, long history', f: 'usd', src: 'fhfa', i: "Monthly principal and interest on the typical home each year since 1975: 20% down, a 30-year fixed loan at that year's average rate (Freddie Mac). In the dollars of each year (nominal). Excludes taxes and insurance. For the US as a whole it goes back to 1935, soon after the FHA made long loans like this common (estimate: FHA loan rates, and new-home loan rates from 1963). The last point is this year so far: Zillow's latest typical home value at the latest monthly rate." },
   mtg_real:      { l: 'Real mortgage payment, long history (today’s dollars)', f: 'usd', src: 'fhfa', i: "The same monthly payment (typical home, 20% down, that year's average 30-year rate) restated in today's dollars using consumer price inflation (BLS CPI), so you can compare what buyers really paid each year. For the US as a whole it goes back to 1935 (estimate). The last point is this year so far: Zillow's latest typical home value at the latest monthly rate." },
   mtg_m2:        { l: 'Mortgage payment in today’s money supply', f: 'usd', src: 'fhfa', i: "The monthly payment on the typical home each year since 1975 (20% down, that year's average 30-year rate), in dollars, restated in today's money supply: each year's payment × (M2 money supply now ÷ M2 that year), using the Federal Reserve's M2. A past value above today's means the payment then was bigger relative to all the money in the economy; below means smaller. Like 'today's dollars', but adjusted for money growth instead of consumer prices. For the US as a whole it goes back to 1935 (estimate). Excludes taxes and insurance. The last point is this year so far: Zillow's latest typical home value at the latest monthly rate." },
-  hpi_change:    { l: 'Price change by year (long history)', f: 'pct', d: 1, src: 'fhfa', i: "How much home prices rose or fell each year, back to 1975 (FHFA House Price Index, based on repeat sales of the same homes). For the US as a whole it goes back to 1929, using the Case-Shiller index before 1976." },
+  hpi_change:    { l: 'Price change by year (long history)', f: 'pct', d: 1, src: 'fhfa', i: "How much home prices rose or fell each year, back to 1975 (FHFA House Price Index, based on repeat sales of the same homes)." },
   rent_long:     { l: 'Rent since 1928 (estimate)', f: 'usd', src: 'rentlong', national: 1, i: "The typical US rent each year since 1928. From 2015 it is Zillow's rent. Before that it is an estimate: it follows the government's rent index (BLS), and before 2000 it is matched every ten years to the rents and home values in the US Census. It shows today's typical rental at old prices, not the smaller homes of the time. The 1930s and 1940s are the least certain. The last point is this year so far." },
   rent_real:     { l: 'Real rent since 1928 (today’s dollars)', f: 'usd', src: 'rentlong', national: 1, i: "The typical US rent each year since 1928 (estimate before 2015), restated in today's dollars using consumer price inflation (BLS CPI). It shows whether rent rose faster or slower than everything else. The last point is this year so far." },
   fair_value:    { l: 'Fair home value', f: 'usd', src: 'fair', i: "What the typical home would cost if prices were at their usual multiple of local income: household income × the place's average home-value-to-income ratio over the last 20 years. ZIP codes use their own income since 2020 and their county's (scaled) before that." },
@@ -2301,10 +2301,10 @@ const REF_CPI = new Set(['hv_yoy', 'sfr_yoy', 'condo_yoy', 'rent_yoy', 'sale_pri
 const REF_TREND = { hv: 60, sfr: 60, condo: 60, rent: 48 };
 let showRef = true;
 function refFor(k, h, p) {
-  if (k === 'rate_spread' || k === 'real_rate' || k === 'fed_funds' || k === 'curve_spread' || k === 'real_fed' || k === 'inflation' || k === 'm2_yoy' || k === 'fed_gdp' || k === 'nw_gdp' || k === 'vel' || k === 'debt_service' || k === 'mtg_service' || k === 'mtg_late_us') { // a flat line at the average over the whole history
+  if (k === 'rate_spread' || k === 'mtg_rate' || k === 'real_rate' || k === 'fed_funds' || k === 'curve_spread' || k === 'real_fed' || k === 'inflation' || k === 'm2_yoy' || k === 'fed_gdp' || k === 'nw_gdp' || k === 'vel' || k === 'debt_service' || k === 'mtg_service' || k === 'mtg_late_us') { // a flat line at the average over the whole history
     const s = seriesFor(k, h, p); if (!s) return null;
     const ks = Object.keys(s), avg = ks.reduce((a, x) => a + s[x], 0) / ks.length;
-    return { s: Object.fromEntries(ks.map(x => [x, avg])), l: `Average since ${ks.sort()[0].slice(0, 4)}: ${k === 'nw_gdp' || k === 'vel' ? fmt(avg, M[k].f) : avg.toFixed(2) + '%'}`, short: k === 'real_rate' || k === 'real_fed' ? 'Show average real rate' : k === 'fed_funds' ? 'Show average Fed funds rate' : k === 'inflation' ? 'Show average inflation' : k === 'm2_yoy' ? 'Show average money growth' : k === 'fed_gdp' ? 'Show average gap' : k === 'nw_gdp' || k === 'vel' ? 'Show average' : k === 'mtg_late_us' ? 'Show average late share' : k === 'debt_service' || k === 'mtg_service' ? 'Show average share' : 'Show average spread', avg: 1 };
+    return { s: Object.fromEntries(ks.map(x => [x, avg])), l: `Average since ${ks.sort()[0].slice(0, 4)}: ${k === 'nw_gdp' || k === 'vel' ? fmt(avg, M[k].f) : avg.toFixed(2) + '%'}`, short: k === 'mtg_rate' ? 'Show average rate' : k === 'real_rate' || k === 'real_fed' ? 'Show average real rate' : k === 'fed_funds' ? 'Show average Fed funds rate' : k === 'inflation' ? 'Show average inflation' : k === 'm2_yoy' ? 'Show average money growth' : k === 'fed_gdp' ? 'Show average gap' : k === 'nw_gdp' || k === 'vel' ? 'Show average' : k === 'mtg_late_us' ? 'Show average late share' : k === 'debt_service' || k === 'mtg_service' ? 'Show average share' : 'Show average spread', avg: 1 };
   }
   if (k === 'hv_m2' || k === 'mtg_m2' || k === 'hv_gold' || k === 'income_m2' || k === 'income_gold') { // same flat average line, for home value / income in money supply / gold (not Bitcoin: owner's choice)
     const s = seriesFor(k, h, p); if (!s) return null;
@@ -2413,11 +2413,7 @@ function seriesFor(key, h, p) {
     case 'cash_share': return mapSeries(D.meta.cash || {}, r => r[0]);
     case 'equity_share': return mapSeries(D.meta.equity || {}, r => r[0] ? (1 - r[1] / r[0]) * 100 : null);
     case 'mtg_rate': return longRates();
-    case 'hpi_change': { // (the US before FHFA's index: the Case-Shiller index)
-      const O = oldUS(p), s = a.hpi_change; if (!O || !s) return s || null;
-      const h = { ...O.hv, 1975: 1 }, x = {}; for (const y of Object.keys(h)) if (h[y - 1]) x[y] = Math.round((h[y] / h[y - 1] - 1) * 10000) / 100;
-      return { ...x, ...s };
-    }
+    case 'hpi_change': return a.hpi_change || null; // Premium: FHFA (government) only, so no Case-Shiller years here
     case 'rent_long': case 'rent_real': { // the typical US rent by year, then this year so far (Zillow's latest month)
       const B = beatM().rent; if (!B) return null;
       const L = D.meta.long || {}, C = { ...(D.meta.old || {}).cpi, ...L.cpi }, r = (D.us && p === D.us.US && rent) || {}, k = Object.keys(r).sort().pop(), s = { ...B };
@@ -3076,7 +3072,7 @@ function releaseText(k) {
 }
 // Data points worked out from more than one source.
 const OLD_CS = 'Case-Shiller home prices (via Aswath Damodaran, NYU Stern)', OLD_FHA = 'FHA loan rates (FHA; NBER) and new-home loan rates (Economic Report of the President)';
-const OLD_SRC = { hv_long: OLD_CS, hv_real: OLD_CS, hpi_change: OLD_CS, hv_m2: `${OLD_CS}, M2 of Friedman and Schwartz via NBER (before 1959)`, hv_gold: `${OLD_CS} and gold prices from the same table`,
+const OLD_SRC = { hv_long: OLD_CS, hv_real: OLD_CS, hv_m2: `${OLD_CS}, M2 of Friedman and Schwartz via NBER (before 1959)`, hv_gold: `${OLD_CS} and gold prices from the same table`,
   mtg_long: `${OLD_CS}, ${OLD_FHA}`, mtg_real: `${OLD_CS}, ${OLD_FHA}`, mtg_m2: `${OLD_CS}, ${OLD_FHA}, M2 of Friedman and Schwartz via NBER (before 1959)`, mtg_rate: OLD_FHA, real_rate: OLD_FHA };
 const EXTRA_SRC = {
   mtg_pmt: 'Freddie Mac (mortgage rates)', mtg_pct_income: 'Freddie Mac, U.S. Census Bureau', salary_needed: 'Freddie Mac (mortgage rates)',
@@ -3095,7 +3091,7 @@ function sourceParts(k, keys) {
   if (k === 'hpi_change') name = 'FHFA House Price Index (repeat sales of the same homes)';
   const range = keys && keys.length ? `${ymLabel(keys[0])}–${ymLabel(keys[keys.length - 1])}` : '';
   const more = openPlace && openPlace.level === 'us' && D.meta.old && OLD_SRC[k];
-  return { name: name + (more ? `; before ${k.startsWith('hv') || k === 'hpi_change' || k.startsWith('mtg_l') || k === 'mtg_real' || k === 'mtg_m2' ? '1975' : 'April 1971'}: ${more}` : '') + (EXTRA_SRC[k] ? `; ${EXTRA_SRC[k]}` : ''), url, range };
+  return { name: name + (more ? `; before ${k.startsWith('hv') || k.startsWith('mtg_l') || k === 'mtg_real' || k === 'mtg_m2' ? '1975' : 'April 1971'}: ${more}` : '') + (EXTRA_SRC[k] ? `; ${EXTRA_SRC[k]}` : ''), url, range };
 }
 const sourceText = (k, keys) => { const s = sourceParts(k, keys); return `${s.name}${s.range ? ', ' + s.range : ''}`; };
 const sourceHtml = (k, keys) => { const s = sourceParts(k, keys); return `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.name)}</a>${s.range ? ', ' + esc(s.range) : ''}`; };
@@ -3209,7 +3205,7 @@ function chartSvg(series, def, s2, def2, ref) {
     ${legend}
     ${ticks.map(t => `<line x1="${L0}" x2="${W - R0}" y1="${y(t)}" y2="${y(t)}" stroke="${def.d && t === 0 ? '#374151' : 'var(--line)'}" stroke-width="${def.d && t === 0 ? 1.4 : 1}"/><text x="${L0 - 8}" y="${y(t) + 3.5}" text-anchor="end" font-size="11" fill="var(--muted)">${short(t)}</text>`).join('')}
     ${ticks2.map(t => `<text x="${W - R0 + 8}" y="${y2(t) + 3.5}" text-anchor="start" font-size="11" fill="${C2}">${short2(t)}</text>`).join('')}
-    ${xt.map(([k, i]) => `<text x="${x(i)}" y="${H - 7}" text-anchor="middle" font-size="11" fill="var(--muted)">${k.slice(0, 4)}</text>`).join('')}
+    ${xt.map(([k, i]) => `<text x="${Math.min(x(i), W - 15)}" y="${H - 7}" text-anchor="middle" font-size="11" fill="var(--muted)">${k.slice(0, 4)}</text>`).join('')}
     <path d="${area}" fill="url(#cfill)"/>
     ${hasR ? `<path d="${pathR}" fill="none" stroke="${CR}" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>` : ''}
     <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
