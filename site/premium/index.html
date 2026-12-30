@@ -1925,7 +1925,7 @@ async function renderReport(c) {
         <tr><td>Rental vacancy <span class="yr">${ACSY}</span></td><td>${fmt(v.vacancy, 'pct')}${cmpTag('vacancy', v.vacancy)}</td></tr>
         <tr><td>Renters spending 30%+ on rent <span class="yr">${ACSY}</span></td><td>${fmt(v.rent_burden, 'pct')}${cmpTag('rent_burden', v.rent_burden)}</td></tr>
       </table>
-      <p class="note" style="margin:6px 0 0">${HUDY}: HUD's fiscal year ${META.hud || ''}, in effect from October ${(+META.hud || 1) - 1}.${c.zip && !FROMC.has('fmr_2br') ? ' HUD sets these rents for this ZIP code itself (Small Area Fair Market Rents).' : ''} Section 8 tenants pay up to the HUD Fair Market Rent, a useful floor for what a modest rental earns here. ${ACSY}: American Community Survey, 5 years ending ${META.acs || ''}.</p></div>
+      <p class="note" style="margin:6px 0 0">${HUDY}: HUD's fiscal year ${META.hud || ''}, in effect from October ${(+META.hud || 1) - 1}.${c.zip && !FROMC.has('fmr_2br') ? ' HUD sets these rents for this ZIP code itself (Small Area Fair Market Rents).' : ''} Section 8 payment standards are set by each housing authority, normally at 90% to 110% of the HUD Fair Market Rent; ask the local one for its exact figure. ${ACSY}: American Community Survey, 5 years ending ${META.acs || ''}.</p></div>
       <div>${risks}</div></div>
     <div class="grow"></div>
     <p class="note" style="margin:8px 0 0">How the estimates work: price and rate are the medians of last year's home-purchase mortgages here (HMDA); investor loans are assumed 0.75 points higher. Insurance is estimated at 0.5% of the price a year; check real quotes.</p>

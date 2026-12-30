@@ -327,6 +327,7 @@ async function understand(q) {
   if (/\bhow old\b.*\b(homes?|houses?|housing)\b|\b(age of|older|old) (the )?(homes|houses|housing)\b|\byear built\b/.test(nq)) metric = 'year_built';
   else if (M.vs_m2 && ((/\b(stocks?|stock market|s ?(and|&)? ?p ?500|sp500|gold|bitcoin|btc)\b/.test(nq) && /\b(vs|versus|or|compared?|than|beat\w*|outperform\w*|better|real estate|return\w*)\b/.test(nq) && !/\b(income|value|price|worth|cost\w*) in (gold|bitcoins?)\b/.test(nq)) || (/\b(beat\w*|outperform\w*|outpace\w*|keep up|kept up|faster than)\b/.test(nq) && /\b(money supply|m2|money printing)\b/.test(nq)))) metric = 'vs_m2';
   // home values and rents of decades ago: the long charts, for the whole country
+  else if (M.rent_hud && named0() && !/\b\d{5}\b/.test(nq) && /\b(19[2-9]\d(s)?|200\d|201[0-4]|long run|long history|decades?)\b/.test(nq) && /\brents?\b/.test(nq) && !/\b(income|own|buy|vs|versus|zip)\b/.test(nq)) metric = /\b(real|inflation|today'?s dollars)\b/.test(nq) ? 'rent_hud_real' : 'rent_hud'; // local rents before Zillow's: HUD
   else if (M.rent_long && !named0() && /\b(19[2-9]\d(s)?|200\d|201[0-4]|long run|long history|historical(ly)?|decades?)\b/.test(nq) && /\brents?\b/.test(nq) && !/\b(income|own|buy|vs|versus)\b/.test(nq)) metric = /\b(real|inflation|today'?s dollars)\b/.test(nq) ? 'rent_real' : 'rent_long';
   else if (M.rent_long && !named0() && /\b(19[2-9]\d(s)?)\b/.test(nq) && /\b(home|house|housing) (values?|prices?|costs?)\b/.test(nq) && !/\b(gold|bitcoin|money supply|m2|income)\b/.test(nq)) metric = /\b(real|inflation|today'?s dollars)\b/.test(nq) ? 'hv_real' : 'hv_long';
   else if (/\binflation\b/.test(nq) && /\b(forecast\w*|project\w*|predict\w*|outlook|headed|heading|future|expect\w*|next year|going to|will|calculator|what if)\b/.test(nq) && M.inf_whatif) metric = 'inf_whatif';
@@ -450,7 +451,7 @@ async function answerAll(q) {
   if (has(/\b(mean|means|meaning|define|definition|explain|stand for)\b/) || (has(/^(what|whats) (is|are|s)? ?(a|an) /) && !places.length) || (has(/^(what|whats) (is|are)? ?/) && metric && !places.length && !M[metric].national && !has(/\b(the|today|now|current|currently|average)\b/))) {
     const k = metric || (has(/r ?star|neutral rate/) ? 'rstar_gap' : null);
     if (k) return { html: `<p><b>${esc(M[k].l)}</b></p><p>${esc(M[k].i)}</p><div class="ask-acts">${M[k].national ? usBtn(k) : mapBtn(k, levelHas(k, 'metro') ? 'metro' : 'county')}</div>`, k };
-    if (has(/fair market rent|fmr|section 8|voucher/)) return { html: `<p><b>HUD Fair Market Rent</b></p><p>${esc(HUD_I)}</p><div class="ask-acts">${mapBtn('fmr_2br', 'county')}</div>` };
+    if (has(/fair market rent|fmr|section 8|voucher/)) return { html: `<p><b>HUD Fair Market Rent</b></p><p>${esc(HUD_I)}</p>${M.s8 ? `<p><b>Section 8 payment standard</b></p><p>${esc(M.s8.i)}</p>` : ''}<div class="ask-acts">${M.s8 ? mapBtn('s8', 'county') : ''}${mapBtn('fmr_2br', 'county')}</div>` };
   }
 
   // 2. rates and the economy (nationwide numbers)
