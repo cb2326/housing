@@ -80,8 +80,11 @@
   .metric input { accent-color: var(--accent); margin: 0; flex: none; }
   .metric span { flex: 1; }
   .metric.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-  .metric .info { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); color: var(--muted); font: 600 11px/16px var(--serif); text-align: center; background: var(--panel); }
-  .metric .info:hover { color: var(--accent); border-color: var(--accent); }
+  .metric .info, .ref-i { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); color: var(--muted); font: 600 11px/16px var(--serif); text-align: center; background: var(--panel); }
+  .ref-i { padding: 0; cursor: pointer; }
+  .ref-w { display: inline-flex; align-items: center; gap: 6px; margin: 0 16px 6px 0; }
+  .ref-w .ref-chk { margin: 0; }
+  .metric .info:hover, .ref-i:hover { color: var(--accent); border-color: var(--accent); }
   .metric .dp-star { flex: none; border: 0; background: none; padding: 0 2px; font-size: 16px; line-height: 1; color: #cbd5e1; cursor: pointer; }
   .metric .dp-star:hover, .metric .dp-star:focus-visible { color: #d97706; }
   .metric .dp-star.on { color: #d97706; }
@@ -794,7 +797,7 @@ const EMBED = document.documentElement.classList.contains('embed'); // ?embed=1:
 // ---------- data points ----------
 // f (format): usd, pct (already in %), pct2 (2 decimals), num, ratio (×), r2 (plain, 2 decimals), days, deg, dens, yrs, score.
 // d: diverging scale centred on 0 (else light-to-dark). src: where it comes from (shown under the legend).
-const HUD_I = "The Fair Market Rent HUD sets each year, the starting point for housing vouchers (Section 8): what a modest, decent home of this size rents for, gross of utilities (40th percentile of local rents). Counties get their own figure; metros and states are averages of their counties; ZIP codes show their own figure where HUD sets rents by ZIP code (Small Area FMRs), otherwise their county's. Year = HUD's fiscal year (starts in October). This is not the Section 8 payment standard: each local housing authority sets its own, normally between 90% and 110% of this rent.";
+const HUD_I = "The Fair Market Rent HUD sets each year: what a modest, decent home of this size rents for, utilities included (40th percentile of local rents). Counties get their own figure; metros and states are averages of their counties; ZIP codes show a figure only where HUD sets rents by ZIP code; for the others, use the county's. HUD publishes studio to 4 bedrooms; 5 and 6 follow its rule of 15% more than 4 bedrooms for each extra one. Year = HUD's fiscal year (2027 started in October 2026). History: HUD's own rents since 2017; before that, back to 1983, they follow HUD's yearly rent changes, leaving out years when only HUD's method changed. HUD estimates these rents, so small counties can jump from one year to the next. Section 8: the shaded range is an estimate of the highest rent a housing voucher counts. Every local housing authority sets its own limit (its payment standard), normally between 90% and 110% of HUD's rent, and there is no official national list. The family pays about 30% of its income and the voucher pays the rest, up to that limit. Always check the exact figure with the local housing authority.";
 const M = {
   // home prices (Zillow)
   hv:            { l: 'Home value', f: 'usd', src: 'zillow', i: 'Typical home value (Zillow Home Value Index, mid-tier homes of all kinds).' },
@@ -813,8 +816,6 @@ const M = {
   mtg_m2:        { l: 'Mortgage payment in today’s money supply', f: 'usd', src: 'fhfa', i: "The monthly payment on the typical home each year since 1975 (20% down, that year's average 30-year rate), in dollars, restated in today's money supply: each year's payment × (M2 money supply now ÷ M2 that year), using the Federal Reserve's M2. A past value above today's means the payment then was bigger relative to all the money in the economy; below means smaller. Like 'today's dollars', but adjusted for money growth instead of consumer prices. For the US as a whole it goes back to 1935 (estimate). Excludes taxes and insurance. The last point is this year so far: Zillow's latest typical home value at the latest monthly rate." },
   hpi_change:    { l: 'Price change by year (long history)', f: 'pct', d: 1, src: 'fhfa', i: "How much home prices rose or fell each year, back to 1975 (FHFA House Price Index, based on repeat sales of the same homes)." },
   rent_long:     { l: 'Rent since 1928 (estimate)', f: 'usd', src: 'rentlong', national: 1, i: "The typical US rent each year since 1928. From 2015 it is Zillow's rent. Before that it is an estimate: it follows the government's rent index (BLS), and before 2000 it is matched every ten years to the rents and home values in the US Census. It shows today's typical rental at old prices, not the smaller homes of the time. The 1930s and 1940s are the least certain. The last point is this year so far." },
-  rent_hud:      { l: 'Local rent since 1982 (2 bedrooms)', f: 'usd', src: 'hud', i: "What a modest 2-bedroom home rented for here each year since 1982, utilities included. It starts from HUD's latest Fair Market Rent for this place and follows HUD's own yearly rent changes back in time. Years when HUD only changed its method (for example from the 45th to the 40th percentile) follow the national rent change instead, so they don't look like rent moves. Metros and states are averages of their counties, weighted by population. HUD estimates these rents, so small counties can jump from one year to the next. Each year is when the rent was set: the 2026 figure is HUD's rent for fiscal year 2027. This is not the Section 8 payment standard: each local housing authority sets its own, normally between 90% and 110% of this rent." },
-  rent_hud_real: { l: 'Real local rent since 1982 (today’s dollars)', f: 'usd', src: 'hud', i: "Local rent since 1982 (2 bedrooms) restated in today's dollars using consumer price inflation (BLS CPI). A rising line means rent here rose faster than everything else; a flat line means it only kept up with prices." },
   rent_real:     { l: 'Real rent since 1928 (today’s dollars)', f: 'usd', src: 'rentlong', national: 1, i: "The typical US rent each year since 1928 (estimate before 2015), restated in today's dollars using consumer price inflation (BLS CPI). It shows whether rent rose faster or slower than everything else. The last point is this year so far." },
   fair_value:    { l: 'Fair home value', f: 'usd', src: 'fair', i: "What the typical home would cost if prices were at their usual multiple of local income: household income × the place's average home-value-to-income ratio over the last 20 years. ZIP codes use their own income since 2020 and their county's (scaled) before that." },
   from_2022_peak:{ l: 'Change since the 2022 peak', f: 'pct', d: 1, src: 'zillow', i: "Today's home value compared with its highest month in 2022." },
@@ -933,12 +934,13 @@ const M = {
   // investor metrics
   rent:          { l: 'Typical rent', f: 'usd', src: 'zillow', i: 'Typical asking rent, all rentals (Zillow Observed Rent Index).' },
   rent_sfr:      { l: 'Typical rent for houses', f: 'usd', src: 'zillow', i: "Typical asking rent for single-family houses. Zillow publishes this for metro areas; for counties and ZIP codes it is an estimate: the place's typical rent times its metro's house-to-all-homes rent ratio that month." },
-  s8:            { l: 'Section 8 payment standard (est.)', f: 'usd', src: 'hud', i: "About the highest rent the Section 8 voucher program counts for each home size, studio to 6 bedrooms, utilities included. The family pays about 30% of its income and the voucher pays the rest, up to this limit. It is an estimate: every local housing authority sets its own payment standard, normally between 90% and 110% of HUD's Fair Market Rent, and there is no official national list of them. The map shows the middle of that range. Some authorities have approval to pay more or less. Always check the exact figure with the local housing authority. ZIP codes use their own HUD rent where HUD sets rents by ZIP code, otherwise their county's." },
-  fmr_0br:       { l: 'HUD Fair Market Rent: studio', f: 'usd', src: 'hud', i: HUD_I },
-  fmr_1br:       { l: 'HUD Fair Market Rent: 1 bedroom', f: 'usd', src: 'hud', i: HUD_I },
-  fmr_2br:       { l: 'HUD Fair Market Rent: 2 bedrooms', f: 'usd', src: 'hud', i: HUD_I },
-  fmr_3br:       { l: 'HUD Fair Market Rent: 3 bedrooms', f: 'usd', src: 'hud', i: HUD_I },
-  fmr_4br:       { l: 'HUD Fair Market Rent: 4 bedrooms', f: 'usd', src: 'hud', i: HUD_I },
+  fmr_0br:       { l: 'HUD Fair Market Rent & Section 8: studio', f: 'usd', src: 'hud', i: HUD_I },
+  fmr_1br:       { l: 'HUD Fair Market Rent & Section 8: 1 bedroom', f: 'usd', src: 'hud', i: HUD_I },
+  fmr_2br:       { l: 'HUD Fair Market Rent & Section 8: 2 bedrooms', f: 'usd', src: 'hud', i: HUD_I },
+  fmr_3br:       { l: 'HUD Fair Market Rent & Section 8: 3 bedrooms', f: 'usd', src: 'hud', i: HUD_I },
+  fmr_4br:       { l: 'HUD Fair Market Rent & Section 8: 4 bedrooms', f: 'usd', src: 'hud', i: HUD_I },
+  fmr_5br:       { l: 'HUD Fair Market Rent & Section 8: 5 bedrooms', f: 'usd', src: 'hud', i: HUD_I },
+  fmr_6br:       { l: 'HUD Fair Market Rent & Section 8: 6 bedrooms', f: 'usd', src: 'hud', i: HUD_I },
   rent_yoy:      { l: 'Rent change (1 year)', f: 'pct', d: 1, src: 'zillow', i: 'Change in typical rent over the last 12 months.' },
   cap_rate:      { l: 'Cap rate (estimate)', f: 'pct2', src: 'zillow', i: 'A year of typical rent, minus 35% for taxes, insurance, upkeep and vacancy, divided by the typical home value. A rough estimate.' },
   vacancy:       { l: 'Rental vacancy', f: 'pct', src: 'acs', i: 'Rental vacancy: homes for rent that are empty, as a share of all rental homes.' },
@@ -1072,7 +1074,7 @@ const M = {
 const START_HERE = [['afford', 'What can I afford?'], ['hv', 'Home value'], ['hv_yoy', 'Price change'], ['school_score', 'Schools'], ['rent', 'Rent'], ['risk', 'Hazard risk'], ['walk', 'Walkability'], ['fc_1y', 'Forecast'], ['growth_score', 'Growth outlook']];
 const GROUPS = [
   ['Home prices', ['hv', 'hv_yoy', 'hv_mom', 'hv_5y', 'sale_price', 'sale_price_yoy', 'hv_low', 'hv_high', 'sfr', 'sfr_yoy', 'condo', 'condo_yoy', 'from_2022_peak', 'crash_2007', 'hpi_change', 'hv_long', 'hv_real', 'hv_m2', 'hv_gold', 'hv_btc', 'value_census'], 'home'],
-  ['Rents', ['rent', 'rent_yoy', 'rent_long', 'rent_real', 'rent_hud', 'rent_hud_real', 'rent_sfr', 'rent_3br', 'rent_4br', 'rent_census', 's8', 'fmr_0br', 'fmr_1br', 'fmr_2br', 'fmr_3br', 'fmr_4br', 'bah_e4_dep', 'bah_e6_dep', 'bah_o3_dep', 'rent_pct_income'], 'key'],
+  ['Rents', ['rent', 'rent_yoy', 'rent_long', 'rent_real', 'rent_sfr', 'rent_3br', 'rent_4br', 'rent_census', 'fmr_0br', 'fmr_1br', 'fmr_2br', 'fmr_3br', 'fmr_4br', 'fmr_5br', 'fmr_6br', 'bah_e4_dep', 'bah_e6_dep', 'bah_o3_dep', 'rent_pct_income'], 'key'],
   ['Affordability', ['salary_needed', 'mtg_pmt', 'mtg_pct_income', 'hv_income', 'buy_vs_rent', 'prop_tax', 'prop_tax_rate', 'ins_est', 'elec_bill', 'gas_bill', 'elec_high', 'mtg_long', 'mtg_real', 'mtg_m2'], 'dollar'],
   ['Value and outlook', ['fair_value', 'overvalued', 'rent_overvalued', 'fc_1y', 'growth_score', 'market_heat'], 'target'],
   ['Market activity', ['inv', 'inv_yoy', 'inv_mom', 'inv_vs_2019', 'sfr_inv', 'sfr_inv_yoy', 'newl', 'newl_yoy', 'sales', 'sales_yoy', 'sales_vs_2019', 'days_to_pending', 'dom', 'dom_yoy', 'pending_ratio', 'months_supply', 'sale_to_list', 'pct_above_list', 'cut', 'price_up', 'lp', 'lp_yoy', 'ppsf', 'med_sqft', 'inv_pct_houses'], 'activity'],
@@ -1201,12 +1203,13 @@ function toggleSavedDp(k) {
   keepSavedDp();
 }
 const dpStar = k => { const on = isSavedDp(k); return `<button class="dp-star${on ? ' on' : ''}" type="button" data-star="${k}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Save'} ${esc(M[k].l)} ${on ? 'from' : 'to'} your saved data points" title="${on ? 'Saved: click to remove' : 'Save this data point'}">${on ? '★' : '☆'}</button>`; };
+const menuName = k => isFmr(k) ? `HUD Fair Market Rent & Section 8: ${S8_SIZES[+k[4]].toLowerCase()}` : M[k].l; // (never "adjusted for inflation": that is a choice on the chart)
 function renderGroups() {
   const q = document.getElementById('dpSearch').value.trim().toLowerCase();
   const sv = savedDp.filter(k => M[k]), svHere = sv.filter(k => levelHas(k)), svAway = sv.length - svHere.length;
   const levelWord = { us: 'the US level', state: 'states', metro: 'metro areas', county: 'counties', zip: 'ZIP codes' }[window.OHA_HOODS && OHA_HOODS.on() ? '' : ui.level] || (window.OHA_HOODS && OHA_HOODS.on() ? 'neighborhoods' : 'this level');
   const start = q || !sv.length ? '' : `<div class="group open sdp"><div class="sdp-h">★ Your saved data points</div><ul>${svHere.map(k =>
-      `<li><label class="metric ${ui.metric === k ? 'on' : ''}"><input type="radio" name="metric-saved" value="${k}" ${ui.metric === k ? 'checked' : ''}><span>${esc(M[k].l)}${lockMark(k)}</span>${dpStar(k)}<button class="info" type="button" data-info="${k}" aria-label="About ${esc(M[k].l)}">i</button></label></li>`).join('')}</ul>${svAway ? `<p class="sdp-n">${svAway} more saved ${svAway > 1 ? 'aren’t' : 'isn’t'} available for ${levelWord}.</p>` : ''}</div>`;
+      `<li><label class="metric ${ui.metric === k ? 'on' : ''}"><input type="radio" name="metric-saved" value="${k}" ${ui.metric === k ? 'checked' : ''}><span>${esc(menuName(k))}${lockMark(k)}</span>${dpStar(k)}<button class="info" type="button" data-info="${k}" aria-label="About ${esc(M[k].l)}">i</button></label></li>`).join('')}</ul>${svAway ? `<p class="sdp-n">${svAway} more saved ${svAway > 1 ? 'aren’t' : 'isn’t'} available for ${levelWord}.</p>` : ''}</div>`;
   // Each section has its own radio group, so a data point listed in two sections (e.g. Typical rent under
   // For investors and in Start here) shows as selected everywhere.
   // Searching: the sections with the best match come first (and within each, the best matches first).
@@ -1223,7 +1226,7 @@ function renderGroups() {
     const open = q || ui.open.has(name);
     const here = list.includes(ui.metric) ? ' <i class="dot" aria-label="selected here"></i>' : '';
     return `<div class="group ${open ? 'open' : ''}"><button type="button" data-group="${esc(name)}"><span>${icon(ic)}${esc(name)}${here}</span></button><ul>${list.map(k =>
-      `<li><label class="metric ${ui.metric === k ? 'on' : ''}"><input type="radio" name="metric-${gi}" value="${k}" ${ui.metric === k ? 'checked' : ''}><span>${esc(M[k].l)}${lockMark(k)}</span>${dpStar(k)}<button class="info" type="button" data-info="${k}" aria-label="About ${esc(M[k].l)}">i</button></label></li>`).join('')}</ul></div>`;
+      `<li><label class="metric ${ui.metric === k ? 'on' : ''}"><input type="radio" name="metric-${gi}" value="${k}" ${ui.metric === k ? 'checked' : ''}><span>${esc(menuName(k))}${lockMark(k)}</span>${dpStar(k)}<button class="info" type="button" data-info="${k}" aria-label="About ${esc(M[k].l)}">i</button></label></li>`).join('')}</ul></div>`;
   }).join('') || (missing ? '' : '<p class="note" style="padding:8px">No data points match. Try a simpler word, like "rent", "afford", "schools" or "jobs".</p>'));
   if (window.svReady) renderSaved(); // the saved places show the selected data point's value
 }
@@ -1242,9 +1245,16 @@ document.getElementById('groups').addEventListener('change', e => {
   if (e.target.name && e.target.name.startsWith('metric')) { if (!guardMetric(e.target.value)) return; ui.metric = e.target.value; renderGroups(); restyle(); saveUi(); closeSide(); if (openPlace) renderDrawer(); }
 });
 document.getElementById('dpSearch').addEventListener('input', renderGroups);
+const CHK_INFO = {
+  s8: ['Section 8 limit (estimated range)', 'Section 8 is a government program that helps pay rent with a voucher. The limit is about the highest rent a voucher counts for this home size.<br><br>Each local housing authority sets its own limit, normally 90% to 110% of HUD’s rent, so the shaded band shows that range. Example: if HUD’s rent is $3,000, the limit is usually between $2,700 and $3,300.<br><br>The family pays about 30% of its income, and the voucher pays the rest, up to the limit. Shown since 2017.'],
+  real: ['Adjusted for inflation (CPI)', 'A dollar bought more in the past than it does now. This restates old rents in today’s dollars, using the Consumer Price Index (CPI) from the Bureau of Labor Statistics, so you can compare them fairly.<br><br>If the line goes up, rent rose faster than prices in general. If it stays flat, rent only kept up with them.<br><br>Unchecked: the rent in the dollars of each year.'],
+};
+document.addEventListener('click', e => { const b = e.target.closest('.ref-i'); if (b) { e.preventDefault(); showInfo(b); } });
 function showInfo(btn) {
   const pop = document.getElementById('infoPop'), r = btn.getBoundingClientRect();
-  pop.innerHTML = `<b>${esc(M[btn.dataset.info].l)}</b><br>${esc(M[btn.dataset.info].i)}${releaseText(btn.dataset.info) ? `<br><span class="rel">${esc(releaseText(btn.dataset.info))}</span>` : ''}`;
+  const own = CHK_INFO[btn.dataset.info]; // (a checkbox on the HUD rent chart)
+  if (own) pop.innerHTML = `<b>${own[0]}</b><br>${own[1]}`;
+  else pop.innerHTML = `<b>${esc(M[btn.dataset.info].l)}</b><br>${esc(M[btn.dataset.info].i)}${releaseText(btn.dataset.info) ? `<br><span class="rel">${esc(releaseText(btn.dataset.info))}</span>` : ''}`;
   pop.style.display = 'block';
   const w = pop.offsetWidth, h = pop.offsetHeight;
   if (innerWidth <= 820) { // phones: just under the (i), kept on screen (above it if there's no room below)
@@ -1423,7 +1433,7 @@ function renderLegend() {
     <div class="bar">${scale.colors.map(c => `<i style="background:${c}"></i>`).join('')}</div>
     ${ticks ? `<div class="ticks"><span>&lt; ${fmt(ticks[0], f, true)}</span><span>${fmt(ticks[1], f, true)}</span><span>&gt; ${fmt(ticks[2], f, true)}</span></div>` : ''}
     ${scale.breaks.length ? `<details class="lg-ranges"><summary>What each color means</summary><ul>${scale.colors.map((c, i) => `<li><i style="background:${c}"></i>${i === 0 ? `Under ${fmt(scale.breaks[0], f, true)}` : i === scale.breaks.length ? `${fmt(scale.breaks[i - 1], f, true)} or more` : `${fmt(scale.breaks[i - 1], f, true)} to ${fmt(scale.breaks[i], f, true)}`}</li>`).join('')}</ul></details>` : ''}
-    <div class="na"><i></i>No data${M[ui.metric].none ? ': too few households surveyed' : ''}</div>${sw}${feedback}${support}`;
+    <div class="na"><i></i>${isFmr(ui.metric) && ui.level === 'zip' ? 'Not available: HUD sets no separate rent for this ZIP code' : `No data${M[ui.metric].none ? ': too few households surveyed' : ''}`}</div>${sw}${feedback}${support}`;
 }
 document.getElementById('legend').addEventListener('click', e => {
   const b = e.target.closest('[data-mode]');
@@ -1585,7 +1595,7 @@ async function loadZipState(st) {
     try {
       const [recs, shapes] = await Promise.all([fetch(`/data/zip/${st}.json`).then(r => r.json()), fetch(`/data/zip/shapes/${st}.json`).then(r => r.json())]);
       await premiumZipState(st, recs);
-      for (const [z, rec] of Object.entries(recs)) { rec.s = st; rec.z = z; rec._id = z; D.zip[z] = rec; if (rec.v.income) for (const k in incomeFx) if (incomeFx[k]) rec.v[k] = incomeAdj(k, rec.v.income); { const r = s8Rent(rec.v, s8Bed); if (r) rec.v.s8 = r; } Object.assign(rec.v, nationalNow || {}); setRateMix('zip', z, rec); }
+      for (const [z, rec] of Object.entries(recs)) { rec.s = st; rec.z = z; rec._id = z; D.zip[z] = rec; if (rec.v.income) for (const k in incomeFx) if (incomeFx[k]) rec.v[k] = incomeAdj(k, rec.v.income); bigRents(rec.v); Object.assign(rec.v, nationalNow || {}); setRateMix('zip', z, rec); }
       if (HAS.has('afford')) computeAfford(Object.values(recs));
       zipFeats[st] = Object.entries(shapes).map(([z, polys]) => ({ type: 'Feature', id: z, properties: {}, geometry: decodeShape(polys) }));
       return true;
@@ -1644,7 +1654,7 @@ function showTip(e, level, id) {
   const v = p.v, k = ui.metric;
   const extra = ['hv', 'hv_yoy', 'inv_yoy', 'dom'].filter(x => x !== k).slice(0, 3);
   tip.innerHTML = `<b>${esc(scopeName(ui.metric) || placeName(level, p))}</b>
-    <div class="row"><span>${esc(M[k].l)}${time.on && T[level] ? ` (${time.years[time.idx]})` : ''}</span><span>${M[k].d ? signed(valOf(p, k), M[k].f) : fmt(valOf(p, k), M[k].f)}</span></div>
+    <div class="row"><span>${esc(M[k].l)}${time.on && T[level] ? ` (${time.years[time.idx]})` : ''}</span><span>${isFmr(k) && valOf(p, k) == null ? 'Not available' : fmtV(k, valOf(p, k))}</span></div>${isFmr(k) && valOf(p, k) > 0 ? `<div class="row"><span>Section 8 limit (estimate)</span><span>${s8Text(valOf(p, k))}</span></div>` : ''}
     ${extra.map(x => `<div class="row"><span>${esc(M[x].l)}</span><span>${M[x].d ? signed(v[x], M[x].f) : fmt(v[x], M[x].f)}</span></div>`).join('')}
     <div class="hint">Click for history and every data point</div>`;
   tip.style.display = 'block';
@@ -1686,7 +1696,7 @@ function prepData() {
     };
     incomeEstYear = ey;
     // local rent since 1982 (HUD): on the map, this year's figure (in today's dollars, today's value is itself)
-    for (const level of ['state', 'metro', 'county']) for (const p of Object.values(D[level] || {})) if (p.v.fmr_2br) p.v.rent_hud = p.v.rent_hud_real = p.v.fmr_2br;
+    // and the Section 8 estimate, both for the home size picked
     s8Fill();
     const zb = (D.meta.zipBreaks || {}).income;
     for (const [k, f] of Object.entries(incomeFx)) {
@@ -1758,8 +1768,7 @@ async function premiumCheck() {
     // worked out here from income (not in the data files): listed, with a 🔒, wherever income is
     for (const ks of Object.values(PREM.levels)) if (Array.isArray(ks) && ks.includes('income')) for (const k of ['income_today', 'income_m2', 'income_gold']) if (PREM.keys.has(k) && !ks.includes(k)) ks.push(k);
     // the same for local rent since 1982, worked out from HUD's rents (not for ZIP codes: HUD's history is by county)
-    for (const ks of Object.values(PREM.levels)) if (Array.isArray(ks) && ks.includes('fmr_2br') && PREM.keys.has('s8') && !ks.includes('s8')) ks.push('s8');
-    for (const lv of ['state', 'metro', 'county']) { const ks = PREM.levels[lv]; if (Array.isArray(ks) && ks.includes('fmr_2br')) for (const k of ['rent_hud', 'rent_hud_real']) if (PREM.keys.has(k) && !ks.includes(k)) ks.push(k); }
+    for (const ks of Object.values(PREM.levels)) if (Array.isArray(ks) && ks.includes('fmr_2br')) for (const k of ['fmr_5br', 'fmr_6br']) if (PREM.keys.has(k) && !ks.includes(k)) ks.push(k); // (worked out here from the 4-bedroom rent)
     // Only visitors who have signed in before load the sign-in library.
     if (!Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) { showAccount(null); return; }
     if (!window.OHA_SUPABASE) await loadScript(SB_CFG_URL);
@@ -1937,6 +1946,7 @@ async function openFromHash() {
 function readChartOpts() {
   const q = new URLSearchParams(decodeURIComponent(location.hash).split('?')[1] || '');
   if (['5', '10', '20', 'all'].includes(q.get('range'))) chartRange = q.get('range');
+  else if (/\/fmr_\dbr/.test(location.hash)) chartRange = 'all';
   if (['yearly', 'monthly'].includes(q.get('view'))) chartMode = q.get('view');
   if (q.has('with') || q.has('range')) overlayKey = M[q.get('with')] && !isLocked(q.get('with')) ? q.get('with') : '';
   if (['left', 'right'].includes(q.get('axis'))) overlayAxis = q.get('axis');
@@ -2423,24 +2433,7 @@ function seriesFor(key, h, p) {
     case 'equity_share': return mapSeries(D.meta.equity || {}, r => r[0] ? (1 - r[1] / r[0]) * 100 : null);
     case 'mtg_rate': return longRates();
     case 'hpi_change': return a.hpi_change || null; // Premium: FHFA (government) only, so no Case-Shiller years here
-    case 's8': { // the middle of the range each year (not for ZIP codes: HUD's own ZIP rents are for the latest year only)
-      if (placeLevel(p) === 'zip') return null;
-      const s = {}; for (const y of Object.keys(a[`fmr_${Math.min(s8Bed, 4)}br`] || {})) { const r = s8Rent({ [`fmr_${s8Bed}br`]: (a[`fmr_${s8Bed}br`] || {})[y], fmr_4br: (a.fmr_4br || {})[y] }, s8Bed); if (r) s[y] = r; }
-      return Object.keys(s).length ? s : null;
-    }
-    case 'rent_hud': case 'rent_hud_real': { // HUD's local rent index (since 1982), scaled so it ends at HUD's own 2-bedroom rent
-      const I = a.rent_idx, F = a.fmr_2br || {}; if (!I) return null;
-      const ys = Object.keys(I).sort(), end = ys[ys.length - 1];
-      const at = ys.filter(y => F[+y + 1]).pop() || (v.fmr_2br ? end : null); if (!at) return null; // (a fiscal year's rent is set the year before)
-      const top = F[+at + 1] || v.fmr_2br, L = D.meta.long || {}, out = {};
-      ys.forEach((y, i) => {
-        const b = I[ys[i - 1]], n = I[ys[i + 1]]; // a jump of over 25% that reverses the next year is a glitch in HUD's file: skipped
-        if (b && n && Math.log(I[y] / b) * Math.log(n / I[y]) < 0 && Math.min(Math.abs(Math.log(I[y] / b)), Math.abs(Math.log(n / I[y]))) > 0.25) return;
-        const f = key === 'rent_hud' ? 1 : !L.cpi || !L.cpi_now ? null : y === end ? 1 : L.cpi[y] ? L.cpi_now / L.cpi[y] : null; // (the latest rent is already in today's dollars)
-        if (f) out[y] = top * I[y] / I[at] * f;
-      });
-      return out;
-    }
+    case 'fmr_0br': case 'fmr_1br': case 'fmr_2br': case 'fmr_3br': case 'fmr_4br': case 'fmr_5br': case 'fmr_6br': return hudRents(+key[4], a, hudReal);
     case 'rent_long': case 'rent_real': { // the typical US rent by year, then this year so far (Zillow's latest month)
       const B = beatM().rent; if (!B) return null;
       const L = D.meta.long || {}, C = { ...(D.meta.old || {}).cpi, ...L.cpi }, r = (D.us && p === D.us.US && rent) || {}, k = Object.keys(r).sort().pop(), s = { ...B };
@@ -2506,9 +2499,9 @@ function seriesFor(key, h, p) {
 }
 
 let chartMode = 'yearly';
-chartRange = '10';
+chartRange = /^fmr_/.test(ui.metric) || /\/fmr_\dbr/.test(location.hash) ? 'all' : '10'; // (HUD rents: the whole history)
 const fmtV = (k, v) => M[k].d ? signed(v, M[k].f) : fmt(v, M[k].f);
-function setMetric(k) { if (!guardMetric(k)) return; ui.metric = k; if (M[k].src === 'scf' || M[k].src === 'rentlong' || M[k].custom === 'world') chartRange = 'all'; renderGroups(); restyle(); saveUi(); if (openPlace) renderDrawer(); }
+function setMetric(k) { if (!guardMetric(k)) return; const was = ui.metric; ui.metric = k; if ((isFmr(k) && !isFmr(was)) || M[k].src === 'scf' || M[k].src === 'rentlong' || M[k].custom === 'world') chartRange = 'all'; renderGroups(); restyle(); saveUi(); if (openPlace) renderDrawer(); }
 
 function renderDrawer() {
   const { level, id } = openPlace, p = D[level][id], v = p.v, k = ui.metric, def = M[k];
@@ -2546,15 +2539,16 @@ function renderDrawer() {
     : `<div class="chart-empty"><b>${fmtV(k, v[k])}</b><span>${v[k] == null ? `No ${esc(def.l)} data for this place.${def.none ? ' ' + esc(def.none) : ''}` : 'Only one value so far, so there is no history to chart yet.'}</span></div>`;
   const asof = k === 'vs_m2' && beatM().y ? `M2 a year since ${vmY()}` : skeys.length ? ymLabel(skeys[skeys.length - 1]) : 'now';
   document.getElementById('dBody').innerHTML = `
-    <div class="metric-head"><button type="button" class="dp-btn dp-main" data-picker="main" aria-haspopup="listbox" title="Switch to another data point"><span class="dp-l">${esc(def.l)}</span><span class="dp-sw">${SWITCH_ICON}<span class="dp-swt">Switch</span></span></button>
-      <div class="mnow"><b${k === 's8' ? ' style="font-size:16px;white-space:nowrap"' : ''}>${k === 's8' && v.s8 ? s8Range(v.s8).map(x => fmt(x, 'usd')).join('–') : fmtV(k, k === 'vs_m2' && beatM().y ? beatM().y[vmY()][0] : k === 'debt_money' && dmPick.size === 1 ? (Object.values(debtMoney()).pop() || [])[[...dmPick][0]] : v[k])}</b><span>${esc(asof)}</span></div></div>
-    ${k === 's8' ? s8Card(level, v) : ''}
-    ${k === 's8' && skeys.length < 2 ? '' : toggles}
+    <div class="metric-head"><button type="button" class="dp-btn dp-main" data-picker="main" aria-haspopup="listbox" title="Switch to another data point"><span class="dp-l"${isFmr(k) ? ' style="-webkit-line-clamp:5"' : ''}>${esc(def.l)}</span><span class="dp-sw">${SWITCH_ICON}<span class="dp-swt">Switch</span></span></button>
+      <div class="mnow"><b>${isFmr(k) && v[k] == null ? 'Not available' : fmtV(k, k === 'vs_m2' && beatM().y ? beatM().y[vmY()][0] : k === 'debt_money' && dmPick.size === 1 ? (Object.values(debtMoney()).pop() || [])[[...dmPick][0]] : v[k])}</b><span>${isFmr(k) && v[k] == null ? '' : esc(asof)}</span></div></div>
+    ${isFmr(k) ? hudCard(level, p, k, series) : ''}
+    ${isFmr(k) && hist && skeys.length < 2 ? '' : toggles}
+    ${isFmr(k) && skeys.length > 1 ? `<div><span class="ref-w"><label class="ref-chk"><input type="checkbox" id="hudS8" ${hudS8 ? 'checked' : ''}><i class="ref-sw" style="height:10px;border:0;border-radius:2px;background:var(--accent);opacity:.3"></i>Section 8 limit (estimated range)</label><button class="ref-i" type="button" data-info="s8" aria-label="What the Section 8 limit means">i</button></span><span class="ref-w"><label class="ref-chk"><input type="checkbox" id="hudReal" ${hudReal ? 'checked' : ''}>Adjusted for inflation (CPI)</label><button class="ref-i" type="button" data-info="real" aria-label="What adjusted for inflation means">i</button></span></div>` : ''}
     ${refBox}
     ${skeys.length > 1 && !def.custom ? `<div class="ov-pick"><span>Compare with</span><button type="button" class="dp-btn dp-ov ${overlayKey && overlayKey !== k ? 'set' : ''}" data-picker="ov" aria-haspopup="listbox" title="Add a second data point to the chart"><span class="dp-l">${overlayKey && overlayKey !== k ? esc(M[overlayKey].l) : 'Search or choose a data point'}</span>${SEARCH_ICON}</button>${overlayKey && overlayKey !== k ? '<button type="button" class="ov-x" data-ov-clear aria-label="Remove the second data point">✕</button>' : ''}</div>${overlayKey && overlayKey !== k && sameUnit(k, overlayKey) ? `<div class="ax-pick"><span>Second line on</span><div class="seg-sm" role="group" aria-label="Which scale the second line uses">${[['left', 'Left axis', 'Same scale as the first line: shows the real gap between them'], ['right', 'Right axis', 'Its own scale on the right: shows how its ups and downs line up']].map(([a, l, t]) => `<button type="button" class="${overlayAxis === a ? 'on' : ''}" data-axis="${a}" title="${t}">${l}</button>`).join('')}</div></div>` : ''}` : ''}
     ${embBox}
     ${incNote}
-    ${k === 's8' && hist && skeys.length < 2 && v.s8 ? '' : chart}
+    ${isFmr(k) && level === 'zip' && v[k] == null ? `<p class="note" style="margin:10px 0"><b>Data not available for ${esc(id)}.</b> HUD doesn't set a separate rent for this ZIP code. Its county's HUD rent applies: see the County tab.</p>` : isFmr(k) && hist && skeys.length < 2 ? `<p class="note" style="margin:8px 0"><b>No chart yet for ${esc(id)}.</b> The atlas has one year of HUD's rent for this ZIP code so far. Its chart appears when more years are added.</p>` : chart}
     <div class="emb-foot"><span><b>Open Housing Atlas</b> · free US housing data</span><a href="/us/#${level}/${id}/${k}" target="_blank" rel="noopener">See ${esc(placeName(level, p))} on the full map ↗</a></div>
     ${plainSummary(level, p)}
     <h4 class="snap-h">At a glance</h4>
@@ -2719,6 +2713,8 @@ async function shareChart(btn) {
 document.getElementById('dBody').addEventListener('change', e => {
   if (e.target.id === 'mPick') setMetric(e.target.value);
   if (e.target.id === 'ovPick') { overlayKey = e.target.value; renderDrawer(); }
+  if (e.target.id === 'hudS8') { hudS8 = e.target.checked; renderDrawer(); }
+  if (e.target.id === 'hudReal') { setHudReal(e.target.checked); renderDrawer(); }
   if (e.target.id === 'refChk') { showRef = e.target.checked; renderDrawer(); }
 });
 
@@ -2772,7 +2768,7 @@ const INTENT = {
   mtg_rate: 'interest rate rates mortgage borrowing loan', real_rate: 'inflation adjusted real mortgage rate', t10: 'bond bonds treasury yield yields',
   fed_funds: 'fed federal reserve policy interest rate', inflation: 'inflation cpi consumer prices cost of living', real_fed: 'real fed funds federal reserve inflation adjusted policy tight loose easy',rstar_gap: 'neutral rate star fed policy tight loose easy', m2_yoy: 'money supply m2 printing growth liquidity', fed_gdp: 'fed funds nominal gdp growth economy tight loose easy', rent_long: 'rent history long old past decades 1930s 1940s 1950s 1960s 1970s 1980s 1990s', rent_real: 'rent history inflation adjusted real long old', vs_m2: 'investment investments returns return compare comparison stocks s&p 500 sp500 gold bitcoin real estate home house rental property mortgage leverage cash beat outperform money supply m2 debasement', m2_level: 'money supply m2 total level cumulative dollars printed trillions', inf_whatif: 'inflation forecast future projection prediction calculator what if scenario sliders headed next year money velocity production', inf_drivers: 'inflation cause causes drivers money velocity production real gdp mv pq quantity theory spending output prices', vel: 'velocity of money m2v spending speed circulation inflation gdp zirp', usd_world: 'dollars worldwide world global circulation eurodollar offshore abroad outside us money supply m2 total', usd_owed: 'eurodollar offshore dollar debt abroad foreign borrowing outside us global liquidity', world_money: 'global money supply m2 broad world countries china europe japan total trillions', debt_money: 'debt to money ratio world global currency circulation dollar yuan euro yen leverage owe per dollar', world_money_all: 'global money supply unofficial uncounted offshore eurodollar currency dollar euro yen yuan world total real true trillions', world_debt: 'global debt world owes currency dollar yuan euro yen share borrowing government total trillions', nw_gdp: 'net worth networth wealth buffett indicator gdp economy assets stocks households rich overvalued', nw_med: 'net worth networth wealth median typical middle household family assets savings rich real inflation adjusted', nw_pc: 'net worth networth wealth per person per capita average american assets savings rich real inflation adjusted', nw_gdp_st: 'net worth networth wealth buffett indicator gdp economy assets households rich state states', rec_prob: 'recession probability chance economy downturn yield curve inverted', debt_service: 'household debt payments income burden stretched dsr', mtg_service: 'mortgage payments income burden dsr', lending_std: 'bank lending standards credit tight mortgage harder easier survey sloos', mtg_late_us: 'mortgage delinquency late payments default foreclosure nationwide', debt_pc: 'household debt owe borrowing per person', debt_pc_real: 'real household debt inflation adjusted today dollars', debt_mtg_pc_real: 'real mortgage debt inflation adjusted today dollars', debt_cc_pc_real: 'real credit card debt inflation adjusted today dollars', debt_auto_pc_real: 'real car auto loan debt inflation adjusted today dollars', debt_student_pc_real: 'real student loan debt inflation adjusted today dollars', life_exp: 'life expectancy lifespan longevity health', h_poor_health: 'health poor fair sick', h_obesity: 'obesity overweight health', h_smoking: 'smoking smokers cigarettes tobacco', h_diabetes: 'diabetes health', h_bp: 'blood pressure hypertension heart', h_depression: 'depression mental health', h_inactive: 'exercise activity fitness inactive', h_uninsured: 'health insurance uninsured coverage', h_housing_insecure: 'housing insecurity struggle pay rent mortgage bills stress', debt_mtg_pc: 'mortgage debt owe per person', debt_cc_pc: 'credit card debt owe', debt_auto_pc: 'car auto loan debt', debt_student_pc: 'student loan debt college', late90_mtg: 'mortgage late delinquent default 90 days', late90_cc: 'credit card late delinquent default', late90_auto: 'car auto loan late delinquent default', late90_student: 'student loan late delinquent default', curve_spread: 'yield curve recession inversion',
   rate_spread: 'spread mortgage treasury', hmda_real_rate: 'real interest rate inflation local hmda', hmda_spread: 'spread mortgage treasury local hmda',rate_mix: 'locked rates lock in', equity_share: 'equity homeowners wealth debt owe', cash_share: 'cash all-cash buyers financed financing mortgage paid',
-  income: 'income salary salaries wages earnings rich money', income_today: 'income inflation adjusted real', s8: 'section 8 voucher hcv payment standard hud housing authority rent bedroom studio', rent_hud: 'rent history long hud local rents 1980s 1990s', rent_hud_real: 'rent history inflation adjusted real hud local', income_m2: 'income money supply m2 printing adjusted salary', income_gold: 'income gold ounces precious metal salary', unemployment: 'jobs jobless unemployment work',
+  income: 'income salary salaries wages earnings rich money', income_today: 'income inflation adjusted real', ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(b => [`fmr_${b}br`, 'hud fair market rent fmr section 8 voucher hcv payment standard housing authority history since 1983 bedroom'])), income_m2: 'income money supply m2 printing adjusted salary', income_gold: 'income gold ounces precious metal salary', unemployment: 'jobs jobless unemployment work',
   jobs: 'employment jobs labor work', job_growth: 'jobs growth economy hiring', avg_pay: 'pay wages salary', rpp_all: 'cost living expensive cheap prices',
   pop: 'population people size big', pop_growth: 'growth growing shrinking population', growth_score: 'growth outlook future booming',
   mig_net: 'moving migration people move moving in out leaving arriving', mig_in: 'moving in arriving newcomers', mig_out: 'moving out leaving',
@@ -2797,7 +2793,7 @@ const RELATED = {
   rent: ['income', 'hv', 'rent_pct_income', 'price_rent'], income: ['hv', 'rent', 'salary_needed', 'rpp_all'],
   mtg_rate: ['t10', 'fed_funds', 'real_rate', 'rate_spread'], mtg_pmt: ['income', 'mtg_rate', 'rent', 'salary_needed'],
   inv: ['dom', 'sales', 'newl', 'hv_yoy'], dom: ['inv', 'sale_to_list', 'cut'], pop: ['jobs', 'units', 'mig_net', 'hv'],
-  fed_funds: ['real_fed', 't10', 'mtg_rate', 'curve_spread', 'rstar_gap'], inflation: ['real_fed', 'real_rate', 'fed_funds', 'mtg_rate'], real_fed: ['fed_funds', 'real_rate', 'rstar_gap', 'fed_gdp'], m2_yoy: ['m2_level', 'vel', 'inflation', 'fed_funds'], rent_hud: ['rent_hud_real', 'hv_long', 'rent', 'income'], rent_hud_real: ['rent_hud', 'hv_real', 'income_today', 'rent'], rent_long: ['rent_real', 'hv_long', 'inflation', 'rent'], rent_real: ['rent_long', 'hv_real', 'mtg_real', 'inflation'], vs_m2: ['m2_yoy', 'hv_m2', 'cap_rate', 'gross_yield', 'm2_level'], m2_level: ['m2_yoy', 'vel', 'usd_world', 'world_money'], inf_whatif: ['inf_drivers', 'vel', 'm2_yoy', 'inflation'], inf_drivers: ['inf_whatif', 'vel', 'm2_yoy', 'inflation', 'm2_level'], vel: ['inf_drivers', 'm2_yoy', 'inflation', 'fed_funds', 'm2_level'], usd_world: ['world_money', 'usd_owed', 'world_debt', 'm2_level'], usd_owed: ['usd_world', 'world_debt', 'world_money'], world_money: ['world_money_all', 'world_debt', 'usd_world', 'usd_owed'], world_money_all: ['world_money', 'usd_world', 'world_debt', 'usd_owed'], debt_money: ['world_debt', 'world_money_all', 'usd_owed', 'vel'], world_debt: ['debt_money', 'world_money', 'usd_world', 'debt_service'], fed_gdp: ['real_fed', 'fed_funds', 'm2_yoy', 'rstar_gap'], nw_gdp: ['nw_gdp_st', 'nw_med', 'nw_pc', 'equity_share'], nw_med: ['nw_pc', 'nw_gdp', 'income', 'equity_share'], nw_pc: ['nw_med', 'nw_gdp', 'debt_pc_real', 'equity_share', 'nw_gdp_st'], nw_gdp_st: ['nw_gdp', 'debt_pc', 'income', 'hv'], rec_prob: ['curve_spread', 'fed_gdp', 'lending_std', 'unemployment'], debt_service: ['mtg_service', 'mtg_late_us', 'lending_std', 'mtg_rate'], mtg_service: ['debt_service', 'mtg_late_us', 'mtg_rate', 'rate_mix'], lending_std: ['mtg_late_us', 'rec_prob', 'denial', 'debt_service'], mtg_late_us: ['mtg_late90', 'mtg_late30', 'debt_service', 'lending_std'], debt_pc: ['debt_pc_real', 'debt_mtg_pc', 'debt_cc_pc', 'debt_service'], debt_pc_real: ['debt_pc', 'debt_mtg_pc_real', 'debt_cc_pc_real', 'debt_service'], debt_mtg_pc_real: ['debt_mtg_pc', 'debt_pc_real', 'mtg_service'], debt_cc_pc_real: ['debt_cc_pc', 'debt_pc_real', 'late90_cc'], debt_auto_pc_real: ['debt_auto_pc', 'debt_pc_real', 'late90_auto'], debt_student_pc_real: ['debt_student_pc', 'debt_pc_real', 'late90_student'], life_exp: ['h_poor_health', 'h_smoking', 'h_obesity', 'income'], h_poor_health: ['life_exp', 'h_diabetes', 'h_uninsured'], h_obesity: ['h_inactive', 'h_diabetes', 'walk'], h_smoking: ['life_exp', 'h_poor_health'], h_diabetes: ['h_obesity', 'h_bp'], h_bp: ['h_diabetes', 'h_obesity'], h_depression: ['h_poor_health', 'h_housing_insecure'], h_inactive: ['h_obesity', 'walk', 'commute'], h_uninsured: ['income', 'poverty', 'h_poor_health'], h_housing_insecure: ['rent_burden', 'owner_burden', 'late90_mtg'], debt_mtg_pc: ['debt_pc', 'late90_mtg', 'hv', 'mtg_service'], debt_cc_pc: ['late90_cc', 'debt_pc', 'income'], debt_auto_pc: ['late90_auto', 'debt_pc'], debt_student_pc: ['late90_student', 'debt_pc', 'college'], late90_mtg: ['mtg_late90', 'mtg_late_us', 'debt_mtg_pc'], late90_cc: ['debt_cc_pc', 'late90_auto', 'unemployment'], late90_auto: ['debt_auto_pc', 'late90_cc'], late90_student: ['debt_student_pc', 'late90_cc'], t10: ['mtg_rate', 'fed_funds', 'rate_spread'],
+  fed_funds: ['real_fed', 't10', 'mtg_rate', 'curve_spread', 'rstar_gap'], inflation: ['real_fed', 'real_rate', 'fed_funds', 'mtg_rate'], real_fed: ['fed_funds', 'real_rate', 'rstar_gap', 'fed_gdp'], m2_yoy: ['m2_level', 'vel', 'inflation', 'fed_funds'], rent_long: ['rent_real', 'hv_long', 'inflation', 'rent'], rent_real: ['rent_long', 'hv_real', 'mtg_real', 'inflation'], vs_m2: ['m2_yoy', 'hv_m2', 'cap_rate', 'gross_yield', 'm2_level'], m2_level: ['m2_yoy', 'vel', 'usd_world', 'world_money'], inf_whatif: ['inf_drivers', 'vel', 'm2_yoy', 'inflation'], inf_drivers: ['inf_whatif', 'vel', 'm2_yoy', 'inflation', 'm2_level'], vel: ['inf_drivers', 'm2_yoy', 'inflation', 'fed_funds', 'm2_level'], usd_world: ['world_money', 'usd_owed', 'world_debt', 'm2_level'], usd_owed: ['usd_world', 'world_debt', 'world_money'], world_money: ['world_money_all', 'world_debt', 'usd_world', 'usd_owed'], world_money_all: ['world_money', 'usd_world', 'world_debt', 'usd_owed'], debt_money: ['world_debt', 'world_money_all', 'usd_owed', 'vel'], world_debt: ['debt_money', 'world_money', 'usd_world', 'debt_service'], fed_gdp: ['real_fed', 'fed_funds', 'm2_yoy', 'rstar_gap'], nw_gdp: ['nw_gdp_st', 'nw_med', 'nw_pc', 'equity_share'], nw_med: ['nw_pc', 'nw_gdp', 'income', 'equity_share'], nw_pc: ['nw_med', 'nw_gdp', 'debt_pc_real', 'equity_share', 'nw_gdp_st'], nw_gdp_st: ['nw_gdp', 'debt_pc', 'income', 'hv'], rec_prob: ['curve_spread', 'fed_gdp', 'lending_std', 'unemployment'], debt_service: ['mtg_service', 'mtg_late_us', 'lending_std', 'mtg_rate'], mtg_service: ['debt_service', 'mtg_late_us', 'mtg_rate', 'rate_mix'], lending_std: ['mtg_late_us', 'rec_prob', 'denial', 'debt_service'], mtg_late_us: ['mtg_late90', 'mtg_late30', 'debt_service', 'lending_std'], debt_pc: ['debt_pc_real', 'debt_mtg_pc', 'debt_cc_pc', 'debt_service'], debt_pc_real: ['debt_pc', 'debt_mtg_pc_real', 'debt_cc_pc_real', 'debt_service'], debt_mtg_pc_real: ['debt_mtg_pc', 'debt_pc_real', 'mtg_service'], debt_cc_pc_real: ['debt_cc_pc', 'debt_pc_real', 'late90_cc'], debt_auto_pc_real: ['debt_auto_pc', 'debt_pc_real', 'late90_auto'], debt_student_pc_real: ['debt_student_pc', 'debt_pc_real', 'late90_student'], life_exp: ['h_poor_health', 'h_smoking', 'h_obesity', 'income'], h_poor_health: ['life_exp', 'h_diabetes', 'h_uninsured'], h_obesity: ['h_inactive', 'h_diabetes', 'walk'], h_smoking: ['life_exp', 'h_poor_health'], h_diabetes: ['h_obesity', 'h_bp'], h_bp: ['h_diabetes', 'h_obesity'], h_depression: ['h_poor_health', 'h_housing_insecure'], h_inactive: ['h_obesity', 'walk', 'commute'], h_uninsured: ['income', 'poverty', 'h_poor_health'], h_housing_insecure: ['rent_burden', 'owner_burden', 'late90_mtg'], debt_mtg_pc: ['debt_pc', 'late90_mtg', 'hv', 'mtg_service'], debt_cc_pc: ['late90_cc', 'debt_pc', 'income'], debt_auto_pc: ['late90_auto', 'debt_pc'], debt_student_pc: ['late90_student', 'debt_pc', 'college'], late90_mtg: ['mtg_late90', 'mtg_late_us', 'debt_mtg_pc'], late90_cc: ['debt_cc_pc', 'late90_auto', 'unemployment'], late90_auto: ['debt_auto_pc', 'late90_cc'], late90_student: ['debt_student_pc', 'late90_cc'], t10: ['mtg_rate', 'fed_funds', 'rate_spread'],
 };
 const STOP = new Set('a an the is are was be to of in on for and or my me i we it its at by with what whats which how much many do does can should would will there their this that than good best time right now place places area areas live living near where who why when show see find get me about any most lot lots very really least highest lowest biggest largest smallest greatest top fastest slowest more less go goes city cities town towns county counties state states zip zips neighborhood neighborhoods'.split(' '));
 // Everyday words -> words or phrases our data points use (each is tried as an alternative for that word).
@@ -3109,7 +3105,7 @@ const EXTRA_SRC = {
   vel: 'Bureau of Economic Analysis (nominal GDP)', inf_whatif: 'Bureau of Economic Analysis (nominal and real GDP)', inf_drivers: 'Bureau of Economic Analysis (nominal and real GDP); Bureau of Labor Statistics (CPI)', mtg_m2: 'Freddie Mac (mortgage rates); Federal Reserve (M2 money supply)', mtg_long: 'Freddie Mac (mortgage rates)', mtg_real: 'Freddie Mac (mortgage rates); U.S. Bureau of Labor Statistics (CPI)',
   hmda_real_rate: 'U.S. Bureau of Labor Statistics (CPI)', hmda_spread: 'Federal Reserve (10-year Treasury)',
   hv_m2: 'Federal Reserve (M2 money supply)', hv_gold: 'World Bank (gold price)', income_m2: 'Federal Reserve (M2 money supply); U.S. Bureau of Labor Statistics (pay growth, for recent years)', income_gold: 'World Bank (gold price); U.S. Bureau of Labor Statistics (pay growth, for recent years)', hv_btc: 'Blockchain.com and Coinbase via FRED (Bitcoin price)',
-  hv_real: 'U.S. Bureau of Labor Statistics (CPI)', real_rate: 'U.S. Bureau of Labor Statistics (CPI)', real_fed: 'U.S. Bureau of Labor Statistics (CPI)', income_today: 'U.S. Bureau of Labor Statistics (CPI)', rent_hud_real: 'U.S. Bureau of Labor Statistics (CPI)', inv_pct_houses: 'U.S. Census Bureau (housing units)',
+  hv_real: 'U.S. Bureau of Labor Statistics (CPI)', real_rate: 'U.S. Bureau of Labor Statistics (CPI)', real_fed: 'U.S. Bureau of Labor Statistics (CPI)', income_today: 'U.S. Bureau of Labor Statistics (CPI)', inv_pct_houses: 'U.S. Census Bureau (housing units)',
 };
 // ZIP codes get their income, population and ages from the American Community Survey (not SAIPE / Population Estimates)
 const srcOf = k => { const s = (M[k] || {}).src; return ((openPlace && openPlace.level === 'zip') || (window.OHA_HOODS && OHA_HOODS.on())) && ['income', 'pop', 'age'].includes(s) ? 'acs' : s; };
@@ -3174,7 +3170,9 @@ function chartSvg(series, def, s2, def2, ref) {
   // Items sit side by side and move to a new line when they don't fit (phones), so their words never overlap;
   // a label longer than a whole line is shortened with "…".
   const C2 = '#e76f51', CR = '#8a94a3';
-  const items = [[def.l + (has2 && !shared ? ' (left)' : ''), 'var(--accent)', '']];
+  const s8b = def === M[ui.metric] && isFmr(ui.metric) && hudS8 && !has2 ? keys.map((k, i) => +k >= 2017 ? s8Range(vals[i]) : null) : null; // Section 8: a band around HUD's rent, since 2017
+  const items = [[s8b ? 'HUD rent' : def.l + (has2 && !shared ? ' (left)' : ''), 'var(--accent)', '']];
+  if (s8b) items.push(['Section 8 limit (estimated range)', 'var(--accent)', 'band']);
   if (hasR) items.push([ref.l, CR, 'dash']);
   if (has2) items.push([def2.l + (shared ? '' : ' (right)'), C2, '']);
   const W = narrow ? 400 : 760, LX = narrow ? 4 : 62, CW = 6.7; // (CW: average width of one legend character)
@@ -3188,7 +3186,7 @@ function chartSvg(series, def, s2, def2, ref) {
     lx += w + 16;
   }
   const extra = lrow * 18;
-  const H = (narrow ? 215 : 380) + extra, L0 = narrow ? 50 : 62, R0 = has2 && !shared ? (narrow ? 46 : 62) : (narrow ? 12 : 18), T0 = (has2 || hasR ? 40 : 26) + extra, B0 = 28;
+  const H = (narrow ? 215 : 380) + extra, L0 = narrow ? 50 : 62, R0 = has2 && !shared ? (narrow ? 46 : 62) : (narrow ? 12 : 18), T0 = (has2 || hasR || s8b ? 40 : 26) + extra, B0 = 28;
   const range = (vs, d) => {
     let lo = Math.min(...vs), hi = Math.max(...vs);
     if (d) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
@@ -3196,7 +3194,7 @@ function chartSvg(series, def, s2, def2, ref) {
     if (!d && lo > 0 && lo < (hi - lo) * 0.3) lo = 0;
     return [lo, hi];
   };
-  const [lo, hi] = range([...vals, ...(hasR ? valsR.filter(v => v != null) : []), ...(shared ? vals2.filter(v => v != null) : [])], def.d);
+  const [lo, hi] = range([...vals, ...(s8b ? s8b.filter(Boolean).flat() : []), ...(hasR ? valsR.filter(v => v != null) : []), ...(shared ? vals2.filter(v => v != null) : [])], def.d);
   const [lo2, hi2] = shared ? [lo, hi] : has2 ? range(vals2.filter(v => v != null), def2.d) : [0, 1];
   // Surveys years apart (median net worth: 1962, 1983, 1989, then every three years) sit at their true distance in time.
   const P = def.src === 'scf' ? keys.map(k => (+k.slice(0, 4) - +keys[0].slice(0, 4)) / (+last.slice(0, 4) - +keys[0].slice(0, 4))) : null;
@@ -3221,7 +3219,7 @@ function chartSvg(series, def, s2, def2, ref) {
   const shortF = (ff, a, b) => v => ff === 'usd' ? fmt(v, 'usd', true) : ff.startsWith('pct') ? (v < 0 ? '−' : '') + Math.abs(v).toFixed(Math.abs(b - a) < 3 ? 2 : 1) + '%' : ff === 'ratio' ? v.toFixed(1) + '×' : fmt(v, ff === 'days' ? 'num' : ff, true);
   const short = shortF(f, lo, hi), short2 = has2 ? shortF(f2, lo2, hi2) : null;
   const first = vals[0], lastV = vals[vals.length - 1];
-  const legend = placed.length ? `<g font-size="12" font-weight="600">${placed.map(([t, c, dash, x0, r]) => { const yy = r * 18; return `${dash ? `<line x1="${x0}" x2="${x0 + 14}" y1="${14 + yy}" y2="${14 + yy}" stroke="${c}" stroke-width="2.4" stroke-dasharray="4 3"/>` : `<circle cx="${x0 + 6}" cy="${14 + yy}" r="5" fill="${c}"/>`}<text x="${x0 + 19}" y="${18 + yy}" fill="var(--text)">${esc(t)}</text>`; }).join('')}</g>` : '';
+  const legend = placed.length ? `<g font-size="12" font-weight="600">${placed.map(([t, c, dash, x0, r]) => { const yy = r * 18; return `${dash === 'band' ? `<rect x="${x0}" y="${9 + yy}" width="14" height="10" rx="2" fill="${c}" fill-opacity=".3"/>` : dash ? `<line x1="${x0}" x2="${x0 + 14}" y1="${14 + yy}" y2="${14 + yy}" stroke="${c}" stroke-width="2.4" stroke-dasharray="4 3"/>` : `<circle cx="${x0 + 6}" cy="${14 + yy}" r="5" fill="${c}"/>`}<text x="${x0 + 19}" y="${18 + yy}" fill="var(--text)">${esc(t)}</text>`; }).join('')}</g>` : '';
   const pathR = hasR ? valsR.map((v, i) => v == null ? '' : `${i && valsR[i - 1] != null ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('') : '';
   const refSrc = hasR && ref.cpi ? `<a href="https://www.bls.gov/cpi/" target="_blank" rel="noopener">U.S. Bureau of Labor Statistics (CPI)</a>` : '';
   const src = `Source: ${sourceHtml(ui.metric, keys)}${refSrc ? ` · Inflation: ${refSrc}` : ''}${has2 ? ` · ${sourceHtml(overlayKey, Object.keys(s2).sort().filter(x => x.slice(0, 4) >= keys[0].slice(0, 4) && x.slice(0, 4) <= last.slice(0, 4)))}` : ''}${hasR && !ref.cpi && !ref.avg ? `<br>${ref.l.startsWith('Fair rent') ? 'Fair rent' : 'Fair value'} = local household income (U.S. Census Bureau) × this place’s average price-to-income ratio over the last 20 years${ref.l.startsWith('Fair rent') ? ' (since 2015 for rents)' : ''}. Income after the latest published year is projected at its recent pace. A rough guide, not an appraisal.` : ''}`;
@@ -3235,6 +3233,7 @@ function chartSvg(series, def, s2, def2, ref) {
     ${ticks2.map(t => `<text x="${W - R0 + 8}" y="${y2(t) + 3.5}" text-anchor="start" font-size="11" fill="${C2}">${short2(t)}</text>`).join('')}
     ${xt.map(([k, i]) => `<text x="${Math.min(x(i), W - 15)}" y="${H - 7}" text-anchor="middle" font-size="11" fill="var(--muted)">${k.slice(0, 4)}</text>`).join('')}
     <path d="${area}" fill="url(#cfill)"/>
+    ${s8b ? (B => B.length > 1 ? `<path d="${B.map(([r, i], n) => `${n ? 'L' : 'M'}${x(i).toFixed(1)},${y(r[1]).toFixed(1)}`).join('')}${B.map(([r, i]) => `L${x(i).toFixed(1)},${y(r[0]).toFixed(1)}`).reverse().join('')}Z" fill="var(--accent)" fill-opacity=".2" stroke="var(--accent)" stroke-opacity=".45" stroke-width="1"/>` : '')(s8b.map((r, i) => [r, i]).filter(q => q[0])) : ''}
     ${hasR ? `<path d="${pathR}" fill="none" stroke="${CR}" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>` : ''}
     <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
     ${yearly ? vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/>`).join('') : `<circle cx="${x(vals.length - 1)}" cy="${y(lastV)}" r="4.5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/>`}
@@ -3375,8 +3374,6 @@ document.getElementById('dBody').addEventListener('click', e => {
     renderDrawer(); const f = document.querySelector(`[data-dv='${w === 'none' ? 'all' : w === 'all' ? 'none' : j}']`); if (f) f.focus({ preventScroll: true });
     return;
   }
-  const s8b = e.target.closest('[data-s8]');
-  if (s8b) { s8Bed = +s8b.dataset.s8; s8Fill(); restyle(); renderDrawer(); const f = document.querySelector(`[data-s8='${s8Bed}']`); if (f) f.focus({ preventScroll: true }); return; }
   const vd = e.target.closest('[data-vm-down]');
   if (vd) { vmDown = vd.dataset.vmDown; renderDrawer(); const f = document.querySelector(`[data-vm-down='${vmDown}']`); if (f) f.focus({ preventScroll: true }); return; }
   const vm = e.target.closest('[data-vm]');
@@ -3777,8 +3774,8 @@ function csvDownload(kind) {
       return;
     }
     const ks = [...new Set([...Object.keys(s), ...Object.keys(ov || {})])].sort();
-    saveCsv(`${scopeName(k) || placeName(level, p)}-${M[k].l}`, [[ks[0] && ks[0].length === 4 ? 'Year' : 'Month', M[k].l, ...(ov ? [M[overlayKey].l] : [])],
-      ...ks.map(x => [x, rawV(k, s[x]), ...(ov ? [rawV(overlayKey, ov[x])] : [])]), [], [scopeName(k) || placeName(level, p)], ...(k === 'usd_owed' || overlayKey === 'usd_owed' ? [[`This chart: ${sourceText('usd_owed')}`]] : []), ...csvFoot([])]);
+    saveCsv(`${scopeName(k) || placeName(level, p)}-${M[k].l}`, [[ks[0] && ks[0].length === 4 ? 'Year' : 'Month', M[k].l, ...(isFmr(k) ? ['Section 8 limit, low (90%, estimate)', 'Section 8 limit, high (110%, estimate)'] : []), ...(ov ? [M[overlayKey].l] : [])],
+      ...ks.map(x => [x, rawV(k, s[x]), ...(isFmr(k) ? s[x] && +x >= 2017 ? s8Range(s[x]) : ['', ''] : []), ...(ov ? [rawV(overlayKey, ov[x])] : [])]), [], [scopeName(k) || placeName(level, p)], ...(k === 'usd_owed' || overlayKey === 'usd_owed' ? [[`This chart: ${sourceText('usd_owed')}`]] : []), ...csvFoot([])]);
   }
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-csv]'); if (b) { e.preventDefault(); csvDownload(b.dataset.csv); } });
@@ -3877,6 +3874,7 @@ document.getElementById('dBody').addEventListener('mousemove', e => {
   const vrs = svg.dataset.valsr ? JSON.parse(svg.dataset.valsr) : null;
   // One line per value, then how far apart they are.
   const lines = [`<b>${ymLabel(keys[i])}</b>`, `<i class="dot" style="background:var(--accent)"></i>${esc(svg.dataset.l1 || M[ui.metric].l)}: ${fmt(vals[i], f)}`];
+  if (isFmr(ui.metric) && hudS8 && !v2s && +keys[i] >= 2017) lines.push(`Section 8 limit (estimate): ${s8Text(vals[i])}`);
   if (vrs && vrs[i] != null) lines.push(`<i class="dot dash"></i>${svg.dataset.cpi ? 'Inflation' : svg.dataset.avg ? 'Average' : 'Fair value'}: ${fmt(vrs[i], f)} <br><span class="gap">Actual is ${gapText(vrs[i], vals[i], f).replace(/higher$/, 'above').replace(/lower$/, 'below')}</span>`);
   if (v2s && v2s[i] != null) lines.push(`<i class="dot" style="background:#e76f51"></i>${esc(svg.dataset.l2)}: ${fmt(v2s[i], svg.dataset.f2)}`);
   if (svg.dataset.shared && v2s && v2s[i] != null) lines.push(`<span class="gap">Gap: ${gapText(vals[i], v2s[i], f)}</span>`);
@@ -4031,24 +4029,45 @@ document.getElementById('affordBox').addEventListener('click', e => {
 // The email starts with the page the visitor was looking at, so it's clear what the feedback is about.
 const FEEDBACK_EMAIL = 'contact@openhousingatlas.com';
 let incomeToday = null; // inflation factor from the latest income year to today (set once the data loads)
-// Section 8 payment standard (an estimated range around HUD's Fair Market Rent), for the home size picked: 0 = studio
-let s8Bed = 2;
+// HUD's Fair Market Rents by home size (fmr_0br = studio ... fmr_6br), each with its history since 1983 and the estimated
+// Section 8 limit around it. Two choices on the chart: show the Section 8 range, and adjust for inflation (CPI).
+let hudS8 = true, hudReal = false;
+const isFmr = k => /^fmr_\dbr$/.test(k);
 const S8_SIZES = ['Studio', '1 bedroom', '2 bedrooms', '3 bedrooms', '4 bedrooms', '5 bedrooms', '6 bedrooms'];
+function setHudReal(on) { hudReal = on; S8_SIZES.forEach((s, b) => { const k = `fmr_${b}br`; M[k].l = menuName(k) + (on ? ', adjusted for inflation' : ''); }); } // (so downloads and comparisons say so)
 // HUD's rule for more than 4 bedrooms: the 4-bedroom rent plus 15% of it for each extra one
 const s8Rent = (v, b) => b < 5 ? v[`fmr_${b}br`] ?? null : v.fmr_4br ? Math.round(v.fmr_4br * (100 + 15 * (b - 4)) / 100) : null;
 const s8Range = r => [Math.ceil(r * 90 / 100), Math.floor(r * 110 / 100)];
-function s8Fill() { // the map's figure for every place loaded so far
-  for (const level of ['us', 'state', 'metro', 'county', 'zip']) for (const p of Object.values(D[level] || {})) { const r = s8Rent(p.v, s8Bed); if (r) p.v.s8 = r; else delete p.v.s8; }
-  const Z = D.meta.zipBreaks, b = Z && Z[`fmr_${Math.min(s8Bed, 4)}br`];
-  if (b) Z.s8 = b.map(x => x * (s8Bed > 4 ? 1 + 0.15 * (s8Bed - 4) : 1));
+const s8Text = v => s8Range(v).map(x => fmt(x, 'usd')).join('–');
+const bigRents = v => { for (const b of [5, 6]) { const r = s8Rent(v, b); if (r) v[`fmr_${b}br`] = r; } };
+function s8Fill() { // 5 and 6 bedrooms, for every place loaded so far
+  for (const level of ['us', 'state', 'metro', 'county', 'zip']) for (const p of Object.values(D[level] || {})) bigRents(p.v);
+  const Z = D.meta.zipBreaks || {};
+  if (Z.fmr_4br) for (const b of [5, 6]) Z[`fmr_${b}br`] = Z.fmr_4br.map(x => x * (1 + 0.15 * (b - 4)));
 }
-function s8Card(level, v) {
-  const rows = S8_SIZES.map((l, b) => [l, b, s8Rent(v, b)]).filter(r => r[2]); if (!rows.length) return '';
-  return `<div class="dm-pick" role="group" aria-label="Home size">${rows.map(([l, b]) => `<button type="button" data-s8="${b}" aria-pressed="${b === s8Bed}">${l.replace(' bedrooms', ' bed').replace(' bedroom', ' bed')}</button>`).join('')}</div>
-  <div class="ctable" style="margin-top:8px"><div class="ctable-wrap" style="max-height:none"><table><caption class="sr-only">Estimated Section 8 payment standard by home size</caption>
-  <thead><tr><th scope="col">Home size</th><th scope="col">HUD rent</th><th scope="col">Section 8 rent limit</th></tr></thead>
-  <tbody>${rows.map(([l, b, r]) => `<tr${b === s8Bed ? ' style="background:var(--accent-soft)"' : ''}><th scope="row" style="white-space:nowrap">${l}</th><td>${fmt(r, 'usd')}</td><td><b>${s8Range(r).map(x => fmt(x, 'usd')).join('–')}</b></td></tr>`).join('')}</tbody></table></div></div>
-  <p class="note"><b>These are estimates.</b> Each housing authority sets its own amount, normally 90% to 110% of HUD's rent, utilities included. Check the exact figure with the local one.${level === 'zip' || level === 'county' ? '' : ' This is an average of its counties; vouchers use the local figure.'} <b>Who pays:</b> the family pays about 30% of its income, and the voucher pays the rest of the rent, up to the limit. If the rent is above the limit, the family also pays the difference. 5 and 6 bedrooms follow HUD's rule: 15% more than 4 bedrooms for each extra one.</p>`;
+// One home size's rent by HUD's fiscal year: HUD's own rents since 2017, and before that its rent index (rent_idx…, back to
+// 1983) joined on to the first of them.
+function hudRents(b, a, real) {
+  const src = a[`fmr_${Math.min(b, 4)}br`] || {}, own = Object.keys(src).sort(), out = {}; if (!own.length) return null;
+  const F = y => s8Rent({ [`fmr_${b}br`]: src[y], fmr_4br: src[y] }, b), y0 = own[0];
+  const I = a[b === 2 ? 'rent_idx' : `rent_idx${Math.min(b, 4)}`], at = I && I[y0 - 1]; // (the index year is when the rent was set: the year before)
+  if (at) { const ys = Object.keys(I).sort(); ys.forEach((y, i) => {
+    if (+y + 1 >= +y0) return;
+    const q = I[ys[i - 1]], n = I[ys[i + 1]]; // a jump of over 25% that reverses the next year is a glitch in HUD's file: skipped
+    if (q && n && Math.log(I[y] / q) * Math.log(n / I[y]) < 0 && Math.min(Math.abs(Math.log(I[y] / q)), Math.abs(Math.log(n / I[y]))) > 0.25) return;
+    out[+y + 1] = Math.round(F(y0) * I[y] / at);
+  }); }
+  for (const y of own) out[y] = F(y);
+  if (!real) return out;
+  const L = D.meta.long || {}, last = own[own.length - 1], R = {}; if (!L.cpi || !L.cpi_now) return null;
+  for (const y in out) { const c = y === last ? 1 : L.cpi[y - 1] ? L.cpi_now / L.cpi[y - 1] : null; if (c) R[y] = Math.round(out[y] * c); } // (the latest rent is already in today's dollars)
+  return R;
+}
+function hudCard(level, p, k, s) { // this home size only: its Section 8 range, and how far its rent has come
+  const r = p.v[k]; if (!r) return '';
+  const ys = Object.keys(s || {}).sort(), y0 = ys.length > 1 ? ys[0] : null, last = s && s[ys[ys.length - 1]];
+  return `<div class="kpis" style="margin:10px 0 8px;grid-template-columns:repeat(2,1fr)!important"><div class="kpi"><span>Section 8 limit (estimate)</span><b>${s8Text(r)}</b></div>${y0 ? `<div class="kpi"><span>HUD rent in ${y0}${hudReal ? ', adjusted for inflation' : ''}</span><b>${fmt(s[y0], 'usd')}</b> <span>now ${(last / s[y0]).toFixed(1)}× as much</span></div>` : ''}</div>
+  <p class="note"><b>The Section 8 limit is an estimate:</b> each housing authority sets its own, normally 90% to 110% of HUD's rent, utilities included.${level === 'zip' || level === 'county' ? '' : ' This is an average of its counties; vouchers use the local figure.'} The family pays about 30% of its income and the voucher pays the rest, up to the limit.${+k[4] > 4 ? ' HUD publishes studio to 4 bedrooms; this size follows its rule of 15% more for each extra bedroom.' : ''}</p>`;
 }
 let incomeFx = {}; // the latest income -> real income / income in today's money supply / in ounces of gold
 let incomeEstYear = null; // the year the map's income-in-gold / -in-money supply values are for (this year, estimated)
@@ -4396,7 +4415,7 @@ document.getElementById('timePlay').addEventListener('click', () => {
 
 init();
 </script>
-<script src="/us/ask.js?v=20261230b"></script>
+<script src="/us/ask.js?v=20261230h"></script>
 <script src="/us/hoods.js"></script>
 <!-- Visitor counts (GoatCounter: no cookies, no personal data; stats at https://openhousingatlas.goatcounter.com) -->
 <script data-goatcounter="https://openhousingatlas.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>

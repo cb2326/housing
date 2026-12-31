@@ -1799,69 +1799,95 @@ def rent_index():
     return {"years": {y: round(sum(v) / len(v), 2) for y, v in sorted(years.items())}, "now": s[last], "date": last[:7]}
 
 
-HUD_FMR_HIST_URL = "https://www.huduser.gov/portal/datasets/FMR/FMR_2Bed_1983_2027.csv"
+HUD_FMR_HIST_URL = "https://www.huduser.gov/portal/datasets/FMR/FMR_All_1983_2027.csv"
+RENT_IDX_KEYS = ("rent_idx0", "rent_idx1", "rent_idx", "rent_idx3", "rent_idx4")  # studio to 4 bedrooms (2 bedrooms: the first one made)
 
 
-def fmr_history(us_rent_years):
-    """HUD's Fair Market Rent history (2 bedrooms, every county, FY1983 to the latest) as a rent index for each county:
-    {fips: {"YYYY": index}}, the year being the calendar year before the fiscal year (FY2027 rents are set in 2026).
-    Years when HUD changed which percentile it uses (45th to 40th in 1995, 50th in some areas) aren't rent changes:
-    those years move with the BLS US rent index instead. New England counties average their towns. The file name
-    has the latest year in it; the newest one found is used (up to next year's)."""
-    text = None
-    for last in range(THIS_YEAR + 1, THIS_YEAR - 3, -1):
-        url = HUD_FMR_HIST_URL.replace("2027", str(last))
-        try:
-            text = fetch(url, f"fmr_2bed_1983_{last}.csv", PLAIN, timeout=120, tries=2)
-            if text and text[:4] == b"fips":
+def fmr_history(us_rent_years, hud_years=None):
+    """HUD's Fair Market Rent history (studio to 4 bedrooms, every county, FY1983 to the latest) as rent indexes for each
+    county: {fips: [{"YYYY": index} for each size]}, the year being the calendar year before the fiscal year (FY2027 rents
+    are set in 2026). Saved in data_cache/hud_hist.json: HUD's website often refuses automatic downloads, so the file is
+    asked for only when a newer year should be out, and until then newer years follow hud_fmr()'s yearly rents."""
+    saved = load_dcache("hud_hist.json") or {}
+    want = THIS_YEAR + (1 if date.today().month >= 9 else 0)
+    if saved.get("last", 0) < want:
+        for last in range(want, max(saved.get("last", 0), THIS_YEAR - 2), -1):
+            try:
+                text = fetch(HUD_FMR_HIST_URL.replace("2027", str(last)), f"fmr_all_1983_{last}.csv", PLAIN, timeout=120, tries=1)
+            except Exception:
+                continue
+            text = (text or b"").removeprefix(b"\xef\xbb\xbf")
+            if text[:4] != b"fips":
+                continue
+            got = fmr_history_read(text, us_rent_years)
+            if len(got["idx"]) > 2500:
+                saved = got
+                save_dcache("hud_hist.json", saved)
                 break
-            text = None
-        except Exception:
-            continue
-    if not text:
+    out = {f: [{y: v for y, v in zip(saved["years"], s) if v is not None} for s in sizes]
+           for f, sizes in (saved.get("idx") or {}).items()}
+    extra = 0
+    for fy in sorted(int(y) for y in (hud_years or {}) if int(y) > saved.get("last", 9999)):
+        now, before = hud_years[str(fy)], hud_years.get(str(fy - 1)) or {}
+        for f, sizes in out.items():
+            if f in now and f in before:
+                for b, s in enumerate(sizes):
+                    if s.get(str(fy - 2)) and before[f][b]:
+                        s[str(fy - 1)] = round(s[str(fy - 2)] * now[f][b] / before[f][b], 2)
+        extra += 1
+    if out:
+        print(f"  HUD FMR history: {len(out):,} counties, 5 sizes, {saved['years'][0]}-{saved['last'] - 1 + extra}")
+    else:
         print("  (HUD FMR history unavailable)")
-        return {}
+    return out
+
+
+def fmr_history_read(text, us_rent_years):
+    """HUD's history file -> {"last": fiscal year, "years": [...], "idx": {fips: [[index for each year] for each size]}}.
+    Years when HUD changed which percentile it uses (45th to 40th in 1995, 50th in some areas) aren't rent changes:
+    those years move with the BLS US rent index instead. New England counties average their towns."""
     rs = list(rows(text))
     head = {h: i for i, h in enumerate(rs[0])}
-    fy = sorted({int(h[3:5]) for h in head if re.fullmatch(r"fmr\d\d_2", h)}, key=lambda x: x + (1900 if x >= 80 else 2000))
     full = lambda x: x + (1900 if x >= 80 else 2000)
+    fy = sorted({int(h[3:5]) for h in head if re.fullmatch(r"fmr\d\d_2", h)}, key=full)
     usr = {int(y): v for y, v in (us_rent_years or {}).items()}
-    towns = {}  # county -> list of {year: (rent, percentile)}
-    for r in rs[1:]:
-        if len(r) < len(head):
-            continue
-        f = r[head["fips"]][:5]
-        if f[:2] not in STATES:
-            continue
-        s = {}
-        for x in fy:
-            v, p = num(r[head[f"fmr{x:02d}_2"]]), num(r[head[f"fmr{x:02d}"]])
-            if v and v > 0:
-                s[full(x) - 1] = (v, p)
-        if s:
-            towns.setdefault(f, []).append(s)
-    out = {}
-    for f, lst in towns.items():
-        years = sorted({y for s in lst for y in s})
-        idx, val = {}, 100.0
-        idx[str(years[0])] = val
-        for a, b in zip(years, years[1:]):
-            ch = []
-            for s in lst:
-                if a in s and b in s:
-                    (va, pa), (vb, pb) = s[a], s[b]
-                    if pa == pb or pa is None or pb is None:
-                        ch.append(math.log(vb / va))
-                    elif usr.get(a) and usr.get(b):  # HUD changed its percentile: use the national rent change
-                        ch.append(math.log(usr[b] / usr[a]))
-            if not ch:
+    years = [str(full(x) - 1) for x in fy]
+    idx = {}
+    for b in range(5):
+        towns = {}  # county -> list of {year: (rent, percentile)}
+        for r in rs[1:]:
+            if len(r) < len(head):
                 continue
-            val *= math.exp(sum(ch) / len(ch))
-            idx[str(b)] = round(val, 2)
-        if len(idx) >= 15:
-            out[f] = idx
-    print(f"  HUD FMR history: {len(out):,} counties, {full(fy[0]) - 1}-{full(fy[-1]) - 1}")
-    return out
+            f = r[head["fips"]][:5]
+            if f[:2] not in STATES:
+                continue
+            s = {}
+            for x in fy:
+                v, p = num(r[head[f"fmr{x:02d}_{b}"]]), num(r[head[f"fmr{x:02d}"]]) if f"fmr{x:02d}" in head else None
+                if v and v > 0:
+                    s[full(x) - 1] = (v, p)
+            if s:
+                towns.setdefault(f, []).append(s)
+        for f, lst in towns.items():
+            ys = sorted({y for s in lst for y in s})
+            val = 100.0
+            one = {str(ys[0]): val}
+            for y0, y1 in zip(ys, ys[1:]):
+                ch = []
+                for s in lst:
+                    if y0 in s and y1 in s:
+                        (va, pa), (vb, pb) = s[y0], s[y1]
+                        if pa == pb or pa is None or pb is None:
+                            ch.append(math.log(vb / va))
+                        elif usr.get(y0) and usr.get(y1):  # HUD changed its percentile: use the national rent change
+                            ch.append(math.log(usr[y1] / usr[y0]))
+                if not ch:
+                    continue
+                val *= math.exp(sum(ch) / len(ch))
+                one[str(y1)] = round(val, 2)
+            if len(one) >= 15:
+                idx.setdefault(f, []).append([one.get(y) for y in years])
+    return {"last": full(fy[-1]), "years": years, "idx": {f: v for f, v in idx.items() if len(v) == 5}}
 
 
 def weighted_index(series, weights):
@@ -3575,7 +3601,7 @@ def hud_fmr():
                 time.sleep(10 * (attempt + 1))  # 429 / 5xx: wait and try again
             except Exception:
                 time.sleep(5 * (attempt + 1))
-        return None
+        return False  # no answer (None = HUD has nothing there)
 
     bed = ("Efficiency", "One-Bedroom", "Two-Bedroom", "Three-Bedroom", "Four-Bedroom")
     try:
@@ -3615,12 +3641,58 @@ def hud_fmr():
                             if len(z) == 5 and z.isdigit() and all(v is not None for v in vals):
                                 zips[z] = [round(v) for v in vals]
                     if zips:
+                        if cache.get("zip") and cache.get("zip_year"):  # last year's become history
+                            cache.setdefault("zip_hist", {}).setdefault(cache["zip_year"], cache["zip"])
                         cache["zip"], cache["zip_year"] = zips, year
                         print(f"  HUD Small Area FMRs {year}: {len(zips)} ZIP codes in {len(set(sa_metros))} metro areas")
             save_dcache("hud.json", cache)
+            if y is None:
+                this_sa = sorted(set(sa_metros))
+        # Earlier years of the ZIP codes' own rents, from the same service: each metro and year once, at most about 10 minutes
+        # a run. Metros it didn't get to, or that didn't answer, are asked for next time ("zip_todo"). A metro HUD didn't set
+        # by ZIP that year has none.
+        hist, todo, stop = cache.setdefault("zip_hist", {}), cache.setdefault("zip_todo", {}), time.time() + 600
+        for y in range(int(latest) - 1, 2017, -1) if latest else ():
+            ys = str(y)
+            if ys in hist and not todo.get(ys):
+                continue
+            zips, left = hist.setdefault(ys, {}), []
+            for code in todo.get(ys) or this_sa:
+                d = get(f"data/{code}?year={y}") if time.time() < stop else False
+                if d is False:
+                    left.append(code)
+                    continue
+                time.sleep(0.7)
+                rows_ = (d or {}).get("basicdata")
+                if not isinstance(rows_, list) or str(d.get("year") or y) != ys:
+                    continue
+                got = {}
+                for row in rows_:
+                    z, vals = str(row.get("zip_code", "")), [num(row.get(b)) for b in bed]
+                    if len(z) == 5 and z.isdigit() and all(v is not None for v in vals):
+                        got[z] = [round(v) for v in vals]
+                if len(got) > 4 and all(cache["zip"].get(z) == v for z, v in got.items()):
+                    continue  # the latest year's figures again, not this year's
+                zips.update(got)
+            todo[ys] = left
+            print(f"  HUD Small Area FMRs {y}: {len(zips)} ZIP codes" + (f" ({len(left)} metro areas left for next time)" if left else ""))
+            save_dcache("hud.json", cache)
+            if time.time() >= stop:
+                break
     except Exception as e:
         print(f"  (HUD Fair Market Rents: {e})")
     return cache
+
+
+def zip_own_rents(hud, z):
+    """A ZIP code's own HUD rents by year, {year: [studio .. 4 bedrooms]}, for the unbroken run of years up to the latest."""
+    if z not in (hud.get("zip") or {}) or not hud.get("zip_year"):
+        return {}
+    out, y = {hud["zip_year"]: hud["zip"][z]}, int(hud["zip_year"]) - 1
+    while z in (hud.get("zip_hist") or {}).get(str(y), {}):
+        out[str(y)] = hud["zip_hist"][str(y)][z]
+        y -= 1
+    return dict(sorted(out.items()))
 
 
 def irs_migration(county_to_cbsa, names):
@@ -4948,17 +5020,17 @@ def main():
     # HUD's rent history since 1982 as a rent index for every county, and (weighted by population) every metro and
     # state: the local rent growth in "Buy, or rent and invest the difference?" (Premium)
     rent_us = rent_index()
-    fh = fmr_history((rent_us or {}).get("years"))
-    for f, s in fh.items():
-        A["county"].setdefault(f, {})["rent_idx"] = s
+    fh = fmr_history((rent_us or {}).get("years"), hud.get("years"))
+    for f, sizes in fh.items():
+        A["county"].setdefault(f, {}).update(zip(RENT_IDX_KEYS, sizes))
     hpop = {f: latest_annual(A["county"].get(f, {})).get("pop") or 0 for f in fh}
     for lvl, groups in (("metro", metro_counties), ("state", {s: [f for f in fh if f[:2] == s] for s in STATES})):
         for pid, members in groups.items():
             ms = [f for f in members if f in fh and hpop.get(f)]
-            if ms:
-                s = weighted_index([fh[f] for f in ms], [hpop[f] for f in ms])
+            for b, k in enumerate(RENT_IDX_KEYS if ms else ()):
+                s = weighted_index([fh[f][b] for f in ms], [hpop[f] for f in ms])
                 if len(s) >= 15:
-                    A[lvl].setdefault(pid, {})["rent_idx"] = s
+                    A[lvl].setdefault(pid, {})[k] = s
     # Year-over-year changes for the outlook scores: home-purchase mortgage applications (HMDA) and HUD's 2-bedroom rent
     for lvl in ("state", "metro", "county"):
         for a in A[lvl].values():
@@ -5337,7 +5409,7 @@ def main():
     # ZIP codes show their county's weather and election results (neither is published by ZIP).
     # (and the county's moves in and out, and its air quality: neither is published by ZIP either)
     shared_keys = ("temp", "vote_r", "vote_d", "mig_in", "mig_out", "mig_net", "mig_net_pct", "mig_in_income", "mig_out_income",
-                   "aqi_bad_days", "aqi_median", "rpp_all", "rpp_housing") + FMR_KEYS
+                   "aqi_bad_days", "aqi_median", "rpp_all", "rpp_housing")  # (not HUD rents: only the ZIP codes HUD sets itself have them)
     county_shared = {pid: {k: a[k] for k in shared_keys if a.get(k)} for pid, a in A["county"].items()}
     acs_zip = {y: res.get("zip", {}) for y, res in acs.items() if res.get("zip")}
     zip_hmda = {}  # {ZIP: {data point: {year: value}}}, the ZIP's own home-purchase mortgages
@@ -5359,7 +5431,7 @@ def main():
     zip_count, zip_breaks = build_zips(county_to_cbsa, county_income, rate, fc_hist, zillow_month, acs_zip, area, county_shared,
                                        srat["zip"], zip_schools, haz.get("zip", {}), haz_year, walk.get("zip", {}),
                                        flood.get("zip") or {}, noise.get("zip") or {}, rent_ratio, county_inc_hist,
-                                       hpi.get("zip") or {}, hud.get("zip") or {}, hud.get("zip_year"), LONG, zip_hmda)
+                                       hpi.get("zip") or {}, hud.get("zip") or {}, hud.get("zip_year"), LONG, zip_hmda, hud=hud)
     meta["counts"]["zip"] = zip_count
     meta["zipBreaks"] = zip_breaks
     try:  # the neighborhood layer is extra: never let it stop the data update
@@ -6211,7 +6283,7 @@ ZIP_RANKINGS = {
 
 def build_zips(county_to_cbsa, county_income, rate, fc_hist, zillow_month, acs_zip, area, county_shared, zip_school_scores, zip_schools,
                zip_haz, haz_year, zip_walk, zip_claims, zip_noise, rent_ratio, county_inc_hist, zip_hpi, safmr, safmr_year, long_view_=None,
-               zip_hmda=None):
+               zip_hmda=None, hud=None):
     print("ZIP codes: Zillow, Realtor.com, Census shapes")
     # Zillow's own ZIP forecasts, saved each run to build up a history (the chart uses the metro's until there are two).
     zfc_raw, _ = zillow_zip("zhvf_growth/Zip_zhvf_growth_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv")
@@ -6268,10 +6340,10 @@ def build_zips(county_to_cbsa, county_income, rate, fc_hist, zillow_month, acs_z
             if inc_s.get(str(int(y) - 1)):
                 a.setdefault("income_growth", {})[y] = tidy((v / inc_s[str(int(y) - 1)] - 1) * 100)
         for k, s in county_shared.get(county, {}).items():
-            a[k] = dict(s) if k in FMR_KEYS else s
-        if safmr.get(z) and safmr_year:  # HUD sets this ZIP's own rents (Small Area FMRs): use them for that year
-            for i, k in enumerate(FMR_KEYS):
-                a.setdefault(k, {})[safmr_year] = safmr[z][i]
+            a[k] = s
+        own = zip_own_rents(hud or {}, z)  # only where HUD sets this ZIP's own rents (Small Area FMRs), never the county's
+        for i, k in enumerate(FMR_KEYS if own else ()):
+            a[k] = {y: v[i] for y, v in own.items()}
         if a.get("income") and a.get("rpp_all"):
             a["income_real"] = {y: round(v / a["rpp_all"][y] * 100) for y, v in a["income"].items() if a["rpp_all"].get(y)}
         if zip_hpi.get(z):

@@ -221,6 +221,7 @@ const usv = k => val('us', 'US', k);
 // ★ Premium data points, for visitors (not signed in as a member): their numbers show as 🔒, and a question that
 // is about one gets a short "this is Premium" answer instead (see answer()). Members see everything.
 const locked = k => !!(k && M[k] && typeof isLocked === 'function' && isLocked(k));
+let askS8 = false; // the question is about Section 8: answers add its estimated range
 const fv = (k, v) => locked(k) ? '🔒' : v == null ? '—' : fmtV(k, v);
 const plBtn = (level, id, k, label) => `<button type="button" class="ask-pl" data-l="${level}" data-i="${esc(id)}"${k ? ` data-k="${k}"` : ''}>${esc(label || nm(level, id))}</button>`;
 const src = k => { try { return sourceText(k); } catch (e) { return ''; } };
@@ -327,7 +328,7 @@ async function understand(q) {
   if (/\bhow old\b.*\b(homes?|houses?|housing)\b|\b(age of|older|old) (the )?(homes|houses|housing)\b|\byear built\b/.test(nq)) metric = 'year_built';
   else if (M.vs_m2 && ((/\b(stocks?|stock market|s ?(and|&)? ?p ?500|sp500|gold|bitcoin|btc)\b/.test(nq) && /\b(vs|versus|or|compared?|than|beat\w*|outperform\w*|better|real estate|return\w*)\b/.test(nq) && !/\b(income|value|price|worth|cost\w*) in (gold|bitcoins?)\b/.test(nq)) || (/\b(beat\w*|outperform\w*|outpace\w*|keep up|kept up|faster than)\b/.test(nq) && /\b(money supply|m2|money printing)\b/.test(nq)))) metric = 'vs_m2';
   // home values and rents of decades ago: the long charts, for the whole country
-  else if (M.rent_hud && named0() && !/\b\d{5}\b/.test(nq) && /\b(19[2-9]\d(s)?|200\d|201[0-4]|long run|long history|decades?)\b/.test(nq) && /\brents?\b/.test(nq) && !/\b(income|own|buy|vs|versus|zip)\b/.test(nq)) metric = /\b(real|inflation|today'?s dollars)\b/.test(nq) ? 'rent_hud_real' : 'rent_hud'; // local rents before Zillow's: HUD
+  else if (named0() && !/\b\d{5}\b/.test(nq) && /\b(19[2-9]\d(s)?|200\d|201[0-4]|long run|long history|decades?)\b/.test(nq) && /\brents?\b/.test(nq) && !/\b(income|own|buy|vs|versus|zip)\b/.test(nq)) { metric = 'fmr_2br'; setHudReal(/\b(real|inflation|today'?s dollars)\b/.test(nq)); } // local rents before Zillow's: HUD
   else if (M.rent_long && !named0() && /\b(19[2-9]\d(s)?|200\d|201[0-4]|long run|long history|historical(ly)?|decades?)\b/.test(nq) && /\brents?\b/.test(nq) && !/\b(income|own|buy|vs|versus)\b/.test(nq)) metric = /\b(real|inflation|today'?s dollars)\b/.test(nq) ? 'rent_real' : 'rent_long';
   else if (M.rent_long && !named0() && /\b(19[2-9]\d(s)?)\b/.test(nq) && /\b(home|house|housing) (values?|prices?|costs?)\b/.test(nq) && !/\b(gold|bitcoin|money supply|m2|income)\b/.test(nq)) metric = /\b(real|inflation|today'?s dollars)\b/.test(nq) ? 'hv_real' : 'hv_long';
   else if (/\binflation\b/.test(nq) && /\b(forecast\w*|project\w*|predict\w*|outlook|headed|heading|future|expect\w*|next year|going to|will|calculator|what if)\b/.test(nq) && M.inf_whatif) metric = 'inf_whatif';
@@ -357,11 +358,15 @@ async function understand(q) {
   else if ((/\b(earn|earns|earning|earnings|salary|salaries|wages?|paycheck|incomes?)\b/.test(nq) || /\b(people|they|households?|families|folks|residents|locals) (make|makes|get paid)\b/.test(nq))
     && (!metric || !/income|pay|wage/.test(metric))) metric = 'income';
   // "2 bedroom", "three-bedroom", "studio": HUD's rent for that size (the Census survey's for 3 and 4 bedrooms when asked)
-  const bm = nq.match(/\b(studio|efficiency|0|1|2|3|4|one|two|three|four)\s*(bed|beds|bedroom|bedrooms|br|bd|bdr)?\b/);
+  const bm = nq.match(/\b(studio|efficiency|0|1|2|3|4|5|6|one|two|three|four|five|six)\s*(bed|beds|bedroom|bedrooms|br|bd|bdr)?\b/);
   if (bm && (bm[2] || /^(studio|efficiency)$/.test(bm[1])) && (!metric || /^(rent|fmr_|rent_3br|rent_4br|rent_census)/.test(metric))) {
-    const nb = { studio: 0, efficiency: 0, one: 1, two: 2, three: 3, four: 4 }[bm[1]] ?? +bm[1];
-    metric = /\b(census|survey|acs)\b/.test(nq) && nb >= 3 ? `rent_${nb}br` : `fmr_${nb}br`;
+    const nb = { studio: 0, efficiency: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 }[bm[1]] ?? +bm[1];
+    if (nb > 4 || /^fmr_/.test(metric || '')) metric = `fmr_${nb}br`;
+    else metric = /\b(census|survey|acs)\b/.test(nq) && nb >= 3 ? `rent_${nb}br` : `fmr_${nb}br`;
   }
+  // Section 8 payment standards, for the size asked about (2 bedrooms if none)
+  askS8 = /\b(section 8|payment standards?|vouchers?)\b/.test(nq);
+  if (askS8 && !/^fmr_/.test(metric || '')) metric = `fmr_${bm && (bm[2] || /^(studio|efficiency)$/.test(bm[1])) ? { studio: 0, efficiency: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 }[bm[1]] ?? +bm[1] : 2}br`;
   if (/^(usd_|world_|debt_money)/.test(metric) && !/\b(money|cash|dollars?|usd|euro ?dollars?|debts?|owes?|owed|borrow\w*|m2)\b/.test(nq)) metric = null; // "cheapest city in the world"
   // a figure for states only: "Wyoming" is the state, not the metro with Wyoming in its name
   if (metric === 'nw_gdp_st') for (const p of places) { const s = (p.cands || []).filter(c => c.level === 'state'); if (s.length) p.cands = s; }
@@ -447,11 +452,15 @@ async function answerAll(q) {
     return r;
   }
 
+  // "Section 8 payment standard", with no place or ranking asked for: what it is, and how it differs from HUD's rent
+  if (has(/section 8|payment standard|vouchers?/) && !places.some(p => !p.us) && !within.length && !has(/\b(highest|lowest|most|least|top|best|worst|cheapest|where|which|rank\w*|metros?|counties|states|zips?|cities)\b/))
+    return { html: `<p><b>HUD Fair Market Rent and Section 8</b></p><p>${esc(HUD_I)}</p><div class="ask-acts">${mapBtn('fmr_2br', 'county')}</div>` };
+
   // 1. explain a term
   if (has(/\b(mean|means|meaning|define|definition|explain|stand for)\b/) || (has(/^(what|whats) (is|are|s)? ?(a|an) /) && !places.length) || (has(/^(what|whats) (is|are)? ?/) && metric && !places.length && !M[metric].national && !has(/\b(the|today|now|current|currently|average)\b/))) {
     const k = metric || (has(/r ?star|neutral rate/) ? 'rstar_gap' : null);
     if (k) return { html: `<p><b>${esc(M[k].l)}</b></p><p>${esc(M[k].i)}</p><div class="ask-acts">${M[k].national ? usBtn(k) : mapBtn(k, levelHas(k, 'metro') ? 'metro' : 'county')}</div>`, k };
-    if (has(/fair market rent|fmr|section 8|voucher/)) return { html: `<p><b>HUD Fair Market Rent</b></p><p>${esc(HUD_I)}</p>${M.s8 ? `<p><b>Section 8 payment standard</b></p><p>${esc(M.s8.i)}</p>` : ''}<div class="ask-acts">${M.s8 ? mapBtn('s8', 'county') : ''}${mapBtn('fmr_2br', 'county')}</div>` };
+    if (has(/fair market rent|fmr|section 8|voucher/)) return { html: `<p><b>HUD Fair Market Rent</b></p><p>${esc(HUD_I)}</p><div class="ask-acts">${mapBtn('fmr_2br', 'county')}</div>` };
   }
 
   // 2. rates and the economy (nationwide numbers)
@@ -837,12 +846,16 @@ function placeMetric(c, k, m, u) {
   if (v == null && (level === 'state' || level === 'metro') && levelHas(k, 'county'))
     return list(k, (LOW_GOOD.has(k) ? !WORST.test(u.nq) : LOW.test(u.nq)) ? 'low' : 'high', { ...u, level: 'county' }, { container: c, n: 10 })
       .then(a => ({ ...a, html: `<p class="ask-note">${esc(M[k].l)} isn't published for ${esc(nm(level, id))} as a whole, so here are its counties.</p>` + a.html }));
+  if (v == null && isFmr(k) && level === 'zip' && D.county[D.zip[id].k]) { // HUD sets rents by ZIP code only in some areas
+    const cn = nm('county', D.zip[id].k), sz = S8_SIZES[+k[4]].toLowerCase();
+    return { html: `<p><b>Data not available for ${esc(nm(level, id))}.</b> HUD doesn't set a separate rent for this ZIP code. Its county's HUD rent applies.</p>` + chips([`${sz} HUD rent in ${cn}`]), k };
+  }
   if (v == null) return { html: `<p>I don't have <b>${esc(M[k].l.toLowerCase())}</b> for ${esc(nm(level, id))}.${M[k].none && level === 'state' ? ' ' + esc(M[k].none) : ''}${(() => { const ls = ['state', 'metro', 'county', 'zip'].filter(l => levelHas(k, l)); return ls.length ? ` It is published for ${ls.map(l => lv(l, 2)).join(', ')}.` : ''; })()}</p>` + chips([`Tell me about ${m.text}`]), k };
   const us = level === 'us' ? null : usv(k), rk = L === 'us' ? '' : rankOf(L, k, I);
   const sv = L === 'county' || L === 'metro' || L === 'zip' ? (() => { const st = Object.entries(D.state).find(([, p]) => p.s === D[L][I].s); return st ? [st[1].n, st[1].v[k]] : null; })() : null;
   const cmp = [us != null ? `US: ${fv(k, us)}` : '', sv && sv[1] != null ? `${sv[0]}: ${fv(k, sv[1])}` : '', rk].filter(Boolean).join(' · ');
   const extra = k === 'overvalued' ? `<p>That is ${verdict.overvalued(v)}.</p>` : k === 'market_heat' ? `<p>That is ${verdict.heat(v)}.</p>` : '';
-  return { html: `<p>${esc(M[k].l)} in ${plBtn(L, I, k)}${L !== level ? ` (the county of ${esc(nm(level, id))})` : ''}: <b class="ask-big">${fv(k, v)}</b></p>${extra}${cmp ? `<p class="ask-note">${esc(cmp)}</p>` : ''}<p class="ask-note">${esc(M[k].i)}</p><div class="ask-acts">${mapBtn(k, L === 'zip' ? 'county' : L)}</div>`, k };
+  return { html: `<p>${esc(M[k].l)} in ${plBtn(L, I, k)}${L !== level ? ` (the county of ${esc(nm(level, id))})` : ''}: <b class="ask-big">${fv(k, v)}</b></p>${askS8 && isFmr(k) && v > 0 && !locked(k) ? `<p>Section 8 limit (estimate): <b>${s8Text(v)}</b> a month.</p>` : ''}${extra}${cmp ? `<p class="ask-note">${esc(cmp)}</p>` : ''}<p class="ask-note">${esc(M[k].i)}</p><div class="ask-acts">${mapBtn(k, L === 'zip' ? 'county' : L)}</div>`, k };
 }
 function valuePlace(c, m, u) {
   const { level, id } = c, v = val(level, id, 'overvalued');

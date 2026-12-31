@@ -42,7 +42,7 @@ PREMIUM_EXTRA = {"mig_out_income", "flood_zone_pct", "flood_claims_rate", "hurri
                  "bah_3y", "bah_vs_market",  # (military housing allowance, DoD: inputs to the rent outlook)
                  "ins_prem", "ins_est", "land_share",  # (Treasury home insurance, FHFA land share: "Buy now or wait a year?")
                  "hpi_fc", "hpi_fc_lo", "hpi_fc_hi",  # (our own price forecast for ZIP codes and counties, FHFA-based)
-                 "rent_idx",
+                 "rent_idx", "rent_idx0", "rent_idx1", "rent_idx3", "rent_idx4",  # (HUD's rent history: 2 bedrooms, then studio, 1, 3 and 4)
                  "rent_0br", "rent_1br", "rent_2br", "rent_5br"}  # (Census median rent by bedrooms: the Deal analyzer)  # (HUD's Fair Market Rent history as a local rent index: "Buy, or rent and invest the difference?")
 # Pieces of a place's history bundle that are government-only (besides its yearly "a" figures).
 PREMIUM_HIST_PARTS = {"mig", "sch"}
