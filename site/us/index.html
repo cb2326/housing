@@ -797,7 +797,7 @@ const EMBED = document.documentElement.classList.contains('embed'); // ?embed=1:
 // ---------- data points ----------
 // f (format): usd, pct (already in %), pct2 (2 decimals), num, ratio (×), r2 (plain, 2 decimals), days, deg, dens, yrs, score.
 // d: diverging scale centred on 0 (else light-to-dark). src: where it comes from (shown under the legend).
-const HUD_I = "The Fair Market Rent HUD sets each year: what a modest, decent home of this size rents for, utilities included (40th percentile of local rents). Counties get their own figure; metros and states are averages of their counties; ZIP codes show a figure only where HUD sets rents by ZIP code; for the others, use the county's. HUD publishes studio to 4 bedrooms; 5 and 6 follow its rule of 15% more than 4 bedrooms for each extra one. Year = HUD's fiscal year (2027 started in October 2026). History: HUD's own rents since 2017; before that, back to 1983, they follow HUD's yearly rent changes, leaving out years when only HUD's method changed. HUD estimates these rents, so small counties can jump from one year to the next. Section 8: the shaded range is an estimate of the highest rent a housing voucher counts. Every local housing authority sets its own limit (its payment standard), normally between 90% and 110% of HUD's rent, and there is no official national list. The family pays about 30% of its income and the voucher pays the rest, up to that limit. Always check the exact figure with the local housing authority.";
+const HUD_I = "The Fair Market Rent HUD sets each year: what a modest, decent home of this size rents for, utilities included (40th percentile of local rents). Counties get their own figure; metros and states are averages of their counties; ZIP codes show HUD's own figure for the ZIP code (Small Area Fair Market Rents), since 2011 in most metro areas and since 2025 in most rural areas. HUD called its 2011 to 2017 ZIP code rents hypothetical: figures to show what they would be. HUD publishes studio to 4 bedrooms; 5 and 6 follow its rule of 15% more than 4 bedrooms for each extra one. Year = HUD's fiscal year (2027 started in October 2026). History: HUD's own rents since 2017; before that, back to 1983, they follow HUD's yearly rent changes, leaving out years when only HUD's method changed. HUD estimates these rents, so small counties can jump from one year to the next. Section 8: the shaded range is an estimate of the highest rent a housing voucher counts. Every local housing authority sets its own limit (its payment standard), normally between 90% and 110% of HUD's rent, and there is no official national list. The family pays about 30% of its income and the voucher pays the rest, up to that limit. Always check the exact figure with the local housing authority.";
 const M = {
   // home prices (Zillow)
   hv:            { l: 'Home value', f: 'usd', src: 'zillow', i: 'Typical home value (Zillow Home Value Index, mid-tier homes of all kinds).' },
@@ -1246,7 +1246,7 @@ document.getElementById('groups').addEventListener('change', e => {
 });
 document.getElementById('dpSearch').addEventListener('input', renderGroups);
 const CHK_INFO = {
-  s8: ['Section 8 limit (estimated range)', 'Section 8 is a government program that helps pay rent with a voucher. The limit is about the highest rent a voucher counts for this home size.<br><br>Each local housing authority sets its own limit, normally 90% to 110% of HUD’s rent, so the shaded band shows that range. Example: if HUD’s rent is $3,000, the limit is usually between $2,700 and $3,300.<br><br>The family pays about 30% of its income, and the voucher pays the rest, up to the limit. Shown since 2017.'],
+  s8: ['Section 8 limit (estimated range)', 'Section 8 is a government program that helps pay rent with a voucher. The limit is about the highest rent a voucher counts for this home size.<br><br>Each local housing authority sets its own limit, normally 90% to 110% of HUD’s rent, so the shaded band shows that range. Example: if HUD’s rent is $3,000, the limit is usually between $2,700 and $3,300.<br><br>The family pays about 30% of its income, and the voucher pays the rest, up to the limit. Shown since 2017 (ZIP codes: since 2018).'],
   real: ['Adjusted for inflation (CPI)', 'A dollar bought more in the past than it does now. This restates old rents in today’s dollars, using the Consumer Price Index (CPI) from the Bureau of Labor Statistics, so you can compare them fairly.<br><br>If the line goes up, rent rose faster than prices in general. If it stays flat, rent only kept up with them.<br><br>Unchecked: the rent in the dollars of each year.'],
 };
 document.addEventListener('click', e => { const b = e.target.closest('.ref-i'); if (b) { e.preventDefault(); showInfo(b); } });
@@ -1433,7 +1433,7 @@ function renderLegend() {
     <div class="bar">${scale.colors.map(c => `<i style="background:${c}"></i>`).join('')}</div>
     ${ticks ? `<div class="ticks"><span>&lt; ${fmt(ticks[0], f, true)}</span><span>${fmt(ticks[1], f, true)}</span><span>&gt; ${fmt(ticks[2], f, true)}</span></div>` : ''}
     ${scale.breaks.length ? `<details class="lg-ranges"><summary>What each color means</summary><ul>${scale.colors.map((c, i) => `<li><i style="background:${c}"></i>${i === 0 ? `Under ${fmt(scale.breaks[0], f, true)}` : i === scale.breaks.length ? `${fmt(scale.breaks[i - 1], f, true)} or more` : `${fmt(scale.breaks[i - 1], f, true)} to ${fmt(scale.breaks[i], f, true)}`}</li>`).join('')}</ul></details>` : ''}
-    <div class="na"><i></i>${isFmr(ui.metric) && ui.level === 'zip' ? 'Not available: HUD sets no separate rent for this ZIP code' : `No data${M[ui.metric].none ? ': too few households surveyed' : ''}`}</div>${sw}${feedback}${support}`;
+    <div class="na"><i></i>${isFmr(ui.metric) && ui.level === 'zip' ? 'Not available: HUD has no rent for this ZIP code' : `No data${M[ui.metric].none ? ': too few households surveyed' : ''}`}</div>${sw}${feedback}${support}`;
 }
 document.getElementById('legend').addEventListener('click', e => {
   const b = e.target.closest('[data-mode]');
@@ -2548,7 +2548,7 @@ function renderDrawer() {
     ${skeys.length > 1 && !def.custom ? `<div class="ov-pick"><span>Compare with</span><button type="button" class="dp-btn dp-ov ${overlayKey && overlayKey !== k ? 'set' : ''}" data-picker="ov" aria-haspopup="listbox" title="Add a second data point to the chart"><span class="dp-l">${overlayKey && overlayKey !== k ? esc(M[overlayKey].l) : 'Search or choose a data point'}</span>${SEARCH_ICON}</button>${overlayKey && overlayKey !== k ? '<button type="button" class="ov-x" data-ov-clear aria-label="Remove the second data point">✕</button>' : ''}</div>${overlayKey && overlayKey !== k && sameUnit(k, overlayKey) ? `<div class="ax-pick"><span>Second line on</span><div class="seg-sm" role="group" aria-label="Which scale the second line uses">${[['left', 'Left axis', 'Same scale as the first line: shows the real gap between them'], ['right', 'Right axis', 'Its own scale on the right: shows how its ups and downs line up']].map(([a, l, t]) => `<button type="button" class="${overlayAxis === a ? 'on' : ''}" data-axis="${a}" title="${t}">${l}</button>`).join('')}</div></div>` : ''}` : ''}
     ${embBox}
     ${incNote}
-    ${isFmr(k) && level === 'zip' && v[k] == null ? `<p class="note" style="margin:10px 0"><b>Data not available for ${esc(id)}.</b> HUD doesn't set a separate rent for this ZIP code. Its county's HUD rent applies: see the County tab.</p>` : isFmr(k) && hist && skeys.length < 2 ? `<p class="note" style="margin:8px 0"><b>No chart yet for ${esc(id)}.</b> The atlas has one year of HUD's rent for this ZIP code so far. Its chart appears when more years are added.</p>` : chart}
+    ${isFmr(k) && level === 'zip' && v[k] == null ? `<p class="note" style="margin:10px 0"><b>Data not available for ${esc(id)}.</b> HUD has no rent for this ZIP code. See the County tab for its county's.</p>` : isFmr(k) && hist && skeys.length < 2 ? `<p class="note" style="margin:8px 0"><b>No chart yet for ${esc(id)}.</b> HUD has only one year of rent for this ZIP code so far.</p>` : chart + (isFmr(k) && level === 'zip' && skeys[0] < '2018' ? `<p class="note">HUD called its ${skeys[0]}–2017 rents for ZIP codes “hypothetical”: they show what each ZIP code's rent would have been, before HUD began using them.</p>` : '')}
     <div class="emb-foot"><span><b>Open Housing Atlas</b> · free US housing data</span><a href="/us/#${level}/${id}/${k}" target="_blank" rel="noopener">See ${esc(placeName(level, p))} on the full map ↗</a></div>
     ${plainSummary(level, p)}
     <h4 class="snap-h">At a glance</h4>
@@ -3170,7 +3170,7 @@ function chartSvg(series, def, s2, def2, ref) {
   // Items sit side by side and move to a new line when they don't fit (phones), so their words never overlap;
   // a label longer than a whole line is shortened with "…".
   const C2 = '#e76f51', CR = '#8a94a3';
-  const s8b = def === M[ui.metric] && isFmr(ui.metric) && hudS8 && !has2 ? keys.map((k, i) => +k >= 2017 ? s8Range(vals[i]) : null) : null; // Section 8: a band around HUD's rent, since 2017
+  const s8b = def === M[ui.metric] && isFmr(ui.metric) && hudS8 && !has2 ? keys.map((k, i) => +k >= s8From() ? s8Range(vals[i]) : null) : null; // Section 8: a band around HUD's rent, since 2017
   const items = [[s8b ? 'HUD rent' : def.l + (has2 && !shared ? ' (left)' : ''), 'var(--accent)', '']];
   if (s8b) items.push(['Section 8 limit (estimated range)', 'var(--accent)', 'band']);
   if (hasR) items.push([ref.l, CR, 'dash']);
@@ -3238,7 +3238,7 @@ function chartSvg(series, def, s2, def2, ref) {
     <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
     ${yearly ? vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/>`).join('') : `<circle cx="${x(vals.length - 1)}" cy="${y(lastV)}" r="4.5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/>`}
     ${has2 ? `<path d="${path2}" fill="none" stroke="${C2}" stroke-width="2.2" stroke-dasharray="6 4" stroke-linejoin="round"/>${yearly ? vals2.map((v, i) => v == null ? '' : `<circle cx="${x(i)}" cy="${y2(v)}" r="4" fill="${C2}" stroke="var(--panel)" stroke-width="2"/>`).join('') : ''}` : ''}
-    ${labels ? vals.map((v, i) => `<text x="${x(i)}" y="${y(v) - 10}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--text)" paint-order="stroke" stroke="var(--panel)" stroke-width="3">${short(v)}</text>`).join('') : ''}
+    ${labels ? vals.map((v, i) => `<text x="${i === 0 ? x(i) + (vals[1] > v ? 7 : -3) : i === vals.length - 1 ? x(i) + 7 : x(i)}" y="${i === 0 && vals[1] > v ? y(v) + 13 : y(v) - 10}" text-anchor="${i === 0 ? 'start' : i === vals.length - 1 ? 'end' : 'middle'}" font-size="10.5" font-weight="600" fill="var(--text)" paint-order="stroke" stroke="var(--panel)" stroke-width="3">${short(v)}</text>`).join('') : ''}
     <line class="xh" x1="0" x2="0" y1="${T0}" y2="${H - B0}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>
     <circle class="xd" r="5" fill="var(--warm)" stroke="var(--panel)" stroke-width="2" visibility="hidden"/>
     <rect x="${L0}" y="${T0}" width="${W - L0 - R0}" height="${H - T0 - B0}" fill="transparent"/>
@@ -3775,7 +3775,7 @@ function csvDownload(kind) {
     }
     const ks = [...new Set([...Object.keys(s), ...Object.keys(ov || {})])].sort();
     saveCsv(`${scopeName(k) || placeName(level, p)}-${M[k].l}`, [[ks[0] && ks[0].length === 4 ? 'Year' : 'Month', M[k].l, ...(isFmr(k) ? ['Section 8 limit, low (90%, estimate)', 'Section 8 limit, high (110%, estimate)'] : []), ...(ov ? [M[overlayKey].l] : [])],
-      ...ks.map(x => [x, rawV(k, s[x]), ...(isFmr(k) ? s[x] && +x >= 2017 ? s8Range(s[x]) : ['', ''] : []), ...(ov ? [rawV(overlayKey, ov[x])] : [])]), [], [scopeName(k) || placeName(level, p)], ...(k === 'usd_owed' || overlayKey === 'usd_owed' ? [[`This chart: ${sourceText('usd_owed')}`]] : []), ...csvFoot([])]);
+      ...ks.map(x => [x, rawV(k, s[x]), ...(isFmr(k) ? s[x] && +x >= s8From() ? s8Range(s[x]) : ['', ''] : []), ...(ov ? [rawV(overlayKey, ov[x])] : [])]), [], [scopeName(k) || placeName(level, p)], ...(k === 'usd_owed' || overlayKey === 'usd_owed' ? [[`This chart: ${sourceText('usd_owed')}`]] : []), ...csvFoot([])]);
   }
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-csv]'); if (b) { e.preventDefault(); csvDownload(b.dataset.csv); } });
@@ -3874,7 +3874,7 @@ document.getElementById('dBody').addEventListener('mousemove', e => {
   const vrs = svg.dataset.valsr ? JSON.parse(svg.dataset.valsr) : null;
   // One line per value, then how far apart they are.
   const lines = [`<b>${ymLabel(keys[i])}</b>`, `<i class="dot" style="background:var(--accent)"></i>${esc(svg.dataset.l1 || M[ui.metric].l)}: ${fmt(vals[i], f)}`];
-  if (isFmr(ui.metric) && hudS8 && !v2s && +keys[i] >= 2017) lines.push(`Section 8 limit (estimate): ${s8Text(vals[i])}`);
+  if (isFmr(ui.metric) && hudS8 && !v2s && +keys[i] >= s8From()) lines.push(`Section 8 limit (estimate): ${s8Text(vals[i])}`);
   if (vrs && vrs[i] != null) lines.push(`<i class="dot dash"></i>${svg.dataset.cpi ? 'Inflation' : svg.dataset.avg ? 'Average' : 'Fair value'}: ${fmt(vrs[i], f)} <br><span class="gap">Actual is ${gapText(vrs[i], vals[i], f).replace(/higher$/, 'above').replace(/lower$/, 'below')}</span>`);
   if (v2s && v2s[i] != null) lines.push(`<i class="dot" style="background:#e76f51"></i>${esc(svg.dataset.l2)}: ${fmt(v2s[i], svg.dataset.f2)}`);
   if (svg.dataset.shared && v2s && v2s[i] != null) lines.push(`<span class="gap">Gap: ${gapText(vals[i], v2s[i], f)}</span>`);
@@ -4045,6 +4045,7 @@ function s8Fill() { // 5 and 6 bedrooms, for every place loaded so far
   const Z = D.meta.zipBreaks || {};
   if (Z.fmr_4br) for (const b of [5, 6]) Z[`fmr_${b}br`] = Z.fmr_4br.map(x => x * (1 + 0.15 * (b - 4)));
 }
+const s8From = () => openPlace?.level === 'zip' ? 2018 : 2017; // (HUD's ZIP code rents before 2018 were hypothetical)
 // One home size's rent by HUD's fiscal year: HUD's own rents since 2017, and before that its rent index (rent_idx…, back to
 // 1983) joined on to the first of them.
 function hudRents(b, a, real) {
@@ -4067,7 +4068,7 @@ function hudCard(level, p, k, s) { // this home size only: its Section 8 range, 
   const r = p.v[k]; if (!r) return '';
   const ys = Object.keys(s || {}).sort(), y0 = ys.length > 1 ? ys[0] : null, last = s && s[ys[ys.length - 1]];
   return `<div class="kpis" style="margin:10px 0 8px;grid-template-columns:repeat(2,1fr)!important"><div class="kpi"><span>Section 8 limit (estimate)</span><b>${s8Text(r)}</b></div>${y0 ? `<div class="kpi"><span>HUD rent in ${y0}${hudReal ? ', adjusted for inflation' : ''}</span><b>${fmt(s[y0], 'usd')}</b> <span>now ${(last / s[y0]).toFixed(1)}× as much</span></div>` : ''}</div>
-  <p class="note"><b>The Section 8 limit is an estimate:</b> each housing authority sets its own, normally 90% to 110% of HUD's rent, utilities included.${level === 'zip' || level === 'county' ? '' : ' This is an average of its counties; vouchers use the local figure.'} The family pays about 30% of its income and the voucher pays the rest, up to the limit.${+k[4] > 4 ? ' HUD publishes studio to 4 bedrooms; this size follows its rule of 15% more for each extra bedroom.' : ''}</p>`;
+  <p class="note"><b>The Section 8 limit is an estimate:</b> each housing authority sets its own, normally 90% to 110% of HUD's rent, utilities included.${level === 'zip' || level === 'county' ? '' : ' This is an average of its counties; vouchers use the local figure.'} The family pays about 30% of its income and the voucher pays the rest, up to the limit.${level === 'zip' && !p.v.fmr_req ? " HUD doesn't require ZIP code rents here, so the housing authority may base its limit on the county's rent instead." : ''}${+k[4] > 4 ? ' HUD publishes studio to 4 bedrooms; this size follows its rule of 15% more for each extra bedroom.' : ''}</p>`;
 }
 let incomeFx = {}; // the latest income -> real income / income in today's money supply / in ounces of gold
 let incomeEstYear = null; // the year the map's income-in-gold / -in-money supply values are for (this year, estimated)
@@ -4415,7 +4416,7 @@ document.getElementById('timePlay').addEventListener('click', () => {
 
 init();
 </script>
-<script src="/us/ask.js?v=20261230h"></script>
+<script src="/us/ask.js?v=20261230i"></script>
 <script src="/us/hoods.js"></script>
 <!-- Visitor counts (GoatCounter: no cookies, no personal data; stats at https://openhousingatlas.goatcounter.com) -->
 <script data-goatcounter="https://openhousingatlas.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>

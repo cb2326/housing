@@ -846,9 +846,9 @@ function placeMetric(c, k, m, u) {
   if (v == null && (level === 'state' || level === 'metro') && levelHas(k, 'county'))
     return list(k, (LOW_GOOD.has(k) ? !WORST.test(u.nq) : LOW.test(u.nq)) ? 'low' : 'high', { ...u, level: 'county' }, { container: c, n: 10 })
       .then(a => ({ ...a, html: `<p class="ask-note">${esc(M[k].l)} isn't published for ${esc(nm(level, id))} as a whole, so here are its counties.</p>` + a.html }));
-  if (v == null && isFmr(k) && level === 'zip' && D.county[D.zip[id].k]) { // HUD sets rents by ZIP code only in some areas
+  if (v == null && isFmr(k) && level === 'zip' && D.county[D.zip[id].k]) { // (HUD has no rent for a few ZIP codes)
     const cn = nm('county', D.zip[id].k), sz = S8_SIZES[+k[4]].toLowerCase();
-    return { html: `<p><b>Data not available for ${esc(nm(level, id))}.</b> HUD doesn't set a separate rent for this ZIP code. Its county's HUD rent applies.</p>` + chips([`${sz} HUD rent in ${cn}`]), k };
+    return { html: `<p><b>Data not available for ${esc(nm(level, id))}.</b> HUD has no rent for this ZIP code. Its county has one.</p>` + chips([`${sz} HUD rent in ${cn}`]), k };
   }
   if (v == null) return { html: `<p>I don't have <b>${esc(M[k].l.toLowerCase())}</b> for ${esc(nm(level, id))}.${M[k].none && level === 'state' ? ' ' + esc(M[k].none) : ''}${(() => { const ls = ['state', 'metro', 'county', 'zip'].filter(l => levelHas(k, l)); return ls.length ? ` It is published for ${ls.map(l => lv(l, 2)).join(', ')}.` : ''; })()}</p>` + chips([`Tell me about ${m.text}`]), k };
   const us = level === 'us' ? null : usv(k), rk = L === 'us' ? '' : rankOf(L, k, I);

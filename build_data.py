@@ -3684,14 +3684,50 @@ def hud_fmr():
     return cache
 
 
-def zip_own_rents(hud, z):
-    """A ZIP code's own HUD rents by year, {year: [studio .. 4 bedrooms]}, for the unbroken run of years up to the latest."""
-    if z not in (hud.get("zip") or {}) or not hud.get("zip_year"):
-        return {}
-    out, y = {hud["zip_year"]: hud["zip"][z]}, int(hud["zip_year"]) - 1
-    while z in (hud.get("zip_hist") or {}).get(str(y), {}):
-        out[str(y)] = hud["zip_hist"][str(y)][z]
-        y -= 1
+HUD_ZIP_URL = "https://www.huduser.gov/portal/datasets/fmr/fmr{0}/FY{1}_safmrs.xlsx"
+
+
+def zip_rent_history(hud):
+    """HUD's rent for nearly every ZIP code (Small Area FMRs, studio to 4 bedrooms), FY2011 to the latest, from HUD's yearly
+    files. Saved in data_cache/hud_zip.json as {zip: [first year, 5 rents, 5 rents, ...]} (0 = none that year). HUD's website
+    often refuses automatic downloads, so a file is asked for only when hud_fmr() has a newer year; if it is refused, the
+    ZIP codes in areas where HUD requires these rents still get that year from hud_fmr(). 2011-2017 are HUD's
+    "hypothetical" figures, published before it set any area's rents this way."""
+    saved = load_dcache("hud_zip.json") or {}
+    zips, to, latest = saved.get("zip") or {}, int(saved.get("to") or 0), int(hud.get("zip_year") or 0)
+    for y in range(to + 1, latest + 1) if to else ():
+        try:
+            rs = list(xlsx_rows(fetch(HUD_ZIP_URL.format(y, y % 100), f"hud_safmr_{y}.xlsx", PLAIN, timeout=120, tries=1)))
+            head = [re.sub(r"\s+", " ", h).strip().lower() for h in rs[0]]
+            cols = [head.index(f"safmr {b}br") for b in range(5)]
+            new = {}
+            for r in rs[1:]:
+                v = [num(r[c]) if c < len(r) else None for c in cols]
+                if re.fullmatch(r"\d{5}", r[0]) and all(v):
+                    new[r[0]] = [round(x) for x in v]
+            if len(new) < 20000 or sum(new.get(z) == v for z, v in hud["zip"].items()) < 0.95 * len(hud["zip"]):
+                raise ValueError("not the file expected")
+        except Exception as e:
+            print(f"  (HUD ZIP rents {y}, every ZIP code: {e}; only the areas where HUD requires them have {y})")
+            break
+        for z, v in new.items():
+            row = zips.setdefault(z, [y])
+            row += [0] * (5 * (y - row[0]) - (len(row) - 1)) + v
+        saved["to"] = str(y)
+        save_dcache("hud_zip.json", saved)
+        print(f"  HUD ZIP rents {y}: {len(new)} ZIP codes")
+    return zips
+
+
+def zip_own_rents(hud, z, files=None):
+    """A ZIP code's own HUD rents by year, {year: [studio .. 4 bedrooms]}: HUD's yearly files, and hud_fmr()'s years."""
+    row = (files or {}).get(z)
+    out = {str(row[0] + i): row[1 + 5 * i:6 + 5 * i] for i in range((len(row) - 1) // 5) if row[1 + 5 * i]} if row else {}
+    for y, d in (hud.get("zip_hist") or {}).items():
+        if z in d:
+            out[y] = d[z]
+    if z in (hud.get("zip") or {}) and hud.get("zip_year"):
+        out[hud["zip_year"]] = hud["zip"][z]
     return dict(sorted(out.items()))
 
 
@@ -6285,6 +6321,7 @@ def build_zips(county_to_cbsa, county_income, rate, fc_hist, zillow_month, acs_z
                zip_haz, haz_year, zip_walk, zip_claims, zip_noise, rent_ratio, county_inc_hist, zip_hpi, safmr, safmr_year, long_view_=None,
                zip_hmda=None, hud=None):
     print("ZIP codes: Zillow, Realtor.com, Census shapes")
+    zip_files = zip_rent_history(hud or {})
     # Zillow's own ZIP forecasts, saved each run to build up a history (the chart uses the metro's until there are two).
     zfc_raw, _ = zillow_zip("zhvf_growth/Zip_zhvf_growth_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv")
     zfc_hist = load_dcache("forecast_zip.json") or {}
@@ -6341,7 +6378,9 @@ def build_zips(county_to_cbsa, county_income, rate, fc_hist, zillow_month, acs_z
                 a.setdefault("income_growth", {})[y] = tidy((v / inc_s[str(int(y) - 1)] - 1) * 100)
         for k, s in county_shared.get(county, {}).items():
             a[k] = s
-        own = zip_own_rents(hud or {}, z)  # only where HUD sets this ZIP's own rents (Small Area FMRs), never the county's
+        own = zip_own_rents(hud or {}, z, zip_files)  # HUD's rents for the ZIP itself (Small Area FMRs), never the county's
+        if z in ((hud or {}).get("zip") or {}):  # HUD requires housing authorities here to use the ZIP code's rents
+            a["fmr_req"] = {hud["zip_year"]: 1}
         for i, k in enumerate(FMR_KEYS if own else ()):
             a[k] = {y: v[i] for y, v in own.items()}
         if a.get("income") and a.get("rpp_all"):
