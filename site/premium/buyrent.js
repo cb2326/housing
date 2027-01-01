@@ -88,7 +88,7 @@ function brModel(c, a, ca) {
   const rentNow = avg34(v.fmr_3br, v.fmr_4br) ?? avg34(cv.fmr_3br, cv.fmr_4br) ?? (fk.length ? FM[fk[fk.length - 1]] : null) ?? avg34(v.rent_3br, v.rent_4br) ?? avg34(cv.rent_3br, cv.rent_4br);
   const rentKind = avg34(v.fmr_3br, v.fmr_4br) != null || avg34(cv.fmr_3br, cv.fmr_4br) != null || fk.length ? 'hud' : 'acs';
   const RCo = M.rent_cpi || {}, RC = RCo.years || {};
-  const rcAt = y => y >= nowY ? RCo.now || RC[nowY - 1] || RC[nowY - 2] : RC[y];
+  const rcAt = y => y >= nowY ? RCo.now || RC[nowY - 1] || RC[nowY - 2] : yearVal(RC, RCo.now, y);
   const rentY = y => { // monthly rent in year y
     if (FM[y] != null) return FM[y];
     const f = fk.length ? (String(y) < fk[0] ? fk[0] : fk[fk.length - 1]) : null, base = f ? FM[f] : rentNow, by = f ? +f : nowY;
@@ -99,12 +99,15 @@ function brModel(c, a, ca) {
   const avgTax = v.prop_tax_rate ?? cv.prop_tax_rate ?? null;
   const insHere = v.ins_est ?? cv.ins_est ?? null, landHere = v.land_share ?? cv.land_share;
   const vv = Object.assign({}, v, { year_built: v.year_built ?? cv.year_built, land_share: landHere });
-  const L2 = M.long || {}, cpiAt = y => y >= nowY ? L2.cpi_now : (L2.cpi || {})[y], infl = y => (cpiAt(y) || L2.cpi_now) / L2.cpi_now;
+  const L2 = M.long || {}, cpiAt = y => y >= nowY ? L2.cpi_now : yearVal(L2.cpi, L2.cpi_now, y), infl = y => (cpiAt(y) || L2.cpi_now) / L2.cpi_now;
   const FFo = M.fed_funds || {}, FF = FFo.monthly || {}, ffK = Object.keys(FF).sort(), ffNow = FFo.now ?? (ffK.length ? FF[ffK[ffK.length - 1]] : 4);
   return { c, v, vv, st, nowY, now, price0, priceFrom, L, H, hpiFrom, hk, priceAt, worthY, worth, t10Y, AR, spread, spLast, rateAt, rateNow, t10now,
     FM, fk, rentNow, rentKind, rentY, RC, rcAt, RI: c.lvl === 'us' ? null : nonEmpty(a.rent_idx) || (c.zip && ca && nonEmpty(ca.rent_idx)) || null,
     riFrom: nonEmpty(a.rent_idx) ? 'here' : 'county', caBuy, avgTax, insHere, IXo: M.ins_index || {}, cpiAt, infl, FF, ffNow, A: M.assets || {}, STK: M.stocks, L2 };
 }
+// A yearly record's value in a year. Every January the year that just ended has no figure yet (stocks: not until March):
+// use the newest reading, never drop the whole row
+const yearVal = (S, now, y) => { const v = S && S[y]; if (v) return v; const k = Object.keys(S || {}).map(Number); return k.length && y > Math.max(...k) ? now : null; };
 const placeWord = m => m.c.lvl === 'us' ? 'across the US' : 'here';
 
 // How far next year's FHFA price change landed from last year's, in 8 years out of 10 (10th to 90th percentile),
@@ -113,11 +116,30 @@ const placeWord = m => m.c.lvl === 'us' ? 'across the US' : 'here';
 const BR_RANGE = { us: [-5.8, 4.0], state: [-5.5, 4.6], metro: [-5.9, 5.5], county: [-7.6, 7.5], zip: [-10.2, 9.8] };
 
 // ---------- 1. Buy now or wait a year? ----------
+// One home, from its address: the Deal analyzer (property.js) looks it up, and its value, likely rent and last sale are used here
+// in place of the typical home's. {c, addr, price, src, rent, beds, sold: {y, p}}; null: the typical home
+let brHome = null, brSeek = 0;
+const brHomeIn = m => brHome && brHome.c === m.c && brHome.price ? brHome : null;
+function brUseHome() { // the home open in the Deal analyzer
+  const c = Object.getPrototypeOf(cpPlace), own = dlOwn.price != null && dlOwn.price !== dlPrice, price = own ? dlOwn.price : dlPrice || null, est = dlEst && price === dlEst.mid;
+  brHome = { c, addr: cpPlace.addr || c.label, price, rent: price && dlTop ? dlTop.rent : null, beds: dlBeds, sold: cpSale, demo: cpPlace.demo,
+    src: est ? `our ${cpToday()} estimate from the Deal analyzer${dlEst.rough ? ', a rough one' : ''}${cpEl('cpCond').hidden ? '' : `, for a home ${{ avg: 'in average condition', fix: 'that needs work', new: 'that was remodeled' }[cpRead().cond]}`}` : 'the price in the Deal analyzer' };
+  brOwn = { c }; brEOwn = { c }; brYear = brHome.sold && new Date().getFullYear() - brHome.sold.y >= 3 ? brHome.sold.y : 2015; // (a sale a few months ago says little about owning)
+  return renderBR(c);
+}
+async function brFromAddress(v) {
+  const mine = ++brSeek, out = document.getElementById('brOut'), note = document.getElementById('brNote'); note.textContent = '';
+  brPlace = null; out.innerHTML = cpLoading(...CP_WAIT);
+  document.getElementById('dlPick').value = v; await cpTake(); if (mine !== brSeek) return;
+  if (cpPlace && !cpTok.load) { await brUseHome(); return; }
+  note.textContent = cpZip ? 'We don’t have that ZIP code. Check the address.' : 'We couldn’t place that address. Add its ZIP code at the end.';
+  out.innerHTML = '<p class="note">Type an address with its ZIP code, or pick a place above.</p>';
+}
 let brDrop = 0.5 /* how far rates fall in a year (negative: they rise) */, brOwn = {}; // the member's own numbers, for one place
 function brBuyWait(m) {
   if (brOwn.c !== m.c) brOwn = { c: m.c };
-  const here = placeWord(m), priceAuto = m.priceAt(m.nowY) || m.price0;
-  const price = brOwn.price || priceAuto, rent = brOwn.rent || m.rentNow, rate = brOwn.rate || m.rateNow;
+  const here = placeWord(m), hm = brHomeIn(m), priceAuto = hm ? hm.price : m.priceAt(m.nowY) || m.price0;
+  const price = brOwn.price || priceAuto, rent = brOwn.rent || (hm && hm.rent) || m.rentNow, rate = brOwn.rate || m.rateNow;
   const dp = Math.min(100, brOwn.down ?? 20) / 100;
   if (!price || !rent || !rate) return '';
   // next year's price change: our forecast for ZIP codes and counties (where it beat "last year repeats" in the
@@ -146,22 +168,22 @@ function brBuyWait(m) {
   const fLo = ownFc ? m.v.hpi_fc_lo : fc + rg[0], fHi = ownFc ? m.v.hpi_fc_hi : fc + rg[1], gLo = buy - (rent * 12 + price * fLo / 100), gHi = buy - (rent * 12 + price * fHi / 100);
   const pc = x => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(1)}%`;
   const flip = (gLo > 0) !== (gHi > 0);
-  const fcYear = fcY + 1, bt = m.c.zip ? ['5.4', '6.3'] : ['4.1', '4.8'];
+  const fcYear = fcY + 1, fcOld = fcYear < m.nowY, span = `${cpToday()} to ${cpToday().replace(/\d+/, y => +y + 1)}`, bt = m.c.zip ? ['5.4', '6.3'] : ['4.1', '4.8'];
   const tail = `For this home that means somewhere between <b>${pc(fLo)}</b> (${k$(Math.abs(price * fLo / 100))} ${fLo >= 0 ? 'more' : 'less'}) and <b>${pc(fHi)}</b> (${k$(Math.abs(price * fHi / 100))} ${fHi >= 0 ? 'more' : 'less'}). ${flip ? `<b>That’s enough to change the answer:</b> if prices end up near the low end, waiting wins; near the high end, buying now wins.` : `Even at either end of that range, <b>${cheaper.toLowerCase()}</b> still comes out cheaper.`}`;
   const rangeNote = ownFc
-    ? `<p class="bw-range"><b>Our forecast for ${fcYear}: ${pc(fc)}</b>, likely between ${pc(fLo)} and ${pc(fHi)} (8 years out of 10). It starts from last year’s FHFA change and adjusts it with what usually happened next in places like this, using only government data. Tested on every year since 1978 without seeing the future: it missed by ${bt[0]} points on average, against ${bt[1]} for assuming last year repeats. ${tail}</p>`
+    ? `<p class="bw-range"><b>Our forecast for ${fcYear}: ${pc(fc)}</b>, likely between ${pc(fLo)} and ${pc(fHi)} (8 years out of 10). It starts from last year’s FHFA change and adjusts it with what usually happened next in places like this, using only government data.${fcOld ? ` <b>It’s the newest we have:</b> our ${m.nowY} forecast needs FHFA’s ${m.nowY - 1} prices, which aren’t out yet.` : ''} Tested on every year since 1978 without seeing the future: it missed by ${bt[0]} points on average, against ${bt[1]} for assuming last year repeats. ${tail}</p>`
     : `<p class="bw-range"><b>No one knows next year’s prices.</b> Since 1978, ${m.c.lvl === 'us' ? 'the US’s' : m.c.zip ? 'a ZIP code’s' : `a ${m.c.lvl || 'county'}’s`} price change landed between ${Math.abs(rg[0]).toFixed(1)} points lower and ${rg[1].toFixed(1)} points higher than the year before, in 8 years out of 10 (FHFA). ${tail}${m.c.zip || (m.c.lvl || 'county') === 'county' ? '' : ` (For whole metro areas, states and the US, last year’s change has been a better guide than any forecast we tested.)`}</p>`;
   const line = (l, x, neg, src) => `<div class="bw-l"><span>${l}${src ? `<i class="bw-src">${src}</i>` : ''}</span><b>${neg ? '−' : ''}${k$(x)}</b></div>`;
   const inp = (key, label, val, unit, step) => `<label>${label}<span>${unit === '$' ? '$' : ''}<input type="number" min="0" step="${step}" data-bwin="${key}" value="${unit === '$' ? Math.round(val) : +val.toFixed(2)}" inputmode="decimal">${unit === '%' ? '%' : ''}</span></label>`;
   const own = ['price', 'down', 'rate', 'rent', 'ins', 'tax', 'upk', 'save'].some(x => brOwn[x] != null);
   const drop = d => `<button type="button" class="lk-opt ${brDrop === d ? 'on' : ''}" data-bw="${d}" aria-pressed="${brDrop === d}">${d > 0 ? 'Fall ' + d + ' pt' : d < 0 ? 'Rise ' + -d + ' pt' : 'Stay the same'}</button>`;
-  const priceSrc = brOwn.price ? 'your number' : `${m.priceFrom === 'county' ? 'the county’s' : 'the'} median price of homes bought with a mortgage in ${m.L} (HMDA)${m.nowY > m.L && m.hk.some(y => y > m.L) ? ', moved up to date with FHFA’s price index' : ''}`;
-  const rentSrc = brOwn.rent ? 'your number' : m.rentKind === 'hud' ? 'the average of HUD’s Fair Market Rents for 3 and 4 bedrooms here' : 'the average of the Census median rents for 3 and 4 bedrooms here';
+  const priceSrc = brOwn.price ? 'your number' : hm ? hm.src : `${m.priceFrom === 'county' ? 'the county’s' : 'the'} median price of homes bought with a mortgage in ${m.L} (HMDA)${m.nowY > m.L && m.hk.some(y => y > m.L) ? ', moved up to date with FHFA’s price index' : ''}`;
+  const rentSrc = brOwn.rent ? 'your number' : hm && hm.rent ? `the likely rent for a ${hm.beds ? `${hm.beds >= 5 ? '5+' : hm.beds}-bedroom home` : 'studio'} here, from the Deal analyzer (without utilities)` : m.rentKind === 'hud' ? `the average of HUD’s ${META.hud ? META.hud + ' ' : ''}Fair Market Rents for 3 and 4 bedrooms here` : 'the average of the Census median rents for 3 and 4 bedrooms here';
   brSum.bw = Math.abs(gap) < price * 0.002 ? 'Buying now and waiting a year cost <b>about the same</b>.' : `<b>${cheaper}</b> costs about <b>${k$(gap)} less</b> over the next 12 months.`;
   const rateSrc = brOwn.rate ? `your rate` : `today's 10-year Treasury (${m.t10now != null ? m.t10now.toFixed(2) + '%' : '—'}, Federal Reserve) + ${m.spLast.toFixed(2)} points, the gap ${here} in the latest mortgage records (HMDA)`;
   return `<h2 class="snap-h">Buy now or wait a year?</h2>
     <div class="like-box bw">
-      <p class="bw-q">For ${brOwn.price ? 'your home' : `the typical home ${here}`}, <b>${k$(price)}</b>, with ${+(dp * 100).toFixed(1)}% down:<i class="bw-src">Price: ${priceSrc}.</i></p>
+      <p class="bw-q">For ${hm ? 'this home' : brOwn.price ? 'your home' : `the typical home ${here}`}, <b>${k$(price)}</b>, with ${+(dp * 100).toFixed(1)}% down, from ${span}:<i class="bw-src">Price: ${priceSrc}.</i></p>
       <p class="bw-verdict">${Math.abs(gap) < price * 0.002 ? 'Over the next 12 months, <b>buying now and waiting cost about the same.</b>'
         : `<b>${cheaper} costs about ${k$(gap)} less</b> over the next 12 months.`}</p>
       <div class="bw-cols">
@@ -172,7 +194,7 @@ function brBuyWait(m) {
           <div class="bw-l tot"><span>Total</span><b>${k$(buy)}</b></div></div>
         <div class="${gap > 0 ? 'win' : ''}"><h5>Rent for a year, then buy</h5><small>What waiting costs you:</small>
           ${line(`Rent: ${k$(rent)} a month × 12`, rent * 12, false, rentSrc)}
-          ${(() => { const why = ownFc ? `our forecast for ${fcYear}` : `if ${fcY}’s change repeats: FHFA`;
+          ${(() => { const why = ownFc ? `our forecast for ${fcYear}${fcOld ? ', the newest we have' : ''}` : `if ${fcY}’s change repeats: FHFA`;
             return rise >= 0 ? line(`The home costs more by then (${fc >= 0 ? '+' : ''}${fc.toFixed(1)}%, ${why})`, rise) : line(`The home costs less by then (${fc.toFixed(1)}%, ${why})`, -rise, true); })()}
           <div class="bw-l tot"><span>Total</span><b>${rise < 0 && -rise > rent * 12 ? '−' : ''}${k$(wait)}</b></div></div>
       </div>
@@ -181,11 +203,11 @@ function brBuyWait(m) {
       <div class="bw-rate"><div class="lk-opts">${drop(1)}${drop(0.5)}${drop(0)}${drop(-0.5)}${drop(-1)}</div></div>
       <p class="bw-pay">Buying now at ${rate.toFixed(2)}%, the monthly loan payment is <b>${k$(pi)}</b>. Buying in a year at ${newRate.toFixed(2)}%, on the ${rise >= 0 ? 'higher' : 'lower'} price, it would be <b>${k$(pi2)}</b>:
         <em class="${dm <= 0 ? 'up' : 'dn'}">${k$(dm)} ${dm <= 0 ? 'less' : 'more'} every month</em>${Math.abs(dm) >= 1 ? `, about ${k$(dm * 360)} over the 30-year loan` : ''}. (That isn't in the 12-month totals above.)</p></div>
-      <details class="bw-own" ${own ? 'open' : ''}><summary>Use your own numbers${own ? ' (in use)' : ''}</summary>
+      <details class="bw-own" ${own || (brHome && brHome.c === m.c && !hm) ? 'open' : ''}><summary>Use your own numbers${own ? ' (in use)' : ''}</summary>
         <div class="bw-in">${inp('price', 'Home price', price, '$', 5000)}${inp('down', 'Down payment', dp * 100, '%', 1)}${inp('rate', 'Mortgage rate', rate, '%', 0.125)}${inp('rent', 'Rent for a home like it, a month', rent, '$', 50)}${inp('ins', 'Insurance quote, a year', ins, '$', 50)}${inp('tax', 'Property tax rate', trp, '%', 0.05)}${inp('upk', 'Repairs and upkeep, a year', upkeep, '$', 100)}${inp('save', 'Savings rate', +SAVE, '%', 0.25)}</div>
         ${own ? '<button type="button" class="lk-opt" data-bwreset>Back to our numbers</button>' : '<small>Change any number and press Enter. It stays on this page only.</small>'}
       </details>
-      <p class="oc-note">Not counted: buying and selling costs (you'd pay them either way), tax deductions, and price changes outside the range above. In the first year an owner also pays off about ${k$(loan - bal)} of the loan: that's savings, not a cost. Rough numbers, not advice.</p>
+      <p class="oc-note">Not counted: buying and selling costs (you'd pay them either way), tax deductions, ${hm ? 'HOA dues, ' : ''}and price changes outside the range above. In the first year an owner also pays off about ${k$(loan - bal)} of the loan: that's savings, not a cost. Rough numbers, not advice.</p>
     </div>`;
 }
 
@@ -207,8 +229,8 @@ function brGainTax(gain, kind, who) { // federal tax on a gain: long-term capita
   return base + Math.max(0, gain - T.niit) * 0.038; // + the 3.8% net investment income tax above $200,000 ($250,000 a couple)
 }
 function brAhead(m) {
-  const priceAuto = m.priceAt(m.nowY) || m.price0;
-  const price = brOwn.price || priceAuto, rent0 = brOwn.rent || m.rentNow, rate = brOwn.rate || m.rateNow;
+  const hm = brHomeIn(m), priceAuto = hm ? hm.price : m.priceAt(m.nowY) || m.price0;
+  const price = brOwn.price || priceAuto, rent0 = brOwn.rent || (hm && hm.rent) || m.rentNow, rate = brOwn.rate || m.rateNow;
   if (!price || !rent0 || !rate) return '';
   const dp = Math.min(100, brOwn.down ?? 20) / 100, down = price * dp, loan = price - down, pay = pmt30(loan, rate);
   // rent: HUD's Fair Market Rent history for this place (a ZIP code: its county's; a metro or state: its counties',
@@ -231,7 +253,7 @@ function brAhead(m) {
   const ffAvg = (() => { const xs = Object.entries(m.FF).filter(([k]) => +k.slice(0, 4) > y0 && +k.slice(0, 4) <= y1).map(([, x]) => x); return xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length / 100 : null; })();
   const sY = SK && SK.y ? firstIn(SK.y, y0) : null, gY = A2.gold ? firstIn(A2.gold, y0) : null;
   const G = { stocks: sY ? lvl(SK.y, sY, y1) : null, gold: gY ? lvl(A2.gold, gY, y1) : null, save: ffAvg };
-  const opts = [['save', 'Savings (Fed’s rate)'], ['stocks', 'US stocks (Federal Reserve)'], ['gold', 'Gold (World Bank)']].filter(([k]) => G[k] != null);
+  const opts = [['save', 'Savings (Fed’s rate)'], ['stocks', 'US stock market (Federal Reserve)'], ['gold', 'Gold (World Bank)']].filter(([k]) => G[k] != null);
   if (!opts.length || gRent == null) return '';
   const kind = opts.some(([k]) => k === brInv) ? brInv : opts[0][0], gInv = G[kind];
   // costs of owning today
@@ -270,9 +292,9 @@ function brAhead(m) {
       <div class="lk-opts"><b style="font-size:12.5px;margin-right:4px">For how long?</b>${[5, 10, 15, 20, 30].map(hz).join('')}</div>
       <div class="lk-opts"><b style="font-size:12.5px;margin-right:4px">The renter invests in</b>${opts.map(ab).join('')}</div>
       <div class="lk-opts"><b style="font-size:12.5px;margin-right:4px">At the end</b>${nb('single', 'After selling and taxes: single')}${nb('couple', 'After selling and taxes: couple')}${nb('off', 'Before selling and taxes')}</div>
-      <div class="vr-row ${diff >= 0 ? 'win' : ''}"><div class="vr-top"><span>The owner after ${brHz} years</span><b>${k$(owner)}</b></div><div class="vr-bar"><i style="width:${bw(owner)}%"></i></div>
+      <div class="vr-row ${diff >= 0 ? 'win' : ''}"><div class="vr-top"><span>The owner after ${brHz} years (${m.nowY + brHz})</span><b>${k$(owner)}</b></div><div class="vr-bar"><i style="width:${bw(owner)}%"></i></div>
         <p class="vr-eq">home worth <b>${k$(value)}</b>${bal > 0 ? ` − <b>${k$(bal)}</b> still owed` : ', loan paid off'}${ownInv > 1 ? ` + <b>${k$(ownInv)}</b> from investing ${k$(ownIn)} in months rent cost more` : ''}${net ? ` − <b>${k$(sell)}</b> to sell (6%)${homeTax > 0 ? ` − <b>${k$(homeTax)}</b> tax on the home’s gain above ${k$(excl)}` : `, no tax on the home’s gain (under ${k$(excl)})`}${ownInvTax > 0 ? ` − <b>${k$(ownInvTax)}</b> tax on the investments’ gain` : ''}` : ''}</p></div>
-      <div class="vr-row ${diff < 0 ? 'win' : ''}"><div class="vr-top"><span>The renter after ${brHz} years</span><b>${k$(renter)}</b></div><div class="vr-bar"><i style="width:${bw(renter)}%"></i></div>
+      <div class="vr-row ${diff < 0 ? 'win' : ''}"><div class="vr-top"><span>The renter after ${brHz} years (${m.nowY + brHz})</span><b>${k$(renter)}</b></div><div class="vr-bar"><i style="width:${bw(renter)}%"></i></div>
         <p class="vr-eq"><b>${k$(rentIn)}</b> invested (down payment + monthly savings) grew to <b>${k$(rentInv)}</b>${net && rentTax > 0 ? ` − <b>${k$(rentTax)}</b> tax on the gain` : ''}</p></div>
       <p class="vr-eq">Both go up every year. By year ${brHz}, rent is about <b>${k$(lastRent)}</b> a month (up from ${k$(rent0)}, ${pc(gRent)} a year), and owning costs about <b>${k$(lastOwn)}</b> a month (mortgage, tax, insurance, upkeep). The home’s value grows ${pc(gHome)} a year.</p>
       <p class="vr-verdict">${Math.abs(diff) < big * 0.02 ? 'They come out about even.' : `<b>At long-run averages, ${diff >= 0 ? 'buying' : 'renting and investing'} comes out about ${k$(diff)} ahead after ${brHz} years.</b>`}</p>
@@ -281,7 +303,7 @@ function brAhead(m) {
         <p>Home prices ${m.hpiFrom === 'county' ? 'in the county' : 'here'}: <b>${pc(gHome)}</b> a year (FHFA) · Rent: <b>${pc(gRent)}</b> a year (${rentWhere}) · Insurance and upkeep: with inflation, <b>${pc(gCpi)}</b> a year (BLS) · ${kind === 'stocks' ? `US stocks: <b>${pc(gInv)}</b> a year (Federal Reserve: the growth in the value of all US stocks, a stand-in for a stock fund)` : kind === 'gold' ? `Gold: <b>${pc(gInv)}</b> a year (World Bank)` : `Savings: <b>${(gInv * 100).toFixed(1)}%</b> a year, the average Fed funds rate`} · Property tax: ${prop13 ? `${m.caBuy}% of the price, up 2% a year at most (Prop 13)` : `${trp.toFixed(2)}% of the home’s value`}.</p>
         <p>Over ${brHz} years the owner pays about ${k$(ownPaid)} (mortgage, tax, insurance, upkeep) and the renter about ${k$(rentPaid)} in rent.</p>
         ${net ? `<p>At the end, both sell everything. The owner pays ${BR_SELL * 100}% to sell the home; up to ${k$(excl)} of the home’s gain is tax-free for ${who === 'couple' ? 'a married couple' : 'a single owner'} who lived in it 2 of the last 5 years. Gains are taxed at the federal ${kind === 'gold' ? 'rate for collectibles like gold (28%)' : kind === 'save' ? 'income tax rate (22% assumed; savings interest is really taxed every year)' : 'long-term capital gains rates (15%, 20% on the part above ' + k$(BR_TAX[who].top) + ')'} plus 3.8% on the part above ${k$(BR_TAX[who].niit)}, as if sold in one year with no other income (2026 rules). State taxes on gains aren’t counted.</p>` : ''}</div>
-      <p class="oc-note">Averages, not a forecast: real years swing a lot (see the range in “Buy now or wait a year?”). ${gHome > gRent + 0.005 ? 'Home prices here grew faster than rents in the past, partly because mortgage rates fell from about 18% to 3%; that can’t repeat the same way, so the long run may favor the owner too much. ' : ''}${kind === 'stocks' ? 'The stock figure counts no dividends (it does grow when companies issue new shares), so it’s only a rough stand-in for a stock fund. ' : ''}Not counted: closing costs when buying, ${net ? '' : 'selling costs and taxes on gains (choose “After selling and taxes”), '}state taxes, mortgage tax deductions, and the discipline it takes to invest every month. Rough numbers, not advice.</p>
+      <p class="oc-note">Averages, not a forecast: real years swing a lot (see the range in “Buy now or wait a year?”). ${gHome > gRent + 0.005 ? 'Home prices here grew faster than rents in the past, partly because mortgage rates fell from about 18% to 3%; that can’t repeat the same way, so the long run may favor the owner too much. ' : ''}${kind === 'stocks' ? 'The stock figure counts no dividends (it does grow when companies issue new shares), so it’s only a rough stand-in for a stock fund. ' : ''}Not counted: closing costs when buying, ${hm ? 'HOA dues, ' : ''}${net ? '' : 'selling costs and taxes on gains (choose “After selling and taxes”), '}state taxes, mortgage tax deductions, and the discipline it takes to invest every month. Rough numbers, not advice.</p>
     </div>`;
 }
 
@@ -296,13 +318,16 @@ function brEarn(m) {
   if (years.length < 3) return '';
   const y = years.includes(String(brYear)) ? String(brYear) : years.includes('2015') ? '2015' : years[0];
   // your own price: the home's value since then moves with FHFA's index from what you paid
-  const pAuto = m.priceAt(+y), sc = brEOwn.price ? brEOwn.price / pAuto : 1, pAt = yy => (m.priceAt(yy) || 0) * sc;
+  // one home: its price today taken back with FHFA's index; from the year it really sold, its real price then, moving evenly to today's
+  const hm = brEOwn.price ? null : brHomeIn(m), real = hm && hm.sold && hm.sold.y === +y ? hm.sold.p : null, rentOwn = brEOwn.rent || (brHomeIn(m) || {}).rent;
+  const pAuto = m.priceAt(+y), sc1 = brEOwn.price ? brEOwn.price / pAuto : hm ? hm.price / m.worth : 1, sc = real ? real / pAuto : sc1;
+  const pAt = yy => (m.priceAt(yy) || 0) * sc * Math.pow(sc1 / sc, Math.min(1, (yy - y) / Math.max(1, m.worthY - y)));
   const dp = Math.min(100, brEOwn.down ?? 20) / 100;
-  const price = pAuto * sc, worth = m.worth * sc, rate = brEOwn.rate || m.rateAt(+y), down = price * dp, loan = price - down, pay = pmt30(loan, rate);
+  const price = pAuto * sc, worth = m.worth * sc1, rate = brEOwn.rate || m.rateAt(+y), down = price * dp, loan = price - down, pay = pmt30(loan, rate);
   // your own rent (today's, a month): earlier years follow the same path as the government rents, else the BLS rent index
-  const rentAt = yy => { const r = m.rentY(yy); if (!brEOwn.rent) return r;
-    if (r != null && m.rentNow) return r * brEOwn.rent / m.rentNow;
-    const a = m.rcAt(yy), b = m.rcAt(nowY); return brEOwn.rent * (a && b ? a / b : 1); };
+  const rentAt = yy => { const r = m.rentY(yy); if (!rentOwn) return r;
+    if (r != null && m.rentNow) return r * rentOwn / m.rentNow;
+    const a = m.rcAt(yy), b = m.rcAt(nowY); return rentOwn * (a && b ? a / b : 1); };
   const n = Math.min(360, Math.max(0, (nowY - +y) * 12 + now.getMonth() - 6)); // months of payments, from July of that year
   const ymOf = i => { const t = +y * 12 + 6 + i; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
   const yearOf = i => +ymOf(i).slice(0, 4);
@@ -321,7 +346,7 @@ function brEarn(m) {
     const tx = (m.caBuy ? price * m.caBuy / 100 * Math.pow(1.02, Math.floor(i / 12)) : (pAt(yy) || worth) * avgTax / 100) / 12; // (California: Prop 13, +2% a year at most)
     const ins = insAt(yy) / 12, upk = upkNow * m.infl(yy) / 12;
     taxT += tx; insT += ins; upkT += upk;
-    const rn = rentAt(yy); if (rn != null) { rentT += rn; if (!brEOwn.rent && (!f0 || String(yy) < f0)) rentEst += rn; }
+    const rn = rentAt(yy); if (rn != null) { rentT += rn; if (!rentOwn && (!f0 || String(yy) < f0)) rentEst += rn; }
     monthly.push([i + 1, pay + tx + ins + upk, rn]);
   }
   bal = Math.max(0, bal);
@@ -331,10 +356,10 @@ function brEarn(m) {
   const grow = (at, nowV) => { let t = 0; for (const [i, x] of F) { const a = at(yearOf(i)); if (!a) return null; t += x * nowV / a; } return t; };
   const A = m.A, rows = [['Your equity in the home', equity, 'home']];
   const add = (label, x) => { if (x) rows.push([label, x, '']); };
-  add('Money supply (Federal Reserve)', A.m2 && A.m2_now && grow(yy => yy >= nowY ? A.m2_now : A.m2[yy], A.m2_now));
-  add('In gold (World Bank)', A.gold && A.gold_now && grow(yy => yy >= nowY ? A.gold_now : A.gold[yy], A.gold_now));
+  add('Money supply (Federal Reserve)', A.m2 && A.m2_now && grow(yy => yy >= nowY ? A.m2_now : yearVal(A.m2, A.m2_now, yy), A.m2_now));
+  add('In gold (World Bank)', A.gold && A.gold_now && grow(yy => yy >= nowY ? A.gold_now : yearVal(A.gold, A.gold_now, yy), A.gold_now));
   const SK = m.STK;
-  add('In US stocks (Federal Reserve)', SK && SK.now && grow(yy => yy >= nowY ? SK.now : SK.y[yy], SK.now));
+  add('In the US stock market (Federal Reserve)', SK && SK.now && grow(yy => yy >= nowY ? SK.now : yearVal(SK.y, SK.now, yy), SK.now));
   add('Inflation (BLS)', m.L2.cpi_now && grow(m.cpiAt, m.L2.cpi_now));
   add('In savings (Fed’s rate)', F.reduce((t, [i, x]) => t + x * gf[i], 0));
   rows.sort((a, b) => b[1] - a[1]);
@@ -346,12 +371,12 @@ function brEarn(m) {
   const ln = (l, x, src) => `<div class="bw-l"><span>${l}${src ? `<i class="bw-src">${src}</i>` : ''}</span><b>${k$(x)}</b></div>`;
   const all = down + paid, w = x => (x / all * 100).toFixed(2), yrs = `${Math.floor(n / 12)} years${n % 12 ? ' ' + (n % 12) + ' months' : ''}`, lp = princ / loan * 100;
   const rateSrc = brEOwn.rate ? 'your rate' : m.AR[y] != null ? 'the average on home-purchase mortgages here that year (HMDA)' : `that year's 10-year Treasury + ${m.spread.toFixed(2)} points, the usual gap here (HMDA)`;
-  const priceSrc = brEOwn.price ? `your number; its value since then follows FHFA’s price index${m.hpiFrom === 'county' ? ' for the county' : ''}` : `${m.priceFrom === 'county' ? 'the county’s' : 'the'} ${m.L} median mortgage purchase price (HMDA), moved back to ${y} with FHFA’s price index${m.hpiFrom === 'county' ? ' for the county' : ''}`;
+  const priceSrc = real ? `what this home sold for in ${y}. Its value today, ${k$(worth)}: ${hm.src}` : hm ? `this home’s value today, ${k$(worth)} (${hm.src}), taken back to ${y} with FHFA’s price index${m.hpiFrom === 'county' ? ' for the county' : ''}` : brEOwn.price ? `your number; its value since then follows FHFA’s price index${m.hpiFrom === 'county' ? ' for the county' : ''}` : `${m.priceFrom === 'county' ? 'the county’s' : 'the'} ${m.L} median mortgage purchase price (HMDA), moved back to ${y} with FHFA’s price index${m.hpiFrom === 'county' ? ' for the county' : ''}`;
   const vsRent = rentT ? (() => {
     const interest = down * gf[0] - down, ownCost = ownAll - equity, rentCost = rentT - interest, d = rentCost - ownCost;
     const big = Math.max(ownCost, rentCost, 1), bw = x => (Math.max(x, 0) / big * 100).toFixed(1);
     const kind = m.rentKind === 'hud' ? 'the average of HUD’s Fair Market Rents for 3 and 4 bedrooms here (what a renter moving in pays)' : 'the average of the Census median rents for 3 and 4 bedrooms here';
-    const rentSrc = brEOwn.rent ? `<p>Your rent: ${k$(brEOwn.rent)} a month today, taken back year by year ${m.rentNow ? 'along the same path as the government rents here' : 'with the national BLS rent index'} (${k$(rentT)} in all).</p>` : [rentEst && f0 ? `<p>${y}–${+f0 - 1} (${k$(rentEst)}): estimated. HUD’s yearly rents start in ${f0}, so its ${f0} rent was taken back in time with the national BLS rent index.</p>` : '',
+    const rentSrc = rentOwn ? `<p>${brEOwn.rent ? 'Your rent' : 'Rent for a home like it, from the Deal analyzer'}: ${k$(rentOwn)} a month today, taken back year by year ${m.rentNow ? 'along the same path as the government rents here' : 'with the national BLS rent index'} (${k$(rentT)} in all).</p>` : [rentEst && f0 ? `<p>${y}–${+f0 - 1} (${k$(rentEst)}): estimated. HUD’s yearly rents start in ${f0}, so its ${f0} rent was taken back in time with the national BLS rent index.</p>` : '',
       `<p>${rentEst && f0 ? f0 : y} on (${k$(rentT - rentEst)}): ${kind}${m.fk.length ? ', year by year' : ', moved with the BLS rent index'}.</p>`].join('');
     const row = (cls, label, cost, eq, det) => `<div class="vr-row ${cls}">
         <div class="vr-top"><span>${cost >= 0 ? label : label.split(' ')[0]}</span><b>${cost >= 0 ? k$(cost) : `made you ${k$(cost)}`}</b></div>
@@ -387,10 +412,10 @@ function brEarn(m) {
     const SK = m.STK, A2 = m.A;
     const G = {
       save: j => gf[j],
-      stocks: SK && SK.now && SK.y ? j => { const yy = yearOf(j); const a = yy >= nowY ? SK.now : SK.y[yy]; return a ? SK.now / a : null; } : null,
-      gold: A2.gold && A2.gold_now ? j => { const yy = yearOf(j); const a = yy >= nowY ? A2.gold_now : A2.gold[yy]; return a ? A2.gold_now / a : null; } : null,
+      stocks: SK && SK.now && SK.y ? j => { const yy = yearOf(j); const a = yy >= nowY ? SK.now : yearVal(SK.y, SK.now, yy); return a ? SK.now / a : null; } : null,
+      gold: A2.gold && A2.gold_now ? j => { const yy = yearOf(j); const a = yy >= nowY ? A2.gold_now : yearVal(A2.gold, A2.gold_now, yy); return a ? A2.gold_now / a : null; } : null,
     };
-    const opts = [['save', 'Savings (Fed’s rate)'], ['stocks', 'US stocks (Federal Reserve)'], ['gold', 'Gold (World Bank)']].filter(([k]) => G[k]);
+    const opts = [['save', 'Savings (Fed’s rate)'], ['stocks', 'US stock market (Federal Reserve)'], ['gold', 'Gold (World Bank)']].filter(([k]) => G[k]);
     const kind = opts.some(([k]) => k === brInv) ? brInv : 'save', g = G[kind];
     let renter = down * (g(0) ?? NaN), owner = equity, rIn = down, oIn = 0, mRent = 0, mOwn = 0;
     for (const [j, own, rn] of monthly) {
@@ -417,7 +442,7 @@ function brEarn(m) {
       <p class="bw-verdict">Bought in ${sel} for <b>${k$(price)}</b> with <b>${k$(down)} down</b> (${+(dp * 100).toFixed(1)}%) and a 30-year mortgage at ${rate.toFixed(2)}%:</p>
       <p class="oc-note" style="margin:-6px 0 8px">Price: ${priceSrc}. Rate: ${rateSrc}.</p>
       <details class="bw-own earn-own" ${eOwn ? 'open' : ''}><summary>Use your own numbers${eOwn ? ' (in use)' : ''}</summary>
-        <div class="bw-in">${einp('price', `Price you paid in ${y}`, price, '$', 5000)}${einp('down', 'Down payment', dp * 100, '%', 1)}${einp('rate', 'Your mortgage rate', rate, '%', 0.125)}${einp('rent', 'Rent for a home like it today, a month', brEOwn.rent || m.rentNow || 0, '$', 50)}</div>
+        <div class="bw-in">${einp('price', `Price you paid in ${y}`, price, '$', 5000)}${einp('down', 'Down payment', dp * 100, '%', 1)}${einp('rate', 'Your mortgage rate', rate, '%', 0.125)}${einp('rent', 'Rent for a home like it today, a month', rentOwn || m.rentNow || 0, '$', 50)}</div>
         ${eOwn ? '<button type="button" class="lk-opt" data-ereset>Back to our numbers</button>' : '<small>Change any number and press Enter. It stays on this page only.</small>'}
       </details>
       <div class="br-fold br-show"><h3 class="br-show-h">Where your payments went: ${k$(mine)} still yours, ${k$(intr)} interest</h3>
@@ -519,9 +544,10 @@ let brPlace = null;
 async function renderBR(c) {
   if (!c) return;
   brPlace = c;
-  const out = document.getElementById('brOut'), pick = document.getElementById('brPick');
-  pick.value = c.label;
-  out.innerHTML = '<p class="note">Loading…</p>';
+  if (brHome && brHome.c !== c) brHome = null;
+  const out = document.getElementById('brOut'), pick = document.getElementById('brPick'), home = brHome;
+  pick.value = pick._did = home ? home.addr : c.label;
+  if (!BRH[(c.zip ? 'zip' : c.lvl || 'county') + ':' + c.id]) out.innerHTML = cpLoading('Loading local numbers…', 'Home prices, mortgage rates and rents for this place.');
   const [a, ca] = await Promise.all([brHist(c), c.zip && c.county ? loadHist(c.county.id) : null, brMeta()]);
   if (brPlace !== c) return; // another place was picked meanwhile
   const m = brModel(c, a, ca);
@@ -540,7 +566,7 @@ async function renderBR(c) {
   const icon = Object.fromEntries(BR_TABS.map(([k, , i]) => [k, i]));
   const box = (k, q) => `<button type="button" class="br-box ${k === brTab ? 'on' : ''}" data-brtab="${k}" aria-pressed="${k === brTab}">
       <span class="br-box-q"><i aria-hidden="true">${icon[k]}</i>${q}</span><span class="br-box-a">${brSum[k] || 'Can’t be worked out here.'}</span><span class="br-box-go">${k === brTab ? 'Open below ↓' : 'See how →'}</span></button>`;
-  out.innerHTML = `<p class="br-place">Showing <b>${esc(c.label)}</b>${m.priceFrom === 'county' ? ` · this ZIP code has too few mortgages of its own, so its price comes from <b>${esc(c.county.label)}</b>` : ''}.</p>
+  out.innerHTML = `<p class="br-place">Showing <b>${esc(home ? home.addr : c.label)}</b>${home && home.demo ? ' (made-up example)' : ''}${home && home.price ? ` · price ${k$(home.price)}: ${home.src}` : m.priceFrom === 'county' ? ` · this ZIP code has too few mortgages of its own, so its price comes from <b>${esc(c.county.label)}</b>` : ''}.</p>${home && !home.price ? `<p class="br-nov">We can’t estimate this home’s value, so these are the numbers for the typical home in ${esc(String(c.id))}. Type this home’s price and rent under “Use your own numbers”.</p>` : home && home.rent && !brOwn.rent && home.price > m.worth * 1.4 ? `<p class="br-nov"><b>Check the rent.</b> This home’s price is ${(home.price / m.worth).toFixed(1)} times the typical one here, but the rent used, ${k$(home.rent)}, is for an ordinary ${home.beds ? `${home.beds >= 5 ? '5+' : home.beds}-bedroom home` : 'studio'}. A home like this likely rents for more, so renting looks better here than it should. <button type="button" class="linkish" data-brrent>Type a closer rent</button></p>` : ''}${home && home.price && /#|\b(?:apt|unit)\b/i.test(home.addr) ? '<p class="br-nov"><b>HOA dues aren’t counted.</b> Most condos charge them every month, so buying looks better here than it should. Ask for the amount, then add a year of it to “Repairs and upkeep” under “Use your own numbers”.</p>' : ''}
     <div class="br-sum">${box('bw', 'Buy now or wait a year?')}${box('earn', 'What did owning here really earn?')}${box('ahead', 'Buy, or rent and invest the difference?')}</div>
     <div class="br-tabs" role="tablist" aria-label="Buy or rent tools">${tabs.map(([k, l, i]) => `<button type="button" role="tab" id="brt-${k}" aria-selected="${k === brTab}" aria-controls="brPanel" class="${k === brTab ? 'on' : ''}" data-brtab="${k}"><span aria-hidden="true">${i}</span> ${l}</button>`).join('')}</div>
     <div class="card br-panel" id="brPanel" role="tabpanel" aria-labelledby="brt-${brTab}">${P[brTab]}</div>`;
@@ -554,10 +580,17 @@ async function brFind(q) {
 }
 function brStart(fallback) {
   const pick = document.getElementById('brPick'), out = document.getElementById('brOut');
-  attachSuggest(pick, { us: true, onPick: v => brFind(v).then(renderBR) });
-  pick.addEventListener('change', () => brFind(pick.value).then(c => c ? renderBR(c) : null));
+  const note = document.getElementById('brNote');
+  const go = () => {
+    const v = pick.value.trim(); if (!v || v === pick._did) return; pick._did = v; note.textContent = '';
+    if (cpIsHome(v)) { brFromAddress(v); return; }
+    const mine = ++brSeek; brFind(v).then(c => { if (mine !== brSeek) return; if (c) { brHome = null; renderBR(c); } else note.textContent = 'We couldn’t find that place. Pick one from the list as you type, or use a ZIP code or a full address.'; });
+  };
+  attachSuggest(pick, { us: true, onPick: go, find: (v, show) => typeof cpSuggest === 'function' && cpSuggest(v, show), stop: () => { if (typeof cpSuggestEnd === 'function') cpSuggestEnd(); } });
+  pick.addEventListener('change', go); pick.addEventListener('paste', () => setTimeout(() => { if (cpIsHome(pick.value)) go(); }));
   out.addEventListener('click', e => {
     const t = e.target, c = brPlace; if (!c) return;
+    if (t.closest('[data-brrent]')) { brTab = 'bw'; renderBR(c).then(() => { const d = out.querySelector('.bw-own'), i = d && d.querySelector('[data-bwin="rent"]'); if (i) { d.open = true; i.scrollIntoView({ block: 'center' }); i.focus(); i.select(); } }); return; }
     const tb = t.closest('[data-brtab]');
     if (tb) { const fromBox = tb.classList.contains('br-box'); brTab = tb.dataset.brtab; renderBR(c).then(() => { if (fromBox) document.querySelector('#brOut .br-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); return; }
     const bw = t.closest('[data-bw]'); if (bw) { brDrop = +bw.dataset.bw; renderBR(c); return; }
@@ -576,7 +609,7 @@ function brStart(fallback) {
     const nt = t.closest('[data-brnet]'); if (nt) { brNet = nt.dataset.brnet; renderBR(c); return; }
     if (t.closest('[data-ereset]')) { brEOwn = { c }; renderBR(c); return; }
     const lk = t.closest('[data-like]'); if (lk) { brLikeOpt[lk.dataset.like] = !brLikeOpt[lk.dataset.like]; renderBR(c); return; }
-    const go = t.closest('[data-brgo]'); if (go) { const q = brLikeList[+go.dataset.brgo]; if (q) { renderBR(q); pick.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }
+    const go = t.closest('[data-brgo]'); if (go) { const q = brLikeList[+go.dataset.brgo]; if (q) { brHome = null; renderBR(q); pick.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }
   });
   out.addEventListener('toggle', e => { const f = e.target.dataset && e.target.dataset.fold; if (f) e.target.open ? brOpen.add(f) : brOpen.delete(f); }, true);
   out.addEventListener('change', e => {
@@ -597,6 +630,6 @@ function brStart(fallback) {
     let c = null;
     if (l && id) c = l === 'zip' ? await loadZipPlace(id).catch(() => null) : l === 'county' ? CBYID[id] : l === 'metro' ? MET.find(x => x.id === id) : l === 'state' ? STA.find(x => x.id === id) : l === 'us' ? US : null;
     if (c && location.hash !== '#buyrent') showTab('buyrent');
-    renderBR(c || fallback);
+    keepTyped(pick, () => renderBR(c || fallback));
   })();
 }

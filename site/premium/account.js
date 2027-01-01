@@ -74,11 +74,11 @@
     chip.onclick = e => { e.stopPropagation(); show(menu.hidden); };
     document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.oa-menu')) show(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { show(false); chip.focus(); } });
-    // "Add your name" / "Change your name": saved on their account; shown here and on their printable reports
+    // "Add your name" / "Change your name": saved on their account; shown here
     const nb = slot.querySelector('.oa-name');
     if (nb) nb.onclick = async () => {
       show(false);
-      const v = prompt('Your name (shown at the top of the page and on your printable reports):', st.named ? (st.full || st.name) : '');
+      const v = prompt('Your name (shown at the top of the page):', st.named ? (st.full || st.name) : '');
       if (v === null) return;
       const full = v.replace(/[<>]/g, '').trim().slice(0, 60);
       try { const r = await opts.setName(full); if (r && r.error) throw r.error; }

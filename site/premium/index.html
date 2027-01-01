@@ -254,6 +254,7 @@ if (!/^https?:$/.test(location.protocol)) {
   .sugg .sg b { color: #0f1f4d; font-weight: 700; }
   .sugg .sg em { flex: none; font: 600 11px var(--sans); font-style: normal; color: #6d28d9; background: #f5f3ff; border-radius: 999px; padding: 2px 8px; }
   .sugg .sg:hover, .sugg .sg.on { background: #f5f3ff; }
+  .sugg .sg small { font-size: 12.5px; color: #64748b; } .sugg .sg-foot { margin: 0; padding: 8px 11px; font: 12.5px/1.45 var(--sans); color: #64748b; }
   .rep-tools .rep-pick:focus { outline: 2px solid var(--gold); outline-offset: -1px; }
   .rep-tools .rep-print { margin-left: auto; background: #e76f51; border-color: #e76f51; color: #fff; box-shadow: 0 4px 12px -4px rgba(231, 111, 81, .7); }
   .rep-tools .rep-print:hover { background: #d35d40; border-color: #d35d40; }
@@ -302,8 +303,6 @@ if (!/^https?:$/.test(location.protocol)) {
   .paper .ph { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid var(--accent); padding-bottom: 12px; }
   .paper .ph .logo { font-size: 16px; }
   .paper .ph .logo svg { width: 26px; height: 26px; }
-  .paper .who { text-align: right; font-size: 12px; color: var(--muted); }
-  .paper .who [contenteditable] { color: #111827; font-weight: 600; outline: 1px dashed #c7d2fe; border-radius: 4px; padding: 0 4px; }
   .paper h2 { font: 700 26px var(--slab); color: #172b6b; margin: 12px 0 0; }
   .paper .sub { color: var(--muted); margin: 2px 0 10px; }
   .paper .plain { background: #f8fafc; border-left: 4px solid var(--accent); padding: 9px 13px; margin: 0 0 10px; font-size: 12.5px; line-height: 1.5; }
@@ -369,8 +368,7 @@ if (!/^https?:$/.test(location.protocol)) {
     .sheet:last-child { break-after: auto; }
     .paper-wrap { height: auto !important; overflow: visible; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .paper .who [contenteditable] { outline: 0; }
-    @page { size: letter; margin: 14mm; }
+    @page { size: letter; margin: 9mm 12mm; }
   }
   /* ---------- 🏠 Buy or rent (buyrent.js) ---------- */
   .br-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
@@ -548,7 +546,7 @@ if (!/^https?:$/.test(location.protocol)) {
   .dl-f { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; align-items: center; margin: 0 0 12px; }
   .dl-l { font-size: 13.5px; color: var(--dl-ink); font-weight: 500; }
   .dl-f small { grid-column: 1 / -1; color: var(--dl-soft); font-size: 11.5px; line-height: 1.35; }
-  .dl-own { font-style: normal; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; background: var(--dl-navy); color: #f4e7c3; border-radius: 999px; padding: 2px 7px; margin-left: 6px; vertical-align: 1px; }
+  .dl-own { display: inline-block; white-space: nowrap; font-style: normal; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; background: var(--dl-navy); color: #f4e7c3; border-radius: 999px; padding: 2px 7px; margin-left: 6px; vertical-align: 1px; }
   .dl-in { display: inline-flex; align-items: center; gap: 4px; background: #fff; border: 1px solid var(--dl-hair); border-radius: 10px; padding: 6px 10px; transition: border-color .15s, box-shadow .15s; }
   .dl-in:focus-within { border-color: var(--dl-gold); box-shadow: 0 0 0 3px rgba(200, 162, 74, .18); }
   .dl-in i { font-style: normal; color: var(--dl-soft); font-size: 12.5px; }
@@ -610,8 +608,73 @@ if (!/^https?:$/.test(location.protocol)) {
   .dl-chart .dl-zero { stroke: #d9d3c4; stroke-width: 1; } .dl-chart .dl-eqbar { fill: var(--dl-navy); opacity: .88; }
   .dl-chart .dl-sale { fill: none; stroke: var(--dl-gold); stroke-width: 2.5; } .dl-chart .dl-saledot { fill: #fff; stroke: var(--dl-gold); stroke-width: 2; }
   .dl-chart .dl-ax { font: 11px var(--sans); fill: var(--dl-soft); text-anchor: middle; }
+  .dl-cw { position: relative; } .dl-hit { fill: transparent; outline: none; cursor: pointer; } .dl-hit:focus-visible { stroke: var(--dl-gold); stroke-width: 1.5; }
+  .dl-eqbar.hot { opacity: 1; fill: #3b5b8c; } .dl-saledot.hot { stroke-width: 4; }
+  .dl-tip { position: absolute; top: 4px; z-index: 5; width: 224px; white-space: nowrap; background: #fff; border: 1px solid var(--dl-hair); border-radius: 12px; box-shadow: 0 8px 24px rgba(11,31,58,.16); padding: 10px 12px; font-size: 12.5px; color: var(--dl-soft); pointer-events: none; }
+  .dl-tip strong { display: block; color: var(--dl-ink); font-size: 13.5px; margin-bottom: 4px; } .dl-tip span { display: flex; align-items: center; gap: 6px; line-height: 1.75; } .dl-tip b { margin-left: auto; color: var(--dl-ink); font-variant-numeric: tabular-nums; }
+  .dl-tip i { width: 8px; height: 8px; border-radius: 2px; flex: none; } .dl-tip i.e { background: #0b1f3a; } .dl-tip i.s { background: var(--dl-gold); border-radius: 50%; }
   .dl-10 { margin-top: 10px; }
   @media (max-width: 960px) { .dl-grid { grid-template-columns: 1fr; } .dl-ins { position: static; } .dl-hero { grid-template-columns: 1fr; } .dl-big { font-size: 38px; } }
+
+  /* A specific home, inside the Deal analyzer */
+  @media (min-width: 761px) and (max-width: 1160px) { nav.tabs button { padding: 9px 6px; gap: 5px; font-size: 13px; } nav.tabs button svg { width: 16px; height: 16px; } }
+  @media (max-width: 430px) { nav.tabs button { padding: 10px 3px; } nav.tabs button.on { padding: 10px 6px; font-size: 12.5px; } } /* (all tabs fit a phone) */
+  #cpWrap .cp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  #cpWrap .cp-f { display: block; } #cpWrap .cp-f[hidden] { display: none; } #cpWrap .cp-f > span { display: block; font-size: 13px; font-weight: 500; color: var(--dl-ink); margin-bottom: 4px; }
+  #cpWrap .cp-f .dl-in { display: flex; } #cpWrap .cp-f input { width: 100%; min-width: 0; text-align: left; }
+  #cpWrap .cp-f.cp-miss .dl-in { border-color: var(--dl-gold); background: #fffdf6; }
+  #cpWrap .cp-wide { grid-column: 1 / -1; } #cpWrap .dl-beds { margin: 0; }
+  #cpWrap .cp-more { margin-top: 16px; border-top: 1px solid var(--dl-hair); padding-top: 12px; } #cpWrap .cp-more summary { cursor: pointer; font: 600 13.5px var(--sans); color: var(--dl-navy); }
+  #cpWrap .cp-more p { font-size: 12px; color: var(--dl-soft); margin: 8px 0 10px; line-height: 1.45; }
+  #cpWrap .cp-comp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  #cpWrap .dl-in i, #cpWrap .dl-tab td + td { white-space: nowrap; } #cpWrap .dl-tab td + td { padding-left: 12px; }
+  #cpWrap .dl-ins { position: static; }
+  /* one answer at a time: the three cards on top open what it's worth, each month and the next 10 years */
+  #tab-deal:not([data-view=value]) #cpWrap, #tab-deal[data-view=value] #dlOut, #tab-deal[data-view=rent] [data-v=ten], #tab-deal[data-view=ten] [data-v=rent] { display: none; }
+  .dl-who { margin: 2px 0 10px; font-size: 14px; color: var(--dl-soft); } .dl-who b { color: var(--dl-ink); font: 700 19px var(--slab); margin-right: 4px; }
+  .dl-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 18px; }
+  .dl-tile { text-align: left; background: #fff; border: 1px solid var(--dl-hair); border-radius: 16px; padding: 14px 18px; cursor: pointer; font-family: var(--sans); color: var(--dl-soft); transition: border-color .15s, box-shadow .15s; }
+  .dl-tile:hover { border-color: var(--dl-gold); } .dl-tile:focus-visible { outline: 3px solid rgba(200, 162, 74, .5); outline-offset: 2px; }
+  .dl-tile.on { border-color: var(--dl-navy); box-shadow: inset 0 -4px 0 var(--dl-gold), 0 6px 18px rgba(11, 31, 58, .1); }
+  .dl-tile span { display: block; font-size: 13px; font-weight: 600; } .dl-tile.on span { color: var(--dl-ink); }
+  .dl-tile b { display: block; font: 700 27px/1.2 var(--slab); color: var(--dl-ink); margin: 3px 0; font-variant-numeric: tabular-nums; } .dl-tile b.dn { color: #be123c; } .dl-tile b.up { color: #047857; }
+  .dl-tile i { font-style: normal; } .dl-tile small { display: block; font-size: 12.5px; line-height: 1.35; }
+  .cp-first { align-items: stretch; margin-bottom: 18px; } .cp-first .dl-hero { margin: 0; min-height: 100%; align-content: center; box-sizing: border-box; } .cp-first .cp-empty { margin: 0; }
+  .cp-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 18px; align-items: start; }
+  .dl-sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; } .dl-live p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--dl-ink); }
+  .dl-fold { border-top: 1px solid var(--dl-hair); margin: 6px 0 4px; padding-top: 12px; } .dl-fold > summary { cursor: pointer; font: 600 13.5px var(--sans); color: var(--dl-navy); margin-bottom: 12px; } .dl-fold > summary span { color: var(--dl-soft); font-weight: 500; }
+  @media (max-width: 960px) { .cp-cols { grid-template-columns: minmax(0, 1fr); } #tab-deal .dl-res { order: -1; } }
+  @media (max-width: 560px) { .dl-wide { display: none; } .dl-cf { display: inline-block; } .dl-cf::first-letter { text-transform: uppercase; } .dl-tiles { gap: 7px; } .dl-tile { padding: 11px 10px; border-radius: 13px; } .dl-tile span { font-size: 11.5px; } .dl-tile b { font-size: 17px; } .dl-tile small { font-size: 11px; } .dl-who b { display: block; } #tab-deal .dl-10 th:nth-child(4), #tab-deal .dl-10 td:nth-child(4) { display: none; } .dl-10 { font-size: 13px; } .dl-10 th { letter-spacing: 0; font-size: 10px; } }
+  .ld-spin { display: inline-block; width: 13px; height: 13px; margin-right: 8px; vertical-align: -2px; border: 2px solid rgba(124, 58, 237, .25); border-top-color: #7c3aed; border-radius: 50%; box-sizing: border-box; animation: ldturn .8s linear infinite; }
+  .ld { background: #fff; border: 1px solid #e8ecf3; border-radius: 18px; padding: 30px 26px; text-align: center; margin-bottom: 16px; } .ld .ld-spin { width: 34px; height: 34px; border-width: 3px; margin: 0 0 12px; }
+  .ld b { display: block; font: 700 18px var(--slab); color: #0f1f4d; } .ld p { margin: 6px auto 0; max-width: 420px; font-size: 14px; color: #64748b; } .ld .ld-late { opacity: 0; animation: ldshow .3s 7s forwards; }
+  .ld-bar { height: 12px; border-radius: 6px; margin: 12px auto 0; max-width: 420px; background: linear-gradient(90deg, #eef1f6 25%, #f8f9fc 50%, #eef1f6 75%); background-size: 200% 100%; animation: ldslide 1.4s linear infinite; } .ld-bar + .ld-bar { max-width: 300px; }
+  @keyframes ldturn { to { transform: rotate(360deg); } } @keyframes ldshow { to { opacity: 1; } } @keyframes ldslide { from { background-position: 200% 0; } to { background-position: 0 0; } }
+  @media (prefers-reduced-motion: reduce) { .ld-spin { animation-duration: 3s; } .ld-bar { animation: none; } }
+  .cp-note.busy::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px; border: 2px solid rgba(255, 255, 255, .3); border-top-color: #fff; border-radius: 50%; box-sizing: border-box; animation: ldturn .8s linear infinite; }
+  #tab-buyrent .br-nov { margin: 0 0 14px; padding: 12px 16px; border: 1px solid #fde68a; border-radius: 14px; background: #fffbeb; font-size: 14px; line-height: 1.5; color: #713f12; }
+  .rh-c th { text-align: right; font: 600 10.5px var(--sans); color: var(--muted); padding: 2px 0 4px; } .rh-c th:first-child { text-align: left; } .rh-c td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; } .rh .big3 b { font-size: 18px; } .rh td, .ra td { padding: 3px 0; } .rh .twocol td:last-child { white-space: nowrap; } .ra .foot { margin-top: 10px; } .ra .sect { margin: 8px 0 6px; } .ra .checks { gap: 4px; margin: 0; } .ra .zipnote { margin-bottom: 7px; } .ra .plain { margin: 0 0 8px; } .rh .big3 div { padding: 7px 11px; } .rh .foot { margin-top: 12px; } .rh .sect { margin: 9px 0 6px; } .rh .plain { margin-bottom: 8px; }
+  .cp-ex .dl-beds { grid-template-columns: repeat(3, 1fr); } .cp-ex .dl-beds.cp-two { grid-template-columns: repeat(2, 1fr); } .cp-ex .dl-beds[hidden] { display: none; } .cp-ex .dl-beds button { white-space: nowrap; } .cp-ex small { display: block; margin-top: 6px; font-size: 12px; line-height: 1.5; color: #6b7280; }
+  #cpMean em { display: block; margin-top: 6px; font-style: normal; font-size: 11.5px; } .cp-hero .cp-when { margin-top: 6px; font-size: 12.5px; color: #9fb0c8; }
+  .cp-note:empty { display: none; } .cp-note { margin: 12px 4px 0 !important; font-size: 13.5px !important; color: #e8edf5 !important; }
+  .cp-empty { background: #fff; border: 1px dashed #d9d3c4; border-radius: 18px; padding: 34px 26px; text-align: center; color: var(--dl-soft); margin-bottom: 16px; } .cp-empty b { color: var(--dl-ink); } .cp-empty > b { font: 700 19px var(--slab); } .cp-empty p { margin: 8px auto 0; max-width: 440px; }
+  .cp-btn { margin-top: 16px; border: 0; background: var(--dl-navy); color: #fff; border-radius: 999px; padding: 11px 20px; font: 600 14px var(--sans); cursor: pointer; }
+  .cp-hero .dl-big { font-size: 32px; margin: 4px 0 8px; } .cp-k { display: block; margin-top: 14px; font-size: 12px; color: #9fb0c8; }
+  .cp-scale { grid-column: 1 / -1; position: relative; height: 10px; border-radius: 999px; background: rgba(255,255,255,.1); margin: 30px 0 4px; }
+  .cp-rng { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: linear-gradient(90deg, #6f8fbf, #c8a24a); } .cp-mid { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #fff; }
+  .cp-ask { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 4px solid #e76f51; transform: translate(-50%, -50%); }
+  .cp-ask span { position: absolute; bottom: 17px; left: 50%; transform: translateX(-50%); white-space: nowrap; font: 600 12.5px var(--sans); color: #fff; } .cp-ask span.r { left: auto; right: -4px; transform: none; } .cp-ask span.l { left: -4px; transform: none; }
+  .cp-steps, .cp-why { margin: 0 0 12px; padding: 0; list-style: none; display: grid; gap: 14px; } .cp-why { gap: 6px; } .cp-why li { font-size: 14px; color: var(--dl-ink); padding-left: 16px; position: relative; } .cp-why li::before { content: '•'; position: absolute; left: 2px; color: var(--dl-gold); }
+  .cp-sum { background: #faf7ef; border: 1px solid #ece5d3; border-radius: 12px; padding: 12px 14px; } #cpCond .dl-beds { grid-template-columns: repeat(3, 1fr); } #cpCond .dl-beds button { white-space: nowrap; } .cp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .cp-chips button { font: inherit; font-size: 12.5px; font-weight: 600; min-height: 32px; padding: 4px 11px; border-radius: 999px; border: 1px solid #d9d2c1; background: #fff; color: #6b7280; cursor: pointer; } .cp-chips button.on { background: #0d1f3c; border-color: #0d1f3c; color: #fff; } .cp-chips button.on::before { content: "✓ "; } .cp-chips button:focus-visible { outline: 2px solid #c8a24a; outline-offset: 2px; } #cpUp { color: #0d1f3c; } #cpMean span { display: block; margin-top: 6px; padding-left: 9px; border-left: 3px solid #e5dfd0; } #cpMean span.on { border-color: #c8a24a; color: #374151; } #cpMean span.on b { color: #0d1f3c; } #cpCond small { display: block; margin-top: 6px; font-size: 12px; color: #6b7280; }
+  .cp-zones { grid-template-columns: 1fr !important; } .cp-zones b { font-size: 17px !important; white-space: nowrap; } .cp-zones .g span { color: #6ee7b7; } .cp-zones .f span { color: #e9c983; } .cp-zones .h span { color: #fca5a5; }
+  .cp-z { position: absolute; top: 0; bottom: 0; } .cp-z.g { background: #10b981; border-radius: 999px 0 0 999px; } .cp-z.f { background: #c8a24a; } .cp-z.h { background: #ef6f6c; border-radius: 0 999px 999px 0; }
+  .cp-odds { grid-column: 1 / -1; margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: #b9c6d9; }
+  .cp-grid { stroke: #efeadf; } .cp-vl { fill: none; stroke: #0b1f3a; stroke-width: 2.5; stroke-linejoin: round; } .cp-sale { fill: var(--dl-gold); stroke: #fff; stroke-width: 2; } .cp-pt { fill: #0b1f3a; stroke: #fff; stroke-width: 2; opacity: 0; } .cp-pt.hot { opacity: 1; }
+  .cp-ct { margin: 8px 0; font-size: 13px; } .cp-ct td { padding: 6px 0; } .cp-steps .cp-ct small { margin: 0; font-size: 11.5px; }
+  .cp-steps b { display: flex; justify-content: space-between; gap: 12px; color: var(--dl-ink); font-size: 14.5px; } .cp-steps em { font: 700 16px var(--slab); white-space: nowrap; } .cp-steps span, .cp-steps small { display: block; font-size: 13px; color: var(--dl-soft); line-height: 1.5; margin-top: 2px; } .cp-steps small.dl-warn { color: #b45309; }
+  .cp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .cp-big { display: block; font: 700 28px var(--slab); color: var(--dl-ink); margin-bottom: 10px; } .cp-big small { font: 500 13px var(--sans); color: var(--dl-soft); margin-left: 4px; } .cp-big.up { color: #047857; } .cp-big.dn { color: #be123c; }
+  .cp-link { border: 0; background: none; padding: 10px 0 0; font: 600 13.5px var(--sans); color: var(--accent); cursor: pointer; } .cp-free p { margin: 0 0 8px; font-size: 14px; line-height: 1.7; } .cp-demo { color: #b45309; font-weight: 600; }
+  @media (max-width: 960px) { .cp-two { grid-template-columns: 1fr; gap: 0; } } @media (max-width: 480px) { .cp-hero .dl-big { font-size: 25px; } .cp-hero { padding: 22px 18px; } }
 
   .planbox[hidden] { display: none; }
   /* ---------- Top markets: leaderboard ---------- */
@@ -750,7 +813,7 @@ if (!/^https?:$/.test(location.protocol)) {
   .xh .hm-find input:disabled { opacity: .7; }
   /* the tool sections under the headers: soft cards, pill switches */
   #tab-buyrent .br-tabs { display: inline-flex; flex-wrap: wrap; gap: 2px; border: 0; background: var(--panel-2); border-radius: 999px; padding: 4px; margin-bottom: 16px; }
-  #tab-buyrent .br-tabs button { border: 0; margin: 0; border-radius: 999px; padding: 8px 14px; font-size: 13.5px; }
+  #tab-buyrent .br-tabs button { border: 0; margin: 0; border-radius: 999px; padding: 8px 14px; font-size: 13.5px; color: #475569; } #tab-buyrent .br-tabs button:hover { color: #172b6b; }
   #tab-buyrent .br-tabs button.on { background: #fff; color: var(--accent); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
   #tab-buyrent .br-fold { border-color: #e8ecf3; border-radius: 14px; background: #fff; }
   #tab-buyrent .br-place, #tab-deal .note, #tab-buyrent .note { font-size: 13.5px; }
@@ -1031,7 +1094,7 @@ try { if (!/access_token|error_description/.test(location.hash) && !/[?&]token_h
         <div>
           <span class="lp-eyebrow">★ Open Housing Atlas Premium</span>
           <h1>Know where a market is <em>heading</em>, not just where it's been.</h1>
-          <p class="lp-lead">Outlook scores, rankings, buy-or-rent answers and rental math for every US ZIP code, county, metro area and state. Built only from government data, and tested against what really happened.</p>
+          <p class="lp-lead">Outlook scores, rankings, buy-or-rent answers and rental math for every US ZIP code, county, metro area and state. Or type an address in the areas we cover to see what one home may be worth. Built only from government data and public records, and tested against what really happened.</p>
           <div class="lp-ctas">
             <a class="lp-btn" href="#lp-pricing">Get Premium</a>
             <a class="lp-btn ghost" href="#lp-peek">See what's inside</a>
@@ -1065,9 +1128,9 @@ try { if (!/access_token|error_description/.test(location.hash) && !/[?&]token_h
         <div class="lp-feats">
           <div class="lp-feat"><div class="lp-ic">📈</div><h3>Outlook scores</h3><p>Three scores from 1 to 10 for any place: growth, home prices and rents. See every measure behind each score and how reliable it proved in back-tests.</p></div>
           <div class="lp-feat"><div class="lp-ic">🏆</div><h3>Top markets</h3><p>Rank every metro area, county or ZIP code by growth, price or rent outlook, across the US or in one state. Download the full list.</p></div>
-          <div class="lp-feat"><div class="lp-ic">🏠</div><h3>Buy or rent</h3><p>Buy now or wait a year? What owning really earned since any year, whether it beat renting, and similar places to look at.</p></div>
-          <div class="lp-feat"><div class="lp-ic">🧮</div><h3>Deal analyzer</h3><p>Does a rental make money? Cash flow, cap rate, cash-on-cash return, break-even rent and a 10-year view, with local costs and HUD rents filled in.</p></div>
-          <div class="lp-feat"><div class="lp-ic">🖨️</div><h3>Printable reports</h3><p>A clean two-page report for buyers or investors, with your name on it. Print it or save it as a PDF to share with a client.</p></div>
+          <div class="lp-feat"><div class="lp-ic">🏠</div><h3>Buy or rent</h3><p>Buy now or wait a year? What owning really earned since any year, whether it beat renting, and similar places to look at. For the typical home, or your own by its address.</p></div>
+          <div class="lp-feat"><div class="lp-ic">🧮</div><h3>Deal analyzer</h3><p>Type a home's address to see what it may be worth, its fair price range and the nearby sales behind it. Then see if it makes money as a rental: cash flow, cap rate and a 10-year view.</p></div>
+          <div class="lp-feat"><div class="lp-ic">🖨️</div><h3>Printable reports</h3><p>A clean two-page report for buyers or investors, for one home by its address or for any place. Print it or save it as a PDF to share with a client.</p></div>
           <div class="lp-feat"><div class="lp-ic">⭐</div><h3>Watchlist</h3><p>Save the places you're watching and see how their scores move after each data update. Download it as a spreadsheet.</p></div>
           <div class="lp-feat wide"><div class="lp-ic">🏘️</div><h3>Neighborhoods and every 🔒 layer on the US map</h3><p>Color any county's neighborhoods by income, home value, rent, flood or fire risk, walkability and more, and unlock the map's government data layers: Census, jobs and pay, migration, schools, hazards, household debt, health and more.</p></div>
         </div>
@@ -1085,8 +1148,8 @@ try { if (!/access_token|error_description/.test(location.hash) && !/[?&]token_h
             <button type="button" class="on" data-peek="top" role="tab" aria-selected="true">🏆 Top markets<small>Rank places by outlook</small></button>
             <button type="button" data-peek="score" role="tab" aria-selected="false">📈 Outlook scores<small>What's behind each score</small></button>
             <button type="button" data-peek="br" role="tab" aria-selected="false">🏠 Buy or rent<small>Owning vs renting, in dollars</small></button>
-            <button type="button" data-peek="deal" role="tab" aria-selected="false">🧮 Deal analyzer<small>Does the rental pay?</small></button>
-            <button type="button" data-peek="rep" role="tab" aria-selected="false">🖨️ Printable report<small>Two pages, your name on it</small></button>
+            <button type="button" data-peek="deal" role="tab" aria-selected="false">🧮 Deal analyzer<small>What's the home worth? Does it pay?</small></button>
+            <button type="button" data-peek="rep" role="tab" aria-selected="false">🖨️ Printable report<small>Two pages, one home or any place</small></button>
           </div>
           <div class="lp-screen">
             <div class="lp-bar"><i></i><i></i><i></i><span>openhousingatlas.com/premium</span><em>Sample</em></div>
@@ -1137,25 +1200,26 @@ try { if (!/access_token|error_description/.test(location.hash) && !/[?&]token_h
               <p class="lp-note">Also: buy now or wait a year, and places with a similar outlook.</p>
             </div>
             <div class="lp-pane" data-pane="deal" hidden>
-              <h4>3-bed rental · $285,000</h4>
-              <p class="lp-k">Rent $2,150 / month · local tax, insurance, upkeep and vacancy filled in</p>
+              <h4>123 Sample Street</h4>
+              <p class="lp-k">3 beds · 1,650 sq ft · average condition · made-up home and numbers</p>
               <div class="lp-3">
-                <div class="lp-tile"><span>Monthly cash flow</span><b>+$212</b><small>After every cost</small></div>
-                <div class="lp-tile"><span>Cap rate</span><b>6.1%</b><small>Above the area's typical</small></div>
-                <div class="lp-tile"><span>Cash-on-cash</span><b>4.4%</b><small>On $71,000 invested</small></div>
+                <div class="lp-tile"><span>What it may be worth</span><b>$465,000</b><small>From 5 nearby sales</small></div>
+                <div class="lp-tile"><span>Fair price</span><b>$447K–$484K</b><small>Under is good, over is high</small></div>
+                <div class="lp-tile"><span>Monthly cash flow</span><b>−$793</b><small class="bad">If rented for $2,700</small></div>
               </div>
               <ul class="lp-why">
-                <li>Break-even rent: $1,940 / month</li>
-                <li>HUD fair market rent for 3 beds here: $2,080</li>
+                <li>Similar homes sold nearby, adjusted for size, age and date</li>
+                <li>Pools and busy streets counted where real sales show they change the price</li>
                 <li>10-year view: equity, cash flow and sale value year by year</li>
               </ul>
+              <p class="lp-note">Works by address in the areas we cover. Anywhere else, type the home's facts yourself.</p>
             </div>
             <div class="lp-pane" data-pane="rep" hidden>
               <h4>Home buyer's report</h4>
-              <p class="lp-k">Two pages for any place, with your name and contact details on it</p>
+              <p class="lp-k">Two pages: the home, then its area. Or two pages for any ZIP code, county, metro or state</p>
               <div class="lp-paper" aria-hidden="true">
-                <div><b>A growing mid-size county</b>Home buyer's report · prepared by you<div class="bx"><i></i><i></i><i></i></div><div class="ln"></div><div class="ln m"></div><div class="ln s"></div><div class="ch"></div><div class="ln"></div><div class="ln m"></div></div>
-                <div><b>The market at a glance</b>Scores, red flags and sources<div class="ln m"></div><div class="ln"></div><div class="ln s"></div><div class="bx"><i></i><i></i><i></i></div><div class="ln"></div><div class="ln m"></div><div class="ln s"></div><div class="ln"></div></div>
+                <div><b>123 Sample Street</b>What it may be worth, nearby sales, monthly cost<div class="bx"><i></i><i></i><i></i></div><div class="ln"></div><div class="ln m"></div><div class="ln s"></div><div class="ch"></div><div class="ln"></div><div class="ln m"></div></div>
+                <div><b>The area: a sample ZIP code</b>The market, rents, schools and red flags<div class="ln m"></div><div class="ln"></div><div class="ln s"></div><div class="bx"><i></i><i></i><i></i></div><div class="ln"></div><div class="ln m"></div><div class="ln s"></div><div class="ln"></div></div>
               </div>
               <p class="lp-note">One click to print or save as PDF. An investor version focuses on rents, yields and cash flow.</p>
             </div>
@@ -1175,7 +1239,7 @@ try { if (!/access_token|error_description/.test(location.hash) && !/[?&]token_h
             <h3>Monthly</h3>
             <div class="lp-price">$12 <small>/ month</small></div>
             <div class="lp-per">Billed every month</div>
-            <ul><li>All 7 Premium tools</li><li>Every 🔒 layer on the US map</li><li>Printable reports with your name</li><li>Cancel online any time</li></ul>
+            <ul><li>All 7 Premium tools</li><li>Every 🔒 layer on the US map</li><li>Home values by address in the areas we cover</li><li>Printable reports</li><li>Cancel online any time</li></ul>
             <button type="button" class="lp-btn" data-lp-buy="monthly">Get monthly</button>
           </div>
           <div class="lp-plan best">
@@ -1197,12 +1261,12 @@ try { if (!/access_token|error_description/.test(location.hash) && !/[?&]token_h
         <div>
           <span class="lp-eyebrow">Data you can trust</span>
           <h2>Built only from government data</h2>
-          <p class="lp-sub">Every Premium number comes from public US government sources, with the source and year shown next to it.</p>
+          <p class="lp-sub">Every Premium number comes from public US government sources, including county property records, with the source and year shown next to it.</p>
           <div class="lp-srcs"><span>Census Bureau</span><span>Bureau of Labor Statistics</span><span>IRS migration</span><span>HUD</span><span>Department of Defense</span><span>FHFA</span><span>CFPB mortgage data (HMDA)</span><span>FEMA</span><span>EPA</span><span>Federal Reserve</span><span>New York Fed</span><span>CDC</span><span>Dept. of Education</span><span>BEA</span><span>Treasury</span></div>
         </div>
         <div class="lp-pts">
           <div><i>🧪</i><span><b>Back-tested</b>Each outlook score is checked against what actually happened in later years, and the page tells you how reliable it proved.</span></div>
-          <div><i>🔍</i><span><b>Nothing hidden</b>See every measure behind a score and how much it counts.</span></div>
+          <div><i>🔍</i><span><b>Nothing hidden</b>See every measure behind a score and how much it counts, and the nearby sales behind a home's estimate.</span></div>
           <div><i>🔄</i><span><b>Kept up to date</b>We check every source for new releases twice a month and update automatically.</span></div>
         </div>
       </div>
@@ -1215,6 +1279,8 @@ try { if (!/access_token|error_description/.test(location.hash) && !/[?&]token_h
         <h2>Good to know</h2>
         <div class="lp-faq">
           <details><summary>Do the free maps stay free?</summary><p>Yes. The US and Armenia maps stay free and open, with no sign-up. Premium adds the tools on this page and unlocks the 🔒 government data layers on the US map.</p></details>
+          <details><summary>Where can I look up a home by its address?</summary><p>Los Angeles County, New York City (one-family houses), Washington DC, Maryland, Denver, Miami-Dade, Raleigh (Wake County), the Twin Cities (not Minneapolis), Columbus OH (Franklin County), Delaware County OH, Portland OR, Vancouver WA (Clark County), Chesterfield County VA and Sarasota County FL. Some cover houses only, not condos. Anywhere else in the US, you can type the home's facts and nearby sales yourself.</p></details>
+          <details><summary>How close are the home estimates?</summary><p>We tested them on homes that had already sold. Depending on the area and type of home, half of the estimates landed within about 4% to 12% of the real sale price, and half were further off. The page shows the result for your area. It can't see inside a home, and it isn't an appraisal.</p></details>
           <details><summary>Does Premium cover Armenia?</summary><p>Premium is for US places. The Armenia map is free, with all its data.</p></details>
           <details><summary>How do I sign in?</summary><p>With just your email: we send you a sign-in link, no password needed. Use the same email on your phone and computer.</p></details>
           <details><summary>Can I cancel?</summary><p>Yes, any time, online, under My account. Premium stays on until the end of the period you've paid for. Payments aren't refunded, so cancelling stops the next charge. You can also switch between monthly and yearly there.</p></details>
@@ -1248,8 +1314,8 @@ try { if (!/access_token|error_description/.test(location.hash) && !/[?&]token_h
       <button type="button" data-go="top"><i>🏆</i><b>Top markets</b><span>Rank places by growth, price or rent outlook</span></button>
       <button type="button" data-go="score"><i>📈</i><b>Outlook scores</b><span>Three scores and every measure behind them</span></button>
       <button type="button" data-go="buyrent"><i>🏠</i><b>Buy or rent</b><span>Buy now or wait, owning vs renting in dollars</span></button>
-      <button type="button" data-go="deal"><i>🧮</i><b>Deal analyzer</b><span>Cash flow and returns on a rental</span></button>
-      <button type="button" data-go="report"><i>🖨️</i><b>Printable report</b><span>Two pages with your name, ready to print</span></button>
+      <button type="button" data-go="deal"><i>🧮</i><b>Deal analyzer</b><span>What a home is worth, and if it pays as a rental</span></button>
+      <button type="button" data-go="report"><i>🖨️</i><b>Printable report</b><span>Two pages for one home or any place</span></button>
       <a href="/us/"><i>🗺️</i><b>The map</b><span>Every 🔒 layer is unlocked for you</span></a>
     </div>
     <div class="hm-grid" style="margin-top:26px">
@@ -1303,8 +1369,9 @@ try { if (!/access_token|error_description/.test(location.hash) && !/[?&]token_h
     <div class="tx-head xh">
       <span class="hm-eye">🏠 Buy or rent</span>
       <h1>Buy now, wait, or rent?</h1>
-      <p>For the typical home in any ZIP code, county, metro area, state or the US: buy now or wait a year, what owning really earned, and whether renting and investing the difference would do better. Built only from government data: HMDA mortgage records, FHFA, HUD, Census, Treasury and the Federal Reserve.</p>
-      <div class="hm-find"><input id="brPick" list="countyList" placeholder="🔍 Look up a ZIP code, county, metro area, state or United States" aria-label="Pick a ZIP code, county, metro area, state or the United States" autocomplete="off"></div>
+      <p>For one home, by its address, or for the typical home in any ZIP code, county, metro area, state or the US: buy now or wait a year, what owning really earned, and whether renting and investing the difference would do better. Built only from government data: HMDA mortgage records, FHFA, HUD, Census, Treasury, the Federal Reserve and public property records.</p>
+      <div class="hm-find"><input id="brPick" list="countyList" placeholder="🔍 Type an address, ZIP code, county, metro area or state" aria-label="Type an address, a ZIP code, a county, a metro area, a state or United States" autocomplete="off"></div>
+      <p class="cp-note" id="brNote" role="status"></p>
     </div>
     <div id="brOut"><p class="note">Pick a place above.</p></div>
   </section>
@@ -1312,10 +1379,34 @@ try { if (!/access_token|error_description/.test(location.hash) && !/[?&]token_h
   <section id="tab-deal" hidden>
     <div class="tx-head xh">
       <span class="hm-eye">🧮 Deal analyzer</span>
-      <h1>Does this rental make money?</h1>
-      <p>Pick where it is, enter the price, rent and bedrooms, and see the monthly cash flow, returns and the next 10 years. Local property tax, insurance, upkeep, vacancy and rents are filled in from government data; change any of them.</p>
-      <div class="hm-find"><input id="dlPick" list="countyList" placeholder="🔍 Look up a ZIP code, county or metro area" aria-label="Pick a ZIP code, county or metro area" autocomplete="off"></div>
+      <h1>Is this home worth it?</h1>
+      <p>Type a home’s address to see what it may be worth and whether it makes money as a rental. Or type a ZIP code, county or metro area for the typical home there.</p>
+      <div class="hm-find"><input id="dlPick" list="countyList" placeholder="🔍 Type an address, listing link, ZIP code, county or metro" aria-label="Type an address, a listing link, a ZIP code, a county or a metro area" autocomplete="off"></div>
+      <p class="cp-note" id="cpNote" role="status"></p>
     </div>
+    <div id="dlTop" hidden></div>
+    <div id="cpWrap" hidden><div class="dl-grid cp-first">
+      <form class="dl-ins" id="cpForm" novalidate>
+        <div class="dl-sec">About the home</div>
+        <div class="cp-row">
+          <label class="cp-f"><span>ZIP code</span><span class="dl-in"><input type="text" inputmode="numeric" maxlength="5" autocomplete="off" data-cpzip placeholder="91324"></span></label>
+          <label class="cp-f "><span>Asking price, if for sale</span><span class="dl-in"><i>$</i><input type="text" inputmode="decimal" autocomplete="off" data-cp="ask" data-fmt=1 placeholder="850,000"></span></label>
+          <label class="cp-f " data-cpneed><span>Size</span><span class="dl-in"><input type="text" inputmode="decimal" autocomplete="off" data-cp="sqft" data-fmt=1 placeholder="1,850"><i>sq ft</i></span></label>
+          <label class="cp-f "><span>Days listed</span><span class="dl-in"><input type="text" inputmode="decimal" autocomplete="off" data-cp="days" data-fmt=1 placeholder="46"></span></label>
+          <div class="cp-f cp-wide"><span>Bedrooms</span><div class="dl-beds" role="group" aria-label="Bedrooms"><button type="button" data-cpbeds="0" class="" aria-pressed="false">Studio</button><button type="button" data-cpbeds="1" class="" aria-pressed="false">1</button><button type="button" data-cpbeds="2" class="" aria-pressed="false">2</button><button type="button" data-cpbeds="3" class="on" aria-pressed="true">3</button><button type="button" data-cpbeds="4" class="" aria-pressed="false">4</button><button type="button" data-cpbeds="5" class="" aria-pressed="false">5+</button></div></div>
+          <div class="cp-f cp-wide" id="cpCond" hidden><span>Condition</span><div class="dl-beds" role="group" aria-label="Condition"><button type="button" data-cpcond="fix" class="" aria-pressed="false">Needs work</button><button type="button" data-cpcond="avg" class="on" aria-pressed="true">Average</button><button type="button" data-cpcond="new" class="" aria-pressed="false">Remodeled</button></div><small id="cpMean"></small><div id="cpDone" hidden><div class="cp-chips" role="group" aria-label="What was remodeled"><button type="button" data-cpdone="kit" class="on" aria-pressed="true">Kitchen</button><button type="button" data-cpdone="bath" class="on" aria-pressed="true">Bathrooms</button><button type="button" data-cpdone="floor" class="on" aria-pressed="true">Floors and paint</button><button type="button" data-cpdone="win" class="" aria-pressed="false">Windows</button><button type="button" data-cpdone="roof" class="" aria-pressed="false">Roof</button><button type="button" data-cpdone="hvac" class="" aria-pressed="false">Heating and AC</button></div><small>Turn on only what was redone after it last sold, in the last 3 years. <b id="cpUp"></b></small><small id="cpSrc"></small></div></div>
+          <div class="cp-f cp-wide cp-ex" id="cpPool" hidden><span>Pool</span><div class="dl-beds cp-two" role="group" aria-label="Pool"><button type="button" data-cppool="yes" aria-pressed="false">Yes</button><button type="button" data-cppool="no" aria-pressed="false">No</button></div><small id="cpPoolT"></small></div>
+          <div class="cp-f cp-wide cp-ex" id="cpStr" hidden><span>Street</span><div class="dl-beds" role="group" aria-label="Street"><button type="button" data-cpstreet="quiet" aria-pressed="false">Quiet</button><button type="button" data-cpstreet="busy" aria-pressed="false">Busy</button><button type="button" data-cpstreet="fw" aria-pressed="false">By a freeway</button></div><small id="cpStrT"></small></div>
+          <label class="cp-f " data-cpneed><span>Last sold for</span><span class="dl-in"><i>$</i><input type="text" inputmode="decimal" autocomplete="off" data-cp="last" data-fmt=1 placeholder="410,000"></span></label>
+          <label class="cp-f " data-cpneed><span>Year it sold</span><span class="dl-in"><input type="text" inputmode="decimal" autocomplete="off" data-cp="year" placeholder="2012"></span></label>
+        </div>
+        <details class="cp-more"><summary>Use your own similar homes</summary>
+          <p>Know up to 3 homes like this one that sold in the last 6 months or so? They replace the ones we found. Use the sold price, not the asking price.</p><div class="cp-comp"><label class="cp-f "><span>Home 1: sold for</span><span class="dl-in"><i>$</i><input type="text" inputmode="decimal" autocomplete="off" data-cp="c1p" data-fmt=1 placeholder=""></span></label><label class="cp-f "><span>Size</span><span class="dl-in"><input type="text" inputmode="decimal" autocomplete="off" data-cp="c1s" data-fmt=1 placeholder=""><i>sq ft</i></span></label></div><div class="cp-comp"><label class="cp-f "><span>Home 2: sold for</span><span class="dl-in"><i>$</i><input type="text" inputmode="decimal" autocomplete="off" data-cp="c2p" data-fmt=1 placeholder=""></span></label><label class="cp-f "><span>Size</span><span class="dl-in"><input type="text" inputmode="decimal" autocomplete="off" data-cp="c2s" data-fmt=1 placeholder=""><i>sq ft</i></span></label></div><div class="cp-comp"><label class="cp-f "><span>Home 3: sold for</span><span class="dl-in"><i>$</i><input type="text" inputmode="decimal" autocomplete="off" data-cp="c3p" data-fmt=1 placeholder=""></span></label><label class="cp-f "><span>Size</span><span class="dl-in"><input type="text" inputmode="decimal" autocomplete="off" data-cp="c3s" data-fmt=1 placeholder=""><i>sq ft</i></span></label></div></details>
+        <details class="cp-more"><summary>More details</summary>
+          <div class="cp-row" style="margin-top:10px"><label class="cp-f "><span>First asking price</span><span class="dl-in"><i>$</i><input type="text" inputmode="decimal" autocomplete="off" data-cp="orig" data-fmt=1 placeholder=""></span></label><label class="cp-f "><span>Repairs needed</span><span class="dl-in"><i>$</i><input type="text" inputmode="decimal" autocomplete="off" data-cp="fix" data-fmt=1 placeholder=""></span></label></div></details>
+      </form>
+      <div class="dl-res" id="cpOut" aria-live="polite"></div>
+    </div><div id="cpMore"></div></div>
     <div id="dlOut"><p class="note">Pick a place above.</p></div>
   </section>
 
@@ -1332,9 +1423,10 @@ try { if (!/access_token|error_description/.test(location.hash) && !/[?&]token_h
   <section id="tab-report" hidden>
     <div class="tx-head xh no-print">
       <span class="hm-eye">🖨️ Printable report</span>
-      <h1>A report with your name on it</h1>
-      <p>A clean two-page report per place, for home buyers or for investors, ready to print or save as PDF and hand to a client. Click the dashed fields to type your own details.</p>
-      <div class="hm-find"><input id="repPick" class="rep-pick" list="countyList" placeholder="🔍 Look up a ZIP code, county, metro area or state" aria-label="Pick a ZIP code, county, metro area or state for the report" autocomplete="off"></div>
+      <h1>A report for one home or any place</h1>
+      <p>A clean report for one home, by its address, or for a ZIP code, county, metro area or state. For home buyers or for investors, ready to print or save as PDF and hand to a client.</p>
+      <div class="hm-find"><input id="repPick" class="rep-pick" list="countyList" placeholder="🔍 Type an address, ZIP code, county, metro area or state" aria-label="Type an address, or pick a ZIP code, county, metro area or state for the report" autocomplete="off"></div>
+      <p class="cp-note" id="repNote" role="status"></p>
     </div>
     <div class="rep-tools"><div class="rtype" role="group" aria-label="Report type"><button type="button" data-rtype="buy" class="on">🏠 Report for buyers</button><button type="button" data-rtype="inv">📈 Report for investors</button></div><button type="button" class="btn rep-print" onclick="print()">🖨️ Print or save as PDF</button></div>
     <div class="paper-wrap"><div class="paper" id="paper"></div></div>
@@ -1514,7 +1606,7 @@ document.getElementById('tmList').addEventListener('click', e => {
   const c = document.getElementById('tmList')._list[+b.dataset.i];
   if (b.dataset.tm === 'save') { toggleWatch(c); b.outerHTML = saveBtn(c, `data-tm="save" data-i="${b.dataset.i}"`); return; }
   if (b.dataset.tm === 'score') { scoreKind = document.getElementById('tmKind').value; showTab('score'); renderScore(c); renderTopLists(); }
-  else { showTab('report'); repBeds = 3; renderReport(c); }
+  else { showTab('report'); repBeds = 3; repFor(c); }
   scrollTo({ top: 0 });
 });
 
@@ -1782,9 +1874,57 @@ function redFlags(c) {
     [own('year_built') && v.year_built < 1970, 'Older homes', 'built ' + v.year_built, 'typical home: budget for repairs and updates'],
   ].filter(f => f[0]);
 }
+// ---------- one home's report, from its address: the Deal analyzer (property.js) looks it up; its page comes first, the ZIP code's page after ----------
+let repHome = null, repSeek = 0; // {c, addr, L: the estimate, top: the monthly numbers, say: pool and street}; null: a place's report
+const repFor = c => { repHome = null; repSeek++; document.getElementById('repNote').textContent = ''; return renderReport(c); };
+function repUseHome() { // the home open in the Deal analyzer
+  const c = Object.getPrototypeOf(cpPlace);
+  repHome = { c, addr: cpPlace.addr || c.label, demo: cpPlace.demo, L: cpLast, est: dlEst, top: dlTop, say: cpAuto && cpLast.co && cpLast.co.auto ? cpExSay : {}, price: dlOwn.price != null ? dlOwn.price : dlPrice };
+  document.getElementById('repNote').textContent = 'To change the condition, pool, street, size or rent, do it in the Deal analyzer first. This report uses what’s set there.';
+  return renderReport(c);
+}
+async function repFromAddress(v) {
+  const mine = ++repSeek, note = document.getElementById('repNote'), paper = document.getElementById('paper'); note.textContent = '';
+  paper.innerHTML = `<div class="sheet">${cpLoading(...CP_WAIT)}</div>`; fitPaper(); repPlace = null;
+  document.getElementById('dlPick').value = v; await cpTake(); if (mine !== repSeek) return;
+  if (cpPlace && !cpTok.load) {
+    if (cpLast && cpLast.e.mid && dlEst) return repUseHome();
+    const said = document.getElementById('cpNote').textContent, c = Object.getPrototypeOf(cpPlace); repHome = null; await renderReport(c); document.getElementById('repPick').value = v;
+    note.textContent = `${/can’t look up homes/.test(said) ? 'We can’t look up homes in this area yet' : said.replace(/,? (and|or) fill in the facts below\.?| ?Fill in the facts below\./i, '').replace(/\.$/, '')}. This report covers the whole ZIP code ${cpZip}. To add the home itself, type its facts in the Deal analyzer, then press “Print a report for this home”.`; return;
+  }
+  paper.innerHTML = '<div class="sheet"><p class="note">Type an address with its ZIP code, or pick a place above.</p></div>'; fitPaper();
+  note.textContent = cpZip ? 'We don’t have that ZIP code. Check the address.' : 'We couldn’t place that address. Add its ZIP code at the end.';
+}
+function repHomeSheet(hm, hdr, foot, isBuy, today) {
+  const { e, co, x, A } = hm.L, { r, x: d } = hm.top, E = hm.est, K = co && CP_KIND[co.kind], S = hm.say, c = hm.c, price = hm.price || E.mid, ask = x.ask && price === x.ask;
+  const own = r.pi + r.tax + r.ins + r.hoa, row = (l, v, n) => v ? `<tr><td>${l}${n ? `<span class="cmp">${n}</span>` : ''}</td><td>${v}</td></tr>` : '', m = n => k$(Math.round(n));
+  const near = co && co.auto ? co.list.slice(0, Math.max(2, (isBuy ? 5 : 4) - [x.ask, x.fix, r.hoa].filter(Boolean).length)) /* so it stays on one printed page */ : [], gap = x.ask ? x.ask - E.mid : 0, cond = { avg: 'Average', fix: 'Needs work', new: 'Remodeled' }[x.cond];
+  const close = !e.tested ? 'This is a rough estimate: it hasn’t been tested on homes like this one.' : K && K.tau ? (e.rough ? `Treat this one as rough: nearby homes like it sold for very different prices. In our test on ${nf.format(K.rough[0])} sales like this, half of the estimates were off by more than ${K.rough[1]}%.` : `In our test on ${nf.format(K.firm[0])} recent sales like this, half of the estimates were within about ${K.firm[1]}% of the sale price.`) : K ? `In our test on ${nf.format(K.test)} recent sales of ${K.n}, half of the estimates were within about ${K.near}% of the sale price.` : `In our test on 854 Los Angeles County sales, half of the estimates were within about ${co && co.top > Date.now() - 183 * 864e5 ? 9 : 10}% of the sale price.`;
+  const as = cpEl('cpCond').hidden ? '' : { avg: ', if it’s in average condition', fix: ', as a home that needs work', new: ', as a remodeled home' }[x.cond];
+  const sum = `We estimate this home is worth about ${m(E.mid)} in ${today}${as}${x.sqft ? `. That’s ${m(E.mid / x.sqft)} a square foot` : ''}. A fair price would be ${m(E.lo)} to ${m(E.hi)}.${x.ask ? ` The asking price of ${m(x.ask)} is ${Math.abs(gap) < 1000 ? 'the same as our estimate' : `${m(Math.abs(gap))} ${gap > 0 ? 'above' : 'below'} our estimate`}.` : ''} ${isBuy ? `With ${d.down}% down, living in it would cost about ${m(own)} a month.` : `Rented for ${m(d.rent)} a month with ${d.down}% down, it would ${r.cf >= 0 ? 'earn' : 'lose'} about ${m(Math.abs(r.cf))} a month.`}`;
+  return `<div class="sheet rh">${hdr}
+    <h2>${esc(hm.addr)}</h2><p class="sub">${isBuy ? 'Home buyer’s report' : 'Investor’s report'} · ${today}${hm.demo ? ' · <b>made-up example</b>' : ''}</p>
+    <div class="plain">${esc(sum)}</div>
+    <div class="sect buy">🏠 What this home may be worth</div>
+    <div class="big3"><div><span>Our estimate</span><b>${m(E.mid)}</b><em>${today}</em></div><div><span>Fair price</span><b>${m(E.lo)} – ${m(E.hi)}</b><em>under is good, over is high</em></div>
+      ${isBuy ? `<div><span>Income needed</span><b>${k$(cpRound(own * 12 / 0.3))}</b><em>so the monthly cost is 30% of pay</em></div>` : `<div><span>Monthly cash flow</span><b style="color:${r.cf >= 0 ? '#047857' : '#b91c1c'}">${sm$(Math.round(r.cf))}</b><em>${d.down}% down, rented for ${m(d.rent)}</em></div>`}</div>
+    <div class="twocol" style="grid-template-columns:1fr 1fr"><div><h3>The home</h3><table>
+        ${row('Size', x.sqft ? nf.format(x.sqft) + ' sq ft' : '')}${row('Bedrooms we used', x.beds === 0 ? 'Studio' : x.beds >= 5 ? '5+' : x.beds)}${row('Last sold', x.last && x.year ? `${m(x.last)} in ${x.year}` : '')}${row('Asking price', x.ask ? m(x.ask) : '')}
+        ${cpEl('cpCond').hidden ? '' : row('Condition we used', cond)}${row('Pool', S.pool)}${row('Street', S.street)}${row('Repairs taken off', x.fix ? m(x.fix) : '')}</table></div>
+      <div><h3>${isBuy ? 'Cost to live in it, per month' : 'As a rental, per month'}</h3><table class="calc">
+        ${isBuy ? `${row(`Mortgage, 30 years at ${d.rate}%`, m(r.pi), `${m(r.loan)} loan on ${ask ? 'the asking price' : price === E.mid ? 'our estimate' : 'your price'} of ${m(price)}, ${d.down}% down`)}${row('Property tax', m(r.tax))}${row('Home insurance', m(r.ins))}${row('HOA fee', r.hoa ? m(r.hoa) : '')}<tr class="tot"><td>Total</td><td>${m(own)}</td></tr>`
+    : `${row('Rent', m(d.rent))}${row(`Mortgage at ${d.rate}%, ${d.down}% down`, sm$(-Math.round(r.pi)))}${row('Property tax and insurance', sm$(-Math.round(r.tax + r.ins)))}${row('Repairs and upkeep', sm$(-Math.round(r.upk)))}${row('Vacancy and management', sm$(-Math.round(r.vac + r.mgt)))}${row('HOA fee', r.hoa ? sm$(-Math.round(r.hoa)) : '')}<tr class="tot"><td>Cash flow</td><td>${sm$(Math.round(r.cf))}</td></tr>${row('Cap rate (return before the loan)', pct(r.cap))}`}</table></div></div>
+    ${cond && !cpEl('cpCond').hidden ? `<p class="note" style="margin:7px 0 0"><b>“${cond}” condition</b> means ${{ avg: 'clean, and everything works. Kitchen and baths may be older; no big repairs are due.', fix: 'the kitchen or baths are worn or outdated, or a big repair is due.', new: 'it was recently remodeled.' }[x.cond]}</p>` : ''}
+    ${near.length ? `<div class="sect buy">📍 Similar homes sold nearby <small>${near.length} best matches of ${co.n}</small></div><table class="rh-c"><thead><tr><th>Address</th><th>Size</th><th>Away</th><th>Sold</th><th>Sale price</th><th>Says this home is worth</th></tr></thead>
+      ${near.map(q => `<tr><td>${esc(A ? q.at : cpTitle(q.at))}</td><td>${nf.format(q.s)} sq ft</td><td>${q.mi.toFixed(1)} mi</td><td>${q.rec ? cpMon(q.rec) : 'tax year ' + q.base}</td><td>${m(q.p)}</td><td>${m(cpRound(Math.exp(q.v)))}</td></tr>`).join('')}</table>` : ''}
+    <p class="note" style="margin:10px 0 0"><b>How close is it?</b> ${close} ${hm.L.when} It can’t see inside the home or its view. It is not an appraisal: have an agent or appraiser look at the home before you make an offer.</p>
+    <div class="grow"></div>${foot(1, `Public property records: ${A ? A.credit || A.dots : 'Los Angeles County'}. Traffic: U.S. Department of Transportation. `)}
+  </div>`;
+}
 async function renderReport(c) {
   useRef(c);
-  document.getElementById('repPick').value = c.label;
+  const hm = repHome && repHome.c === c ? repHome : null;
+  document.getElementById('repPick').value = hm ? hm.addr : c.label;
   const v = c.v;
   repPlace = c;
   const bd = repBeds, rentI = bedRent(v, bd), Y = v['yield' + bd];
@@ -1813,26 +1953,25 @@ async function renderReport(c) {
   const cty = key => FROMC.has(key) ? '<sup class="cty">county</sup> ' : '';
 
   // plain-English summary, written for the report's reader
+  const popTxt = `has about ${nf.format(v.pop || 0)} people${v.pop_growth != null ? ` (${v.pop_growth >= 0 ? 'up' : 'down'} ${Math.abs(v.pop_growth).toFixed(1)}% last year)` : ''}`;
   const sum = (isBuy ? [
-    `${c.label} has about ${nf.format(v.pop)} people (${v.pop_growth >= 0 ? 'up' : 'down'} ${Math.abs(v.pop_growth).toFixed(1)}% last year), and the median household earns ${money(v.income)}.`,
+    v.pop ? `${c.label} ${popTxt}${v.income ? `, and the median household earns ${money(v.income)}` : ''}.` : v.income ? `The median household in ${c.label} earns ${money(v.income)}.` : '',
     price ? `Last year the typical home bought with a mortgage${FROMC.has('price_med') ? ' in the county' : ' here'} cost ${money(price)}${v.hpi_change != null ? `, and prices of the same homes resold ${v.hpi_change >= 0 ? 'rose' : 'fell'} ${Math.abs(v.hpi_change).toFixed(1)}% over the year` : ''}.` : '',
     ownCost ? `With a typical down payment, owning costs about ${money(ownCost)} a month, and takes a household income of about ${money(needInc)}.` : '',
   ] : [
-    `${c.label} has about ${nf.format(v.pop)} people (${v.pop_growth >= 0 ? 'up' : 'down'} ${Math.abs(v.pop_growth).toFixed(1)}% last year)${v.vacancy != null ? ` and a rental vacancy rate of ${v.vacancy.toFixed(1)}%` : ''}.`,
-    rentI ? `HUD's Fair Market Rent for a ${['studio', '1-bedroom', '2-bedroom', '3-bedroom', '4-bedroom'][bd]} is ${money(rentI)} a month; against the typical purchase price of ${money(price)}, that is a ${fmt(Y, 'pct')} gross yield.` : '',
-    FL != null ? `Bought with 25% down at an investor rate, the typical home would ${FL >= 0 ? 'earn' : 'lose'} about ${money(Math.abs(FL))} a month after vacancy (${+vacP.toFixed(1)}%), upkeep and management (${mgP}%), tax and insurance.` : '',
+    v.pop ? `${c.label} ${popTxt}${v.vacancy != null ? ` and a rental vacancy rate of ${v.vacancy.toFixed(1)}%` : ''}.` : '',
+    rentI ? `HUD's Fair Market Rent for a ${['studio', '1-bedroom', '2-bedroom', '3-bedroom', '4-bedroom'][bd]} is ${money(rentI)} a month${price && Y != null ? `; against the typical purchase price of ${money(price)}, that is a ${fmt(Y, 'pct')} gross yield` : ''}.` : '',
+    FL != null && !hm ? `Bought with 25% down at an investor rate, the typical home would ${FL >= 0 ? 'earn' : 'lose'} about ${money(Math.abs(FL))} a month after vacancy (${+vacP.toFixed(1)}%), upkeep and management (${mgP}%), tax and insurance.` : '',
   ]).filter(Boolean).join(' ');
 
   const glance = `<h3>The market at a glance</h3>
     <div class="kgrid">${k('Typical purchase price', price, 'usd', 'price_med', 'pricier', 'cheaper')}${k('Home prices (FHFA, 1 yr)', v.hpi_change, 'spct', 'hpi_change', 'rising faster', 'rising slower')}${k('Population change (1 yr)', v.pop_growth, 'spct', 'pop_growth', 'faster', 'slower')}${k('Household income', v.income, 'usd', 'income')}
       ${k('Unemployment', v.unemployment, 'pct', 'unemployment')}${(() => { const r = [0, 1, 2, 3, 4].map(b => v[`fmr_${b}br`]).filter(x => x); return r.length ? `<div><span>HUD rents, studio to 4 beds <span class="yr">${HUDY}</span></span><b style="font-size:17px">$${nf.format(Math.min(...r))}–$${nf.format(Math.max(...r))}</b>${v.fmr_2br ? `<span class="cmp">2 beds: $${nf.format(v.fmr_2br)}</span>` : ''}</div>` : k('HUD rents', null, 'usd'); })()}${k('School rating (1–10)', v.school_score, 'n1', 'school_score', 'better', 'worse')}${v.tax_buy ? `<div><span>Property tax rate</span><b>${fmt(taxRate(v), 'pct2')}</b><span class="cmp">new buyers' rate (Prop 13)</span></div>` : v.tax_cap ? `<div><span>Property tax rate</span><b>${fmt(v.prop_tax_rate, 'pct2')}</b><span class="cmp hi">new buyers often pay more</span></div>` : k('Property tax rate', v.prop_tax_rate, 'pct2', 'prop_tax_rate')}</div>`;
 
-  const hdr = `<div class="ph"><span class="logo"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#1e40af"/><path d="M14 20l11-5 14 5 11-5v29l-11 5-14-5-11 5z" fill="none" stroke="#e8eefc" stroke-width="3.5" stroke-linejoin="round"/><path d="M25 15v29M39 20v29" stroke="#9db4ef" stroke-width="3.5"/></svg>Open Housing Atlas</span>
-      <div class="who">Prepared by <span contenteditable="true" spellcheck="false">${esc((window.OHA && window.OHA.name) || 'Your name')}</span></div></div>`;
-  const hdr2 = hdr.replace(/<div class="who">[\s\S]*?<\/div><\/div>$/, '</div>');
-  const foot = n => `<div class="foot"><span>Sources: CFPB mortgage data (HMDA, 2025), U.S. Census Bureau (population, American Community Survey), U.S. Bureau of Labor Statistics, HUD Fair Market Rents, Department of Defense housing allowance, FHFA, IRS migration, U.S. Department of Education. For information only: not financial, investment or real-estate advice. Estimates and scores are based on past data and can be wrong. Terms: openhousingatlas.com/terms</span><span>openhousingatlas.com · page ${n} of 2</span></div>`;
+  const hdr = `<div class="ph"><span class="logo"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#1e40af"/><path d="M14 20l11-5 14 5 11-5v29l-11 5-14-5-11 5z" fill="none" stroke="#e8eefc" stroke-width="3.5" stroke-linejoin="round"/><path d="M25 15v29M39 20v29" stroke="#9db4ef" stroke-width="3.5"/></svg>Open Housing Atlas</span></div>`;
+  const foot = (n, more) => `<div class="foot"><span>Sources: ${more || ''}CFPB mortgage data (HMDA, 2025), U.S. Census Bureau (population, American Community Survey), U.S. Bureau of Labor Statistics, HUD Fair Market Rents, Department of Defense housing allowance, FHFA, IRS migration, U.S. Department of Education. For information only: not financial, investment or real-estate advice. Estimates and scores are based on past data and can be wrong. Terms: openhousingatlas.com/terms</span><span>openhousingatlas.com · page ${n} of 2</span></div>`;
   const top = `${hdr}
-    <h2>${esc(c.label)}</h2><p class="sub">${isBuy ? 'Home buyer’s report' : 'Investor’s report'} · ${today}${c.zip ? ` · in ${esc(c.county.label)}` : ''}</p>
+    <h2>${hm ? 'The area: ' : ''}${esc(c.label)}</h2><p class="sub">${isBuy ? 'Home buyer’s report' : 'Investor’s report'} · ${today}${c.zip ? ` · in ${esc(c.county.label)}` : ''}</p>
     ${c.zip ? `<div class="zipnote">Only this ZIP code's own numbers, compared with other ${esc(c.s)} ZIPs. Figures the government publishes only for counties or larger areas are left out.${c.hmda ? '' : ' <b>Fewer than 20 home-purchase mortgages were made here last year</b>, too few for a reliable ZIP price, loan or buyer figures, so those are left out too.'}</div>` : ''}
     <div class="plain">${esc(sum)}</div>
     ${glance}`;
@@ -1878,13 +2017,19 @@ async function renderReport(c) {
     </table>`}
     <div class="grow"></div>${foot(1)}
   </div>
-  <div class="sheet">${hdr2}
+  <div class="sheet">${hdr}
     <div class="sect buy">✅ Before you buy: what the numbers say</div>
     <ul class="checks" style="margin-bottom:6px">${buyChecks}</ul>
     <div class="twocol" style="grid-template-columns:1fr 1fr">${`<div>${living}</div><div>${risks}</div>`}</div>
     <div class="grow"></div>
     <p class="note" style="margin:8px 0 0">How the estimates work: price, loan, down payment and rate are the medians of last year's home-purchase mortgages here (HMDA). Insurance is estimated at 0.5% of the price a year; check real quotes.</p>
     ${foot(2)}
+  </div>`;
+    // a home's report: page 1 has the math for the home itself, so the area fits on one page without the typical home's
+    if (hm) html = `<div class="sheet ra">${top}
+    ${buyChecks ? `<div class="sect buy">✅ Before you buy: what the numbers say</div><ul class="checks">${buyChecks}</ul>` : ''}
+    <div class="twocol" style="grid-template-columns:1fr 1fr"><div>${living}</div><div>${risks}</div></div>
+    <div class="grow"></div>${foot(2)}
   </div>`;
   } else {
     const invChecks = [
@@ -1916,7 +2061,7 @@ async function renderReport(c) {
     </table>
     <div class="grow"></div>${foot(1)}
   </div>
-  <div class="sheet">${hdr2}
+  <div class="sheet">${hdr}
     <div class="sect inv">🔑 Rental demand: what the numbers say</div>
     <ul class="checks" style="margin-bottom:6px">${invChecks}</ul>
     <div class="twocol" style="grid-template-columns:1fr 1fr"><div>
@@ -1931,8 +2076,18 @@ async function renderReport(c) {
     <p class="note" style="margin:8px 0 0">How the estimates work: price and rate are the medians of last year's home-purchase mortgages here (HMDA); investor loans are assumed 0.75 points higher. Insurance is estimated at 0.5% of the price a year; check real quotes.</p>
     ${foot(2)}
   </div>`;
+    if (hm) html = `<div class="sheet ra">${top}
+    ${invChecks ? `<div class="sect inv">🔑 Rental demand: what the numbers say</div><ul class="checks">${invChecks}</ul>` : ''}
+    <div class="twocol" style="grid-template-columns:1fr 1fr"><div><div class="sect inv">💵 Rents here</div><table>
+        ${BEDS_LONG.map((l, i) => `<tr><td>HUD Fair Market Rent, ${l} <span class="yr">${HUDY}</span></td><td>${money(v[`fmr_${i}br`])}</td></tr>`).join('')}
+        <tr><td>Rental vacancy <span class="yr">${ACSY}</span></td><td>${fmt(v.vacancy, 'pct')}</td></tr>
+        <tr><td>Renters spending 30%+ on rent <span class="yr">${ACSY}</span></td><td>${fmt(v.rent_burden, 'pct')}</td></tr></table></div>
+      <div>${risks}</div></div>
+    <p class="note" style="margin:8px 0 0">${META.hud ? `${HUDY}: HUD’s fiscal year ${META.hud}. ` : ''}${META.acs ? `${ACSY}: American Community Survey, 5 years ending ${META.acs}.` : ''}</p>
+    <div class="grow"></div>${foot(2)}
+  </div>`;
   }
-  document.getElementById('paper').innerHTML = html;
+  document.getElementById('paper').innerHTML = (hm ? repHomeSheet(hm, hdr, foot, isBuy, today) : '') + html;
   fitPaper();
 }
 function fitPaper() {
@@ -1944,29 +2099,27 @@ function fitPaper() {
 addEventListener('resize', fitPaper);
 document.getElementById('paper').addEventListener('click', e => {
   const b = e.target.closest('[data-beds]'); if (!b || b.disabled || !repPlace) return;
-  // keep the agent's typed name and company when the report redraws
-  const who = [...document.querySelectorAll('.who [contenteditable]')].map(x => x.textContent);
-  repBeds = +b.dataset.beds; renderReport(repPlace).then(() => document.querySelectorAll('.who [contenteditable]').forEach((x, i) => { if (who[i]) x.textContent = who[i]; }));
+  repBeds = +b.dataset.beds; renderReport(repPlace);
 });
-const keepWho = fn => { const who = [...document.querySelectorAll('.who [contenteditable]')].map(x => x.textContent); fn(); renderReport(repPlace).then(() => document.querySelectorAll('.who [contenteditable]').forEach((x, i) => { if (who[i % 2]) x.textContent = who[i % 2]; })); };
+const reDraw = fn => { fn(); renderReport(repPlace); };
 document.getElementById('paper').addEventListener('change', e => {
   const i = e.target.closest('[data-pin]'); if (!i || !repPlace) return;
   const x = Math.min(+i.max, Math.max(0, parseFloat(i.value)));
   if (isNaN(x)) return;
-  keepWho(() => { if (i.dataset.pin === 'vac') repVac = x; else repMgmt = x; });
+  reDraw(() => { if (i.dataset.pin === 'vac') repVac = x; else repMgmt = x; });
 });
-document.getElementById('paper').addEventListener('click', e => { if (e.target.closest('[data-pin-reset]')) keepWho(() => { repVac = null; repMgmt = 15; }); });
+document.getElementById('paper').addEventListener('click', e => { if (e.target.closest('[data-pin-reset]')) reDraw(() => { repVac = null; repMgmt = 15; }); });
 document.querySelector('.rtype').addEventListener('click', e => {
   const b = e.target.closest('[data-rtype]'); if (!b || !repPlace) return;
   repType = b.dataset.rtype;
   document.querySelectorAll('.rtype button').forEach(x => x.classList.toggle('on', x === b));
-  const who = [...document.querySelectorAll('.who [contenteditable]')].map(x => x.textContent);
-  renderReport(repPlace).then(() => document.querySelectorAll('.who [contenteditable]').forEach((x, i) => { if (who[i % 2]) x.textContent = who[i % 2]; }));
+  renderReport(repPlace);
 });
 document.getElementById('repPick').addEventListener('change', async e => {
-  const q = e.target.value.trim(), z = (q.match(/\b\d{5}\b/) || [])[0];
-  if (z) { e.target.disabled = true; const c = await loadZipPlace(z).catch(() => null); e.target.disabled = false; if (c) { repBeds = 3; renderReport(c); } else alert('No data for ZIP ' + z); return; }
-  const c = byName[q]; if (c && c.lvl !== 'us') { repBeds = 3; renderReport(c); }
+  const q = e.target.value.trim(); if (cpIsHome(q)) { repBeds = 3; repFromAddress(q); return; }
+  const z = (q.match(/\b\d{5}\b/) || [])[0];
+  if (z) { e.target.disabled = true; const c = await loadZipPlace(z).catch(() => null); e.target.disabled = false; if (c) { repBeds = 3; repFor(c); } else alert('No data for ZIP ' + z); return; }
+  const c = byName[q]; if (c && c.lvl !== 'us') { repBeds = 3; repFor(c); }
 });
 
 // ---------- place suggestions while typing (report, outlook scores, Top markets "Find a place") ----------
@@ -1976,19 +2129,27 @@ function attachSuggest(input, opts) {
   input.removeAttribute('list'); // (replaces the browser's plain list)
   const box = document.createElement('div'); box.className = 'sugg'; box.hidden = true; box.setAttribute('role', 'listbox');
   document.body.appendChild(box);
-  let items = [], at = -1, t;
+  let items = [], at = -1, t, foot = '', turn = 0, chosen = null, busy = false, want = false;
   const kindOf = c => c.lvl === 'us' ? 'Country' : c.lvl === 'state' ? 'State' : c.lvl === 'metro' ? 'Metro area' : 'County';
   const mark = (label, q) => { const i = label.toLowerCase().indexOf(q); return i < 0 ? esc(label) : esc(label.slice(0, i)) + '<b>' + esc(label.slice(i, i + q.length)) + '</b>' + esc(label.slice(i + q.length)); };
   const place = () => { const r = input.getBoundingClientRect(); box.style.left = (r.left + scrollX) + 'px'; box.style.top = (r.bottom + scrollY + 6) + 'px'; box.style.width = Math.max(r.width, 300) + 'px'; };
-  const hide = () => { box.hidden = true; at = -1; };
+  const hide = () => { box.hidden = true; at = -1; turn++; clearTimeout(t); if (opts.stop) opts.stop(); };
   const show = () => {
-    if (!items.length) { hide(); return; }
-    box.innerHTML = items.map((it, i) => `<div class="sg${i === at ? ' on' : ''}" role="option" data-i="${i}"><span>${it.html}</span><em>${it.kind}</em></div>`).join('');
+    if (!items.length && !foot && !busy) { box.hidden = true; at = -1; return; }
+    box.innerHTML = items.map((it, i) => `<div class="sg${i === at ? ' on' : ''}" role="option" data-i="${i}"><span>${it.html}</span><em>${it.kind}</em></div>`).join('') + (busy ? '<p class="sg-foot"><i class="ld-spin" aria-hidden="true"></i>Searching public records…</p>' : foot ? `<p class="sg-foot">${foot}</p>` : '');
     place(); box.hidden = false;
   };
+  // An address: opts.find lists homes as each area answers. want: Enter was pressed before the list was ready
+  const ask = () => { at = -1; const mine = ++turn; return !!opts.find && opts.find(input.value, r => {
+    if (mine !== turn || document.activeElement !== input) return;
+    const on = items[at] && items[at].value; items = r.items; foot = r.foot; busy = !!r.busy; at = on ? items.findIndex(x => x.value === on) : -1;
+    if (want && !busy) { want = false; if (r.sure && items.length === 1 && !items[0].more) { pick(0); return; } if (!items.length || !r.sure) { const v = input.value; hide(); opts.onPick(v); return; } foot = 'More than one home matches. Pick yours.'; }
+    show();
+  }); };
   async function update() {
     const raw = input.value.trim(), q = raw.toLowerCase();
-    at = -1;
+    busy = false; foot = ''; if (ask()) return; // (addresses: suggest.js)
+    if (opts.find && opts.find(input.value, r => { if (mine !== turn || document.activeElement !== input) return; const on = items[at] && items[at].value; items = r.items; foot = r.foot; at = on ? items.findIndex(x => x.value === on) : -1; show(); })) return; // (addresses: suggest.js)
     if (/^\d{1,5}$/.test(q)) {
       if (q.length < 3) { items = []; show(); return; }
       ZIPIDX ||= await fetch(LIVE + '/data/zip/index.json').then(r => r.json()).catch(() => null);
@@ -2001,22 +2162,27 @@ function attachSuggest(input, opts) {
     } else items = [];
     show();
   }
-  const pick = i => { const it = items[i]; if (!it) return; input.value = it.value; hide(); opts.onPick(it.value); };
+  const pick = i => { const it = items[i]; if (!it) return; input.value = it.value; hide(); if (it.more) { input.focus(); update(); return; } chosen = it.value; opts.onPick(it.value); };
   input.setAttribute('autocomplete', 'off');
-  input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(update, 120); });
-  input.addEventListener('focus', () => { if (input.value.trim()) update(); });
+  input.addEventListener('input', () => { want = false; clearTimeout(t); t = setTimeout(update, 120); });
+  input.addEventListener('paste', () => setTimeout(() => { if (opts.find && /https?:|\s\d{5}\s*$/.test(input.value)) { clearTimeout(t); hide(); } })); // (a whole address or link: looked up at once)
+  input.addEventListener('focus', () => { if (input.value.trim() && input.value !== chosen) update(); });
   input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && at < 0) { want = true; if (!/\s\d{5}\s*$/.test(input.value)) { clearTimeout(t); if (ask()) { e.preventDefault(); e.stopImmediatePropagation(); return; } } want = false; hide(); return; }
     if (box.hidden) return;
+    if (!items.length && e.key !== 'Escape') return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; show(); }
-    else if (e.key === 'Enter' && at >= 0) { e.preventDefault(); pick(at); }
+    else if (e.key === 'Enter' && at >= 0) { e.preventDefault(); e.stopImmediatePropagation(); pick(at); }
     else if (e.key === 'Escape') hide();
   });
   box.addEventListener('mousedown', e => { const r = e.target.closest('[data-i]'); if (r) { e.preventDefault(); pick(+r.dataset.i); } });
   document.addEventListener('click', e => { if (e.target !== input && !box.contains(e.target)) hide(); });
   addEventListener('resize', () => { if (!box.hidden) place(); });
 }
+// Typing began before the page was ready: the place shown at the start must not replace it
+const keepTyped = (input, draw) => { const v = document.activeElement === input ? input.value : ''; draw(); if (v) { input.value = v; input._did = ''; input.dispatchEvent(new Event('input')); } };
 const fireChange = id => v => document.getElementById(id).dispatchEvent(new Event('change'));
-attachSuggest(document.getElementById('repPick'), { onPick: fireChange('repPick') });
+attachSuggest(document.getElementById('repPick'), { onPick: fireChange('repPick'), find: (v, show) => typeof cpSuggest === 'function' && cpSuggest(v, show), stop: () => { if (typeof cpSuggestEnd === 'function') cpSuggestEnd(); } });
 attachSuggest(document.getElementById('scorePick'), { us: true, onPick: fireChange('scorePick') });
 attachSuggest(document.getElementById('tmFind'), { states: false, minPop: 20000, onPick: () => renderTop() });
 
@@ -2102,7 +2268,7 @@ document.getElementById('wList').addEventListener('click', e => {
   const i = +row.dataset.w, c = document.getElementById('wList')._p[i];
   if (b.dataset.wa === 'rm') { const W = wLoad(); W.splice(i, 1); wSave(W); renderWatch(); return; }
   if (!c) return;
-  if (b.dataset.wa === 'score') { showTab('score'); renderScore(c); renderTopLists(); } else { showTab('report'); repBeds = 3; renderReport(c); }
+  if (b.dataset.wa === 'score') { showTab('score'); renderScore(c); renderTopLists(); } else { showTab('report'); repBeds = 3; repFor(c); }
   scrollTo({ top: 0 });
 });
 document.getElementById('wCsv').addEventListener('click', async () => {
@@ -2180,7 +2346,7 @@ function hmStart() {
     if (go === 'score') renderScore(c);
     if (go === 'buyrent' && typeof renderBR === 'function') renderBR(c);
     if (go === 'deal' && typeof renderDeal === 'function') renderDeal(c);
-    if (go === 'report') renderReport(c);
+    if (go === 'report') repFor(c);
     showTab(go); scrollTo(0, 0);
   });
   document.addEventListener('oha-account', () => { const f = ((window.OHA || {}).name || '').trim().split(/\s+/)[0]; hello.textContent = f ? `Welcome back, ${f}` : 'Welcome back'; });
@@ -2251,9 +2417,11 @@ function lpSetup() {
   renderScore(travis); renderReport(travis);
   wBadge();
   hmStart();
+  if (location.hash === '#check') history.replaceState(null, '', '#deal');
   showTab(['home', 'top', 'score', 'buyrent', 'deal', 'report', 'watch'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home');
   if (typeof brStart === 'function') brStart(travis); // 🏠 Buy or rent (buyrent.js): a place from the map's link, else Travis County
   if (typeof dealStart === 'function') dealStart(travis); // 🧮 Deal analyzer (deal.js)
+  if (typeof cpStart === 'function') cpStart(); // a specific home's value, inside the Deal analyzer (property.js)
 })();
 </script>
 
@@ -2274,6 +2442,10 @@ function lpSetup() {
 
 <script src="/premium/buyrent.js"></script>
 <script src="/premium/deal.js"></script>
+<script src="/premium/areas.js"></script>
+<script src="/premium/extras.js"></script>
+<script src="/premium/property.js"></script>
+<script src="/premium/suggest.js"></script>
 <script src="/premium/config.js"></script>
 <script type="module">
 // ---------- accounts (Supabase email-link sign-in) ----------
@@ -2338,7 +2510,7 @@ if (!cfg.url || !cfg.key || /PASTE/i.test(cfg.key)) {
       document.getElementById('acctOut').onclick = async () => { await sb.auth.signOut(); };
       document.getElementById('acctName').onclick = async e => {
         e.preventDefault(); showM(false);
-        const v = prompt('Your name (shown at the top of the page and on your printable reports):', nm);
+        const v = prompt('Your name (shown at the top of the page):', nm);
         if (v === null) return;
         const name = v.replace(/[<>]/g, '').trim().slice(0, 60);
         const { error } = await sb.auth.updateUser({ data: { name } });
