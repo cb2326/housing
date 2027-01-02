@@ -23,7 +23,7 @@
 // Added Jan 2027, same test on sales since June 2026, half within: Portland, OR houses 7.6% (2,497), Vancouver, WA houses 6.1% (1,109), townhouses 6.8% (60),
 // condos 8.5% (87), Chesterfield County, VA 6.1% (1,632), Sarasota County, FL houses 8.1% (1,891), Delaware County, OH houses 7.7% (696), condos 5.4% (130).
 // Left out: Philadelphia 15-19%, Cleveland 15.7%, Toledo 13.3%, Connecticut 12%, Greensboro 10.9%; Weld County, CO (its terms say internal use only).
-// Streets and pools: extras.js.
+// Streets and pools: extras.js. 16 more counties, added Jan 2027: counties.js.
 // B: with the assessed value; B0: without one (a new home). share: how much the last sale counts at 0-5, 6-8, 9-12, 13-18, 19+ years old (0-1 counts
 // for half: a judgment, as the few homes resold that fast were mostly flips). r5, r7: half-width that held 5 and 7 in 10 real prices.
 const CP_KIND = {
@@ -290,11 +290,11 @@ const CP_AREAS = {
 };
 const cpAreasOf = (c, zip) => { const K = Object.keys(CP_AREAS), own = K.filter(k => CP_AREAS[k].is(c)); return [...own, ...K.filter(k => !own.includes(k) && (CP_AREAS[k].zips || []).includes(zip))]; }; // (zips: partly in the area, but filed under the next county; the home's own county is tried first)
 // An address with no ZIP code: which records to try
-const CP_STS = { DC: 'D\\.?C\\.?|NW|NE|SW|SE|Northwest|Northeast|Southwest|Southeast', MD: 'MD|Maryland', NC: 'NC|North Carolina', MN: 'MN|Minnesota', CO: 'CO|Colorado', FL: 'FL|Florida', OH: 'OH|Ohio', NY: 'NY|New York', OR: 'OR|Oregon', WA: 'WA|Washington', VA: 'VA|Virginia' };
+const CP_STS = { DC: 'D\\.?C\\.?|NW|NE|SW|SE|Northwest|Northeast|Southwest|Southeast', MD: 'MD|Maryland', NC: 'NC|North Carolina', MN: 'MN|Minnesota', CO: 'CO|Colorado', FL: 'FL|Florida', OH: 'OH|Ohio', NY: 'NY|New York', OR: 'OR|Oregon', WA: 'WA|Washington', VA: 'VA|Virginia', IL: 'IL|Illinois', PA: 'PA|Pennsylvania', SC: 'SC|South Carolina', TN: 'TN|Tennessee' };
 const cpAreasBy = s => { const t = Object.keys(CP_STS).find(k => new RegExp(`\\b(${CP_STS[k]})\\s*$`, 'i').test(s.trim())); return t ? Object.keys(CP_AREAS).filter(k => CP_AREAS[k].st === t) : []; };
 // No ZIP code typed: the city must match too, or a street in another city could be taken for it
 const cpCityKey = s => String(s || '').toUpperCase().replace(/\bSAINT\b/g, 'ST').replace(/[^A-Z]/g, '');
-const cpCityOk = (key, a, typed) => !(CP_AREAS[key].all || CP_AREAS[key].city) || [a.city, a.post].some(q => q && cpCityKey(typed).replace(/(NC|NORTHCAROLINA|MN|MINNESOTA|CO|COLORADO|FL|FLORIDA|OH|OHIO|NY|NEWYORK|OR|OREGON|WA|WASHINGTON|VA|VIRGINIA)$/, '').endsWith(cpCityKey(q)));
+const cpCityOk = (key, a, typed) => !(CP_AREAS[key].all || CP_AREAS[key].city) || [a.city, a.post].some(q => q && cpCityKey(typed).replace(/(NC|NORTHCAROLINA|MN|MINNESOTA|CO|COLORADO|FL|FLORIDA|OH|OHIO|NY|NEWYORK|OR|OREGON|WA|WASHINGTON|VA|VIRGINIA|IL|ILLINOIS|PA|PENNSYLVANIA|SC|SOUTHCAROLINA|TN|TENNESSEE)$/, '').endsWith(cpCityKey(q)));
 const cpAreaAt = a => cpTitle(a.ad).replace(/\b(Nw|Ne|Sw|Se)\b/g, m => m.toUpperCase()) + (a.un ? ` #${a.un}` : '');
 // Homes sold nearby: 6 months at most, near first; further out or up to 12 months only when there are too few
 async function cpAreaNear(key, a) {

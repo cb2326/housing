@@ -657,7 +657,7 @@ if (!/^https?:$/.test(location.protocol)) {
   .cp-ex .dl-beds { grid-template-columns: repeat(3, 1fr); } .cp-ex .dl-beds.cp-two { grid-template-columns: repeat(2, 1fr); } .cp-ex .dl-beds[hidden] { display: none; } .cp-ex .dl-beds button { white-space: nowrap; } .cp-ex small { display: block; margin-top: 6px; font-size: 12px; line-height: 1.5; color: #6b7280; }
   #cpMean em { display: block; margin-top: 6px; font-style: normal; font-size: 11.5px; } .cp-hero .cp-when { margin-top: 6px; font-size: 12.5px; color: #9fb0c8; }
   .cp-note:empty { display: none; } .cp-note { margin: 12px 4px 0 !important; font-size: 13.5px !important; color: #e8edf5 !important; }
-  .cp-empty { background: #fff; border: 1px dashed #d9d3c4; border-radius: 18px; padding: 34px 26px; text-align: center; color: var(--dl-soft); margin-bottom: 16px; } .cp-empty b { color: var(--dl-ink); } .cp-empty > b { font: 700 19px var(--slab); } .cp-empty p { margin: 8px auto 0; max-width: 440px; }
+  .cp-empty { background: #fff; border: 1px dashed #d9d3c4; border-radius: 18px; padding: 34px 26px; text-align: center; color: var(--dl-soft); margin-bottom: 16px; } .cp-empty b { color: var(--dl-ink); } .cp-places { max-width: 560px; margin: 14px auto 16px; font-size: 14px; } .cp-places summary { cursor: pointer; font-weight: 600; color: var(--dl-ink); } .cp-places ul { text-align: left; margin: 10px 0 0; padding-left: 20px; line-height: 1.55; } .cp-empty > b { font: 700 19px var(--slab); } .cp-empty p { margin: 8px auto 0; max-width: 440px; }
   .cp-btn { margin-top: 16px; border: 0; background: var(--dl-navy); color: #fff; border-radius: 999px; padding: 11px 20px; font: 600 14px var(--sans); cursor: pointer; }
   .cp-hero .dl-big { font-size: 32px; margin: 4px 0 8px; } .cp-k { display: block; margin-top: 14px; font-size: 12px; color: #9fb0c8; }
   .cp-scale { grid-column: 1 / -1; position: relative; height: 10px; border-radius: 999px; background: rgba(255,255,255,.1); margin: 30px 0 4px; }
@@ -822,6 +822,13 @@ if (!/^https?:$/.test(location.protocol)) {
   .rtype button { color: var(--muted); }
   .rtype button:hover { color: var(--text); }
   .rtype button.on { background: #fff; color: var(--accent); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+  .rep-cond { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; }
+  .rep-cond[hidden], .rep-cond .cp-chips[hidden] { display: none; }
+  .rep-cond .cp-chips { margin-top: 0; }
+  .rep-cond > b { font-size: 13.5px; }
+  .rep-dn { font-size: 13.5px; color: var(--muted); }
+  .rep-dn input { width: 68px; padding: 7px 8px; margin: 0 3px; border: 1px solid var(--line, #d7dce5); border-radius: 9px; font: inherit; color: inherit; background: #fff; }
+  .rep-cond small { flex-basis: 100%; color: var(--muted); font-size: 12.5px; }
   .rep-tools .rep-print { background: var(--accent); border-color: var(--accent); box-shadow: 0 8px 18px -10px rgba(30, 64, 175, .8); border-radius: 999px; }
   .rep-tools .rep-print:hover { background: #1e3a8a; border-color: #1e3a8a; }
   #tab-report .paper-wrap { background: #e9edf4; border-radius: 20px; padding: 20px; }
@@ -1028,7 +1035,7 @@ if (!/^https?:$/.test(location.protocol)) {
   .lp-pts div b { display: block; color: var(--text); }
   .lp-pts i { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); font-style: normal; font-size: 18px; }
   /* FAQ */
-  .lp-faq { max-width: 780px; }
+  .lp-faq { max-width: 780px; } .lp-places { margin: 0 0 14px; padding-left: 18px; font-size: 14.5px; line-height: 1.55; } .lp-places + p { margin-top: 0; }
   .lp-faq details { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 0 18px; margin-bottom: 10px; }
   .lp-faq summary { cursor: pointer; list-style: none; padding: 16px 0; font-weight: 600; font-size: 15.5px; display: flex; justify-content: space-between; gap: 12px; }
   .lp-faq summary::-webkit-details-marker { display: none; }
@@ -1205,7 +1212,7 @@ try { if (!/access_token|error_description/.test(location.hash) && !/[?&]token_h
               <div class="lp-3">
                 <div class="lp-tile"><span>What it may be worth</span><b>$465,000</b><small>From 5 nearby sales</small></div>
                 <div class="lp-tile"><span>Fair price</span><b>$447K–$484K</b><small>Under is good, over is high</small></div>
-                <div class="lp-tile"><span>Monthly cash flow</span><b>−$793</b><small class="bad">If rented for $2,700</small></div>
+                <div class="lp-tile"><span>Monthly cash flow</span><b>−$942</b><small class="bad">If rented for $2,700</small></div>
               </div>
               <ul class="lp-why">
                 <li>Similar homes sold nearby, adjusted for size, age and date</li>
@@ -1279,7 +1286,7 @@ try { if (!/access_token|error_description/.test(location.hash) && !/[?&]token_h
         <h2>Good to know</h2>
         <div class="lp-faq">
           <details><summary>Do the free maps stay free?</summary><p>Yes. The US and Armenia maps stay free and open, with no sign-up. Premium adds the tools on this page and unlocks the 🔒 government data layers on the US map.</p></details>
-          <details><summary>Where can I look up a home by its address?</summary><p>Los Angeles County, New York City (one-family houses), Washington DC, Maryland, Denver, Miami-Dade, Raleigh (Wake County), the Twin Cities (not Minneapolis), Columbus OH (Franklin County), Delaware County OH, Portland OR, Vancouver WA (Clark County), Chesterfield County VA and Sarasota County FL. Some cover houses only, not condos. Anywhere else in the US, you can type the home's facts and nearby sales yourself.</p></details>
+          <details><summary>Where can I look up a home by its address?</summary><p>In 30 places so far, in 15 states and Washington DC:</p><ul class="lp-places"><li><b>California:</b> Los Angeles County</li><li><b>Colorado:</b> Denver and Broomfield</li><li><b>Florida:</b> Miami-Dade, Sarasota, Volusia (Daytona Beach) and Alachua (Gainesville) counties</li><li><b>Illinois:</b> Lake County (north of Chicago)</li><li><b>Maryland:</b> the whole state</li><li><b>Minnesota:</b> most of the Twin Cities, not Minneapolis</li><li><b>New York:</b> New York City, one-family houses</li><li><b>North Carolina:</b> Wake (Raleigh), Durham, Forsyth (Winston-Salem), Alamance (Burlington) and Iredell (Mooresville, Statesville) counties</li><li><b>Ohio:</b> Franklin (Columbus), Delaware and Fairfield (Lancaster) counties</li><li><b>Oregon:</b> the Portland area and Josephine County (Grants Pass)</li><li><b>Pennsylvania:</b> Montgomery County (near Philadelphia) and Cumberland County (Carlisle, Mechanicsburg)</li><li><b>South Carolina:</b> York County (Rock Hill, Fort Mill)</li><li><b>Tennessee:</b> Rutherford County (Murfreesboro)</li><li><b>Virginia:</b> Chesterfield, Fauquier (Warrenton) and Roanoke counties</li><li><b>Washington:</b> Clark County (Vancouver)</li><li><b>Washington, DC:</b> houses and row houses</li></ul><p>Some cover houses only, not condos. Anywhere else in the US, you can type the home's facts and nearby sales yourself.</p></details>
           <details><summary>How close are the home estimates?</summary><p>We tested them on homes that had already sold. Depending on the area and type of home, half of the estimates landed within about 4% to 12% of the real sale price, and half were further off. The page shows the result for your area. It can't see inside a home, and it isn't an appraisal.</p></details>
           <details><summary>Does Premium cover Armenia?</summary><p>Premium is for US places. The Armenia map is free, with all its data.</p></details>
           <details><summary>How do I sign in?</summary><p>With just your email: we send you a sign-in link, no password needed. Use the same email on your phone and computer.</p></details>
@@ -1429,6 +1436,8 @@ try { if (!/access_token|error_description/.test(location.hash) && !/[?&]token_h
       <p class="cp-note" id="repNote" role="status"></p>
     </div>
     <div class="rep-tools"><div class="rtype" role="group" aria-label="Report type"><button type="button" data-rtype="buy" class="on">🏠 Report for buyers</button><button type="button" data-rtype="inv">📈 Report for investors</button></div><button type="button" class="btn rep-print" onclick="print()">🖨️ Print or save as PDF</button></div>
+    <div class="rep-cond no-print" id="repCond" hidden><b>Condition</b><div class="rtype" role="group" aria-label="The home's condition, for this report"><button type="button" data-repcond="fix">Needs work</button><button type="button" data-repcond="avg">Average</button><button type="button" data-repcond="new">Remodeled</button></div><div class="cp-chips" id="repDone" role="group" aria-label="What was remodeled" hidden><button type="button" data-repdone="kit">Kitchen</button><button type="button" data-repdone="bath">Bathrooms</button><button type="button" data-repdone="floor">Floors and paint</button><button type="button" data-repdone="win">Windows</button><button type="button" data-repdone="roof">Roof</button><button type="button" data-repdone="hvac">Heating and AC</button></div><small id="repCondSay"></small></div>
+    <div class="rep-cond no-print" id="repDownBox" hidden><b>Down payment</b><div class="rtype" role="group" aria-label="Down payment, for this report"><button type="button" data-repdown="5">5%</button><button type="button" data-repdown="10">10%</button><button type="button" data-repdown="15">15%</button><button type="button" data-repdown="20">20%</button><button type="button" data-repdown="25">25%</button></div><label class="rep-dn">Other <input type="number" id="repDownIn" inputmode="decimal" min="0" max="100" step="0.5" aria-label="Another down payment, in percent">%</label><small id="repDownSay"></small></div>
     <div class="paper-wrap"><div class="paper" id="paper"></div></div>
   </section>
 
@@ -1772,7 +1781,7 @@ const pmt = (loan, ratePct, years = 30) => { const r = ratePct / 1200, n = years
 // Worked-out numbers, government data only (HMDA purchase prices and loans, Census taxes and rents, HUD rents)
 const BEDS = ['Studio', '1 bed', '2 beds', '3 beds', '4 beds'], BEDS_LONG = ['studio', '1 bedroom', '2 bedrooms', '3 bedrooms', '4 bedrooms'];
 const bedRent = (v, b) => v[`fmr_${b}br`] ?? (b === 3 ? v.rent_3br : b === 4 ? v.rent_4br : null);
-let repBeds = 3, repPlace = null, repType = 'buy', repVac = null, repMgmt = 15; // repVac null = the local vacancy rate (at least 5%) // the size picked in the report's HUD rent boxes
+let repBeds = 3, repPlace = null, repType = 'buy', repVac = null, repMgmt = 15, repDown = null; const DOWN = 20; /* % down in a report, unless the reader picks another */ // repVac null = the local vacancy rate (at least 5%) // the size picked in the report's HUD rent boxes
 // New buyers' property tax rate where long-time owners pay much less than a buyer will (California, Prop 13)
 const BUY_TAX = { CA: 1.25 };
 // States whose limits on yearly tax increases end when a home is sold: long-time owners pay less than a new buyer will
@@ -1794,7 +1803,7 @@ function deriveOne(v) {
         if (!ri) continue;
         const vac = Math.max(5, v.vacancy || 5) / 100;
         v['yield' + b] = ri * 12 / price * 100;
-        v['flow' + b] = ri * (1 - vac) - ri * 0.15 - pmt(price * 0.75, v.avg_rate + 0.75) - tax - ins;
+        v['flow' + b] = ri * (1 - vac) - ri * 0.15 - pmt(price * (1 - DOWN / 100), v.avg_rate + 0.75) - tax - ins;
         v['cap' + b] = (ri * 12 * (1 - vac) - ri * 12 * 0.15 - tax * 12 - ins * 12) / price * 100;
       }
     }
@@ -1877,15 +1886,44 @@ function redFlags(c) {
 // ---------- one home's report, from its address: the Deal analyzer (property.js) looks it up; its page comes first, the ZIP code's page after ----------
 let repHome = null, repSeek = 0; // {c, addr, L: the estimate, top: the monthly numbers, say: pool and street}; null: a place's report
 const repFor = c => { repHome = null; repSeek++; document.getElementById('repNote').textContent = ''; return renderReport(c); };
-function repUseHome() { // the home open in the Deal analyzer
-  const c = Object.getPrototypeOf(cpPlace);
-  repHome = { c, addr: cpPlace.addr || c.label, demo: cpPlace.demo, L: cpLast, est: dlEst, top: dlTop, say: cpAuto && cpLast.co && cpLast.co.auto ? cpExSay : {}, price: dlOwn.price != null ? dlOwn.price : dlPrice };
-  document.getElementById('repNote').textContent = 'To change the condition, pool, street, size or rent, do it in the Deal analyzer first. This report uses what’s set there.';
+// The report has its own condition: it's worked out with the analyzer's own sums, then the analyzer is put back as it was. want: {cond, done}, else what the analyzer shows
+function repUseHome(want) {
+  const c = Object.getPrototypeOf(cpPlace), on = (sel, k) => [...document.querySelectorAll(`#cpForm [data-${sel}].on`)].map(q => q.dataset[k]), was = { cond: on('cpcond', 'cpcond')[0] || 'avg', done: on('cpdone', 'cpdone') };
+  const set = s => { cpPress(s.cond); document.querySelectorAll('#cpForm [data-cpdone]').forEach(q => cpOn(q, s.done.includes(q.dataset.cpdone))); cpRender(); }, use = want || was, own = dlOwn.price != null && dlOwn.price !== dlPrice ? dlOwn.price : null; // own: a price the member typed
+  const mine = () => { if (own != null) { dlOwn.price = own; dlRender(); } };
+  if (want) { set(want); mine(); } else repDown = null; // opened from the analyzer, or a new address: its own down payment
+  const ok = cpLast && cpLast.e.mid && dlEst;
+  if (ok) repHome = { c, place: cpPlace, addr: cpPlace.addr || c.label, demo: cpPlace.demo, L: cpLast, est: dlEst, top: dlTop, say: cpAuto && cpLast.co && cpLast.co.auto ? Object.assign({}, cpExSay) : {}, price: dlOwn.price != null ? dlOwn.price : dlPrice, cond: cpEl('cpCond').hidden ? null : use };
+  if (want) { set(was); mine(); }
+  document.getElementById('repNote').textContent = repHome && repHome.cond ? 'Pick the condition below. To change the pool, street, size or rent, use the Deal analyzer first.' : 'To change the size, rent or repairs, use the Deal analyzer first.';
   return renderReport(c);
 }
+function repDownShow(c) {
+  const hm = repHome && repHome.c === c ? repHome : null, inv = repType === 'inv', box = document.getElementById('repDownBox'); box.hidden = !hm && !inv; if (box.hidden) return;
+  const dn = repDown ?? (hm ? hm.top.x.down : DOWN), set = [...box.querySelectorAll('[data-repdown]')];
+  set.forEach(q => { const on = +q.dataset.repdown === dn; q.classList.toggle('on', on); q.setAttribute('aria-pressed', on); });
+  document.getElementById('repDownIn').value = set.some(q => +q.dataset.repdown === dn) ? '' : dn;
+  document.getElementById('repDownSay').textContent = `${inv ? 'Loans for rentals usually need 15% to 25% down. ' : ''}${dn < 20 ? 'Under 20% down, lenders usually add mortgage insurance. It’s not counted here.' : ''}`;
+}
+document.getElementById('repDownBox').addEventListener('click', e => { const b = e.target.closest('[data-repdown]'); if (b && repPlace) { repDown = +b.dataset.repdown; renderReport(repPlace); } });
+document.getElementById('repDownIn').addEventListener('change', e => { const x = parseFloat(e.target.value); if (!repPlace) return; if (!isNaN(x)) repDown = Math.min(100, Math.max(0, x)); renderReport(repPlace); });
+function repCondShow() { // the buttons above the page
+  const s = repHome && repHome.cond, box = document.getElementById('repCond'); box.hidden = !s; if (!s) return;
+  const press = (q, on) => { q.classList.toggle('on', on); q.setAttribute('aria-pressed', on); };
+  box.querySelectorAll('[data-repcond]').forEach(q => press(q, q.dataset.repcond === s.cond)); box.querySelectorAll('[data-repdone]').forEach(q => press(q, s.done.includes(q.dataset.repdone)));
+  document.getElementById('repDone').hidden = s.cond !== 'new';
+  const A = repHome.L.A;
+  document.getElementById('repCondSay').textContent = `${{ fix: repHome.L.x.fix ? 'Takes off the repair cost typed in the Deal analyzer.' : 'Worn or outdated kitchen or baths, or a big repair is due. Similar homes in that shape sell for about 12% less.', avg: 'Clean, and everything works. No big repairs are due.', new: 'Turn on only what was redone after it last sold, in the last 3 years.' }[s.cond]}${s.cond !== 'avg' && A ? ` The amounts come from Los Angeles sales; we haven’t tested them in ${A.name}.` : ''}${repType !== 'inv' ? '' : repHome.top.cp == null ? ' The rent is the one you typed in the Deal analyzer, so it stays the same.' : repHome.top.cp ? ` Rent changes less than the price: about ${Math.abs(repHome.top.cp).toFixed(0)}% ${repHome.top.cp < 0 ? 'less' : 'more'} (our estimate).` : ''}`;
+}
+document.getElementById('repCond').addEventListener('click', async e => {
+  const k = e.target.closest('[data-repcond]'), d = e.target.closest('[data-repdone]'); if (!(k || d) || !repHome || !repHome.cond) return;
+  const s = { cond: k ? k.dataset.repcond : repHome.cond.cond, done: d ? (repHome.cond.done.includes(d.dataset.repdone) ? repHome.cond.done.filter(q => q !== d.dataset.repdone) : [...repHome.cond.done, d.dataset.repdone]) : repHome.cond.done };
+  const dn = repDown; if (repHome.place !== cpPlace) await repFromAddress(repHome.addr); repDown = dn; // another home is open in the analyzer now
+  if (repHome && repHome.cond) repUseHome(s);
+});
 async function repFromAddress(v) {
   const mine = ++repSeek, note = document.getElementById('repNote'), paper = document.getElementById('paper'); note.textContent = '';
-  paper.innerHTML = `<div class="sheet">${cpLoading(...CP_WAIT)}</div>`; fitPaper(); repPlace = null;
+  paper.innerHTML = `<div class="sheet">${cpLoading(...CP_WAIT)}</div>`; fitPaper(); repPlace = null; document.getElementById('repCond').hidden = true;
   document.getElementById('dlPick').value = v; await cpTake(); if (mine !== repSeek) return;
   if (cpPlace && !cpTok.load) {
     if (cpLast && cpLast.e.mid && dlEst) return repUseHome();
@@ -1896,11 +1934,11 @@ async function repFromAddress(v) {
   note.textContent = cpZip ? 'We don’t have that ZIP code. Check the address.' : 'We couldn’t place that address. Add its ZIP code at the end.';
 }
 function repHomeSheet(hm, hdr, foot, isBuy, today) {
-  const { e, co, x, A } = hm.L, { r, x: d } = hm.top, E = hm.est, K = co && CP_KIND[co.kind], S = hm.say, c = hm.c, price = hm.price || E.mid, ask = x.ask && price === x.ask;
+  const { e, co, x, A } = hm.L, t = hm.top, dn = repDown ?? t.x.down, d = { ...t.x, down: dn }, r = dn === t.x.down ? t.r : dlCalc(d, t.g), E = hm.est, K = co && CP_KIND[co.kind], S = hm.say, c = hm.c, price = hm.price || E.mid, ask = x.ask && price === x.ask;
   const own = r.pi + r.tax + r.ins + r.hoa, row = (l, v, n) => v ? `<tr><td>${l}${n ? `<span class="cmp">${n}</span>` : ''}</td><td>${v}</td></tr>` : '', m = n => k$(Math.round(n));
   const near = co && co.auto ? co.list.slice(0, Math.max(2, (isBuy ? 5 : 4) - [x.ask, x.fix, r.hoa].filter(Boolean).length)) /* so it stays on one printed page */ : [], gap = x.ask ? x.ask - E.mid : 0, cond = { avg: 'Average', fix: 'Needs work', new: 'Remodeled' }[x.cond];
   const close = !e.tested ? 'This is a rough estimate: it hasn’t been tested on homes like this one.' : K && K.tau ? (e.rough ? `Treat this one as rough: nearby homes like it sold for very different prices. In our test on ${nf.format(K.rough[0])} sales like this, half of the estimates were off by more than ${K.rough[1]}%.` : `In our test on ${nf.format(K.firm[0])} recent sales like this, half of the estimates were within about ${K.firm[1]}% of the sale price.`) : K ? `In our test on ${nf.format(K.test)} recent sales of ${K.n}, half of the estimates were within about ${K.near}% of the sale price.` : `In our test on 854 Los Angeles County sales, half of the estimates were within about ${co && co.top > Date.now() - 183 * 864e5 ? 9 : 10}% of the sale price.`;
-  const as = cpEl('cpCond').hidden ? '' : { avg: ', if it’s in average condition', fix: ', as a home that needs work', new: ', as a remodeled home' }[x.cond];
+  const as = !hm.cond ? '' : { avg: ', if it’s in average condition', fix: ', as a home that needs work', new: ', as a remodeled home' }[x.cond];
   const sum = `We estimate this home is worth about ${m(E.mid)} in ${today}${as}${x.sqft ? `. That’s ${m(E.mid / x.sqft)} a square foot` : ''}. A fair price would be ${m(E.lo)} to ${m(E.hi)}.${x.ask ? ` The asking price of ${m(x.ask)} is ${Math.abs(gap) < 1000 ? 'the same as our estimate' : `${m(Math.abs(gap))} ${gap > 0 ? 'above' : 'below'} our estimate`}.` : ''} ${isBuy ? `With ${d.down}% down, living in it would cost about ${m(own)} a month.` : `Rented for ${m(d.rent)} a month with ${d.down}% down, it would ${r.cf >= 0 ? 'earn' : 'lose'} about ${m(Math.abs(r.cf))} a month.`}`;
   return `<div class="sheet rh">${hdr}
     <h2>${esc(hm.addr)}</h2><p class="sub">${isBuy ? 'Home buyer’s report' : 'Investor’s report'} · ${today}${hm.demo ? ' · <b>made-up example</b>' : ''}</p>
@@ -1910,11 +1948,11 @@ function repHomeSheet(hm, hdr, foot, isBuy, today) {
       ${isBuy ? `<div><span>Income needed</span><b>${k$(cpRound(own * 12 / 0.3))}</b><em>so the monthly cost is 30% of pay</em></div>` : `<div><span>Monthly cash flow</span><b style="color:${r.cf >= 0 ? '#047857' : '#b91c1c'}">${sm$(Math.round(r.cf))}</b><em>${d.down}% down, rented for ${m(d.rent)}</em></div>`}</div>
     <div class="twocol" style="grid-template-columns:1fr 1fr"><div><h3>The home</h3><table>
         ${row('Size', x.sqft ? nf.format(x.sqft) + ' sq ft' : '')}${row('Bedrooms we used', x.beds === 0 ? 'Studio' : x.beds >= 5 ? '5+' : x.beds)}${row('Last sold', x.last && x.year ? `${m(x.last)} in ${x.year}` : '')}${row('Asking price', x.ask ? m(x.ask) : '')}
-        ${cpEl('cpCond').hidden ? '' : row('Condition we used', cond)}${row('Pool', S.pool)}${row('Street', S.street)}${row('Repairs taken off', x.fix ? m(x.fix) : '')}</table></div>
+        ${!hm.cond ? '' : row('Condition we used', cond)}${row('Pool', S.pool)}${row('Street', S.street)}${row('Repairs taken off', x.fix ? m(x.fix) : '')}</table></div>
       <div><h3>${isBuy ? 'Cost to live in it, per month' : 'As a rental, per month'}</h3><table class="calc">
-        ${isBuy ? `${row(`Mortgage, 30 years at ${d.rate}%`, m(r.pi), `${m(r.loan)} loan on ${ask ? 'the asking price' : price === E.mid ? 'our estimate' : 'your price'} of ${m(price)}, ${d.down}% down`)}${row('Property tax', m(r.tax))}${row('Home insurance', m(r.ins))}${row('HOA fee', r.hoa ? m(r.hoa) : '')}<tr class="tot"><td>Total</td><td>${m(own)}</td></tr>`
-    : `${row('Rent', m(d.rent))}${row(`Mortgage at ${d.rate}%, ${d.down}% down`, sm$(-Math.round(r.pi)))}${row('Property tax and insurance', sm$(-Math.round(r.tax + r.ins)))}${row('Repairs and upkeep', sm$(-Math.round(r.upk)))}${row('Vacancy and management', sm$(-Math.round(r.vac + r.mgt)))}${row('HOA fee', r.hoa ? sm$(-Math.round(r.hoa)) : '')}<tr class="tot"><td>Cash flow</td><td>${sm$(Math.round(r.cf))}</td></tr>${row('Cap rate (return before the loan)', pct(r.cap))}`}</table></div></div>
-    ${cond && !cpEl('cpCond').hidden ? `<p class="note" style="margin:7px 0 0"><b>“${cond}” condition</b> means ${{ avg: 'clean, and everything works. Kitchen and baths may be older; no big repairs are due.', fix: 'the kitchen or baths are worn or outdated, or a big repair is due.', new: 'it was recently remodeled.' }[x.cond]}</p>` : ''}
+        ${isBuy ? `${row(`Mortgage, 30 years at ${d.rate}%`, m(r.pi), `${m(r.loan)} loan on ${ask ? 'the asking price' : price === E.mid ? 'our estimate' : 'your price'} of ${m(price)}, ${d.down}% down${d.down < 20 ? '. Mortgage insurance is extra' : ''}`)}${row('Property tax', m(r.tax))}${row('Home insurance', m(r.ins))}${row('HOA fee', r.hoa ? m(r.hoa) : '')}<tr class="tot"><td>Total</td><td>${m(own)}</td></tr>`
+    : `${row('Rent', m(d.rent), t.cp ? `about ${Math.abs(t.cp).toFixed(0)}% ${t.cp < 0 ? 'less' : 'more'} than in average condition` : '')}${row(`Mortgage at ${d.rate}%, ${d.down}% down`, sm$(-Math.round(r.pi)))}${row('Property tax and insurance', sm$(-Math.round(r.tax + r.ins)))}${row('Repairs and upkeep', sm$(-Math.round(r.upk)))}${row('Vacancy and management', sm$(-Math.round(r.vac + r.mgt)))}${row('HOA fee', r.hoa ? sm$(-Math.round(r.hoa)) : '')}<tr class="tot"><td>Cash flow</td><td>${sm$(Math.round(r.cf))}</td></tr>${row('Cap rate (return before the loan)', pct(r.cap))}`}</table></div></div>
+    ${cond && hm.cond ? `<p class="note" style="margin:7px 0 0"><b>“${cond}” condition</b> means ${{ avg: 'clean, and everything works. Kitchen and baths may be older; no big repairs are due.', fix: 'the kitchen or baths are worn or outdated, or a big repair is due.', new: `recently redone${(hm.cond || { done: [] }).done.length ? `: ${hm.cond.done.map(q => ({ kit: 'kitchen', bath: 'bathrooms', floor: 'floors and paint', win: 'windows', roof: 'roof', hvac: 'heating and AC' })[q]).join(', ')}` : ''}.` }[x.cond]}</p>` : ''}
     ${near.length ? `<div class="sect buy">📍 Similar homes sold nearby <small>${near.length} best matches of ${co.n}</small></div><table class="rh-c"><thead><tr><th>Address</th><th>Size</th><th>Away</th><th>Sold</th><th>Sale price</th><th>Says this home is worth</th></tr></thead>
       ${near.map(q => `<tr><td>${esc(A ? q.at : cpTitle(q.at))}</td><td>${nf.format(q.s)} sq ft</td><td>${q.mi.toFixed(1)} mi</td><td>${q.rec ? cpMon(q.rec) : 'tax year ' + q.base}</td><td>${m(q.p)}</td><td>${m(cpRound(Math.exp(q.v)))}</td></tr>`).join('')}</table>` : ''}
     <p class="note" style="margin:10px 0 0"><b>How close is it?</b> ${close} ${hm.L.when} It can’t see inside the home or its view. It is not an appraisal: have an agent or appraiser look at the home before you make an offer.</p>
@@ -1924,20 +1962,20 @@ function repHomeSheet(hm, hdr, foot, isBuy, today) {
 async function renderReport(c) {
   useRef(c);
   const hm = repHome && repHome.c === c ? repHome : null;
-  document.getElementById('repPick').value = hm ? hm.addr : c.label;
+  document.getElementById('repPick').value = hm ? hm.addr : c.label; repCondShow(); repDownShow(c);
   const v = c.v;
   repPlace = c;
   const bd = repBeds, rentI = bedRent(v, bd), Y = v['yield' + bd];
   // the reader's own vacancy and upkeep/management percentages (defaults: local vacancy, at least 5%, and 15%)
   const vacDef = Math.max(5, v.vacancy || 5), vacP = repVac ?? vacDef, mgP = repMgmt;
-  const custom = repVac != null || repMgmt !== 15;
+  const dnP = repDown ?? (hm ? hm.top.x.down : DOWN), dnOwn = dnP !== DOWN, custom = repVac != null || repMgmt !== 15;
   let CAP = v['cap' + bd], FL = v['flow' + bd];
-  if (custom && rentI && v.price_med && v.avg_rate) {
+  if ((custom || dnOwn) && rentI && v.price_med && v.avg_rate) {
     const pr = v.price_med, tx = taxRate(v) / 100 * pr / 12, insM = pr * 0.005 / 12;
-    FL = rentI * (1 - vacP / 100) - rentI * mgP / 100 - pmt(pr * 0.75, v.avg_rate + 0.75) - tx - insM;
+    FL = rentI * (1 - vacP / 100) - rentI * mgP / 100 - pmt(pr * (1 - dnP / 100), v.avg_rate + 0.75) - tx - insM;
     CAP = (rentI * 12 * (1 - vacP / 100) - rentI * 12 * mgP / 100 - tx * 12 - insM * 12) / pr * 100;
   }
-  const cmpOwn = (k, x) => custom ? '<span class="cmp">with your percentages</span>' : cmpTag(k, x, 'better', 'worse');
+  const cmpOwn = (k, x) => dnOwn && !custom && /^flow/.test(k) ? '<span class="cmp">with your down payment</span>' : custom ? '<span class="cmp">with your percentages</span>' : cmpTag(k, x, 'better', 'worse');
   const price = v.price_med, rent3 = v.rent_3br ?? v.fmr_3br, rentSrc = v.rent_3br != null ? 'Census median rent, 3 bedrooms' : 'HUD Fair Market Rent, 3 bedrooms';
   const loan = price ? (v.ltv ? price * v.ltv / 100 : (v.loan_amt || price * 0.8)) : null, down = price && loan ? price - loan : null;
   const tax = price ? taxRate(v) / 100 * price / 12 : null, ins = price ? price * 0.005 / 12 : null;
@@ -1961,7 +1999,7 @@ async function renderReport(c) {
   ] : [
     v.pop ? `${c.label} ${popTxt}${v.vacancy != null ? ` and a rental vacancy rate of ${v.vacancy.toFixed(1)}%` : ''}.` : '',
     rentI ? `HUD's Fair Market Rent for a ${['studio', '1-bedroom', '2-bedroom', '3-bedroom', '4-bedroom'][bd]} is ${money(rentI)} a month${price && Y != null ? `; against the typical purchase price of ${money(price)}, that is a ${fmt(Y, 'pct')} gross yield` : ''}.` : '',
-    FL != null && !hm ? `Bought with 25% down at an investor rate, the typical home would ${FL >= 0 ? 'earn' : 'lose'} about ${money(Math.abs(FL))} a month after vacancy (${+vacP.toFixed(1)}%), upkeep and management (${mgP}%), tax and insurance.` : '',
+    FL != null && !hm ? `Bought with ${dnP}% down at an investor rate, the typical home would ${FL >= 0 ? 'earn' : 'lose'} about ${money(Math.abs(FL))} a month after vacancy (${+vacP.toFixed(1)}%), upkeep and management (${mgP}%), tax and insurance.` : '',
   ]).filter(Boolean).join(' ');
 
   const glance = `<h3>The market at a glance</h3>
@@ -2046,7 +2084,7 @@ async function renderReport(c) {
     <div class="big3">
       <div><span>Gross rent yield</span><b>${fmt(Y, 'pct')}</b><em>a year's rent ÷ price</em>${cmpTag('yield' + bd, Y)}</div>
       <div><span>Cap rate (estimate)</span><b>${fmt(CAP, 'pct')}</b><em>after vacancy, upkeep, tax, insurance</em>${cmpOwn('cap' + bd, CAP)}</div>
-      <div><span>Monthly cash flow</span><b style="color:${FL >= 0 ? '#047857' : '#b91c1c'}">${FL == null ? '—' : (FL >= 0 ? '+' : '−') + '$' + nf.format(Math.abs(Math.round(FL)))}</b><em>${price ? money(price * 0.25) + ' down (25%)' : '25% down'}, investor rate</em>${cmpOwn('flow' + bd, FL)}</div>
+      <div><span>Monthly cash flow</span><b style="color:${FL >= 0 ? '#047857' : '#b91c1c'}">${FL == null ? '—' : (FL >= 0 ? '+' : '−') + '$' + nf.format(Math.abs(Math.round(FL)))}</b><em>${price ? `${money(price * dnP / 100)} down (${dnP}%)` : `${dnP}% down`}, investor rate</em>${cmpOwn('flow' + bd, FL)}</div>
     </div>
     <table class="calc">
       <tr><td colspan="2" style="text-align:left;font-weight:400;padding-bottom:6px">HUD Fair Market Rent, per month <span class="yr">${HUDY}</span>
@@ -2055,7 +2093,7 @@ async function renderReport(c) {
       <tr><td>Rent used (${BEDS_LONG[bd]})</td><td>${money(rentI)}</td></tr>
       <tr><td>Less vacancy <label class="pin"><input type="number" data-pin="vac" min="0" max="50" step="0.5" value="${+vacP.toFixed(1)}" aria-label="Vacancy percentage">%</label>${repVac == null ? ` <span class="cmp">${v.vacancy != null && v.vacancy < 5 ? `local ${v.vacancy.toFixed(1)}%, 5% minimum` : 'local rate'}</span>` : ''}</td><td>${money(rentI ? -rentI * vacP / 100 : null)}</td></tr>
       <tr><td>Less upkeep and management <label class="pin"><input type="number" data-pin="mgmt" min="0" max="60" step="0.5" value="${mgP}" aria-label="Upkeep and management percentage">%</label>${custom ? ' <button type="button" class="pin-reset no-print" data-pin-reset>reset</button>' : ''}</td><td>${money(rentI ? -rentI * mgP / 100 : null)}</td></tr>
-      <tr><td>Less loan: 25% down on ${money(price)}${ct('price_med')}, ${v.avg_rate ? (v.avg_rate + 0.75).toFixed(2) : '—'}% investor rate</td><td>${money(price && v.avg_rate ? -pmt(price * 0.75, v.avg_rate + 0.75) : null)}</td></tr>
+      <tr><td>Less loan: ${dnP}% down on ${money(price)}${ct('price_med')}, ${v.avg_rate ? (v.avg_rate + 0.75).toFixed(2) : '—'}% investor rate</td><td>${money(price && v.avg_rate ? -pmt(price * (1 - dnP / 100), v.avg_rate + 0.75) : null)}</td></tr>
       <tr><td>Less property tax and insurance</td><td>${money(tax != null ? -(tax + ins) : null)}</td></tr>
       <tr class="tot"><td>Cash flow, per month</td><td>${money(FL)}</td></tr>
     </table>
@@ -2443,6 +2481,7 @@ function lpSetup() {
 <script src="/premium/buyrent.js"></script>
 <script src="/premium/deal.js"></script>
 <script src="/premium/areas.js"></script>
+<script src="/premium/counties.js"></script>
 <script src="/premium/extras.js"></script>
 <script src="/premium/property.js"></script>
 <script src="/premium/suggest.js"></script>

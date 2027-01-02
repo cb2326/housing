@@ -27,6 +27,7 @@ const SG_AREAS = {
   sarasota: { st: 'FL', get: async (no, p, s) => (await sgArc(CP_SA, `LOCN='${no}' AND LOCS LIKE '${p}%' AND STCD IN ('0100','0101')`, 'LOCN,LOCD,LOCS,LOCT,LOCCITY,LOCZIP', s)).map(o => ({ ad: [o.LOCN, o.LOCD, o.LOCS, o.LOCT].map(cpNoExtra).filter(Boolean).join(' '), un: '', city: o.LOCCITY || '', zip: sgZip(o.LOCZIP) })) },
   delaware: { st: 'OH', get: async (no, p, s) => (await sgArc(CP_DL, `${sgLike('ADDR1', no, p)} AND CLASS IN ('510','511','550')`, 'ADDR1,ADDR2', s)).map(o => { const t = /^(.*),\s*OH\s+(\d{5})/.exec(o.ADDR2 || '') || []; return { ...cpAdUn(cpNoExtra(o.ADDR1)), city: t[1] || '', zip: t[2] || '' }; }) }
 };
+for (const k in CP_AREAS) if (!SG_AREAS[k] && CP_AREAS[k].start) SG_AREAS[k] = { st: CP_AREAS[k].st, get: CP_AREAS[k].start }; // counties.js
 // "1634 s emer" -> {no: '1634', w: ['S', 'EMER'], core: 'EMER', unit: null, open: true}; null when there isn't enough to search yet
 function sgRead(raw) {
   const m = /^\s*(\d+(?:-\d+)?)\s+(.+)$/.exec(raw); if (!m || /https?:|www\.|\.(com|net)\//i.test(raw)) return null;

@@ -316,7 +316,7 @@ function cpRender() {
   const out = cpEl('cpOut'); if (!out || cpTok.load) return;
   const x = cpRead(), c = cpPlace, more = cpEl('cpMore'); more.innerHTML = '';
   document.querySelectorAll('#cpForm [data-cpneed]').forEach(l => l.classList.toggle('cp-miss', cpNum(l.querySelector('input').value) == null));
-  if (!c) { out.innerHTML = cpZip && cpPlace === null && cpTok.msg ? cpTok.msg : `<div class="cp-empty"><b>Type an address or paste a listing link to start</b><p>We fill in the facts for you in Los Angeles County, Maryland, Washington DC, Denver, and the Portland (Oregon), Vancouver (Washington), Miami, Columbus (Ohio) and Raleigh areas, most of the Twin Cities (not Minneapolis), Sarasota County (Florida) and Chesterfield County (Virginia), and for one-family houses in New York City. Anywhere else, include the ZIP code and type the facts in the boxes. The home doesn’t have to be for sale.</p><button type="button" class="cp-btn" data-cpdemo>See an example</button></div>`; return; }
+  if (!c) { out.innerHTML = cpZip && cpPlace === null && cpTok.msg ? cpTok.msg : `<div class="cp-empty"><b>Type an address or paste a listing link to start</b><p>We fill in the facts for you in the places below. Anywhere else, include the ZIP code and type the facts in the boxes. The home doesn’t have to be for sale.</p><details class="cp-places"><summary>See the places we cover</summary><ul>${CP_PLACES.map(([s, t]) => `<li><b>${s}:</b> ${t}</li>`).join('')}</ul></details><button type="button" class="cp-btn" data-cpdemo>See an example</button></div>`; return; }
   const bad = cpProblems(x);
   if (bad.length) { out.innerHTML = `<div class="cp-empty">${bad.map(b => `<p>${b}</p>`).join('')}</div>`; return; }
   const m = cpModel, v = c.v, cv = c.county ? c.county.v : {};
@@ -378,7 +378,7 @@ function cpRender() {
   out.innerHTML = hero;
   more.innerHTML = `<div class="cp-cols"><div>${e.mid ? cpValueChart(cpRound(e.mid), H, last, fc, x, where) : ''}${cpRentChart(x)}${free}</div><div>${how}${seller}</div></div><button type="button" class="cp-link cp-br" data-cpbr>Buy this home now, wait, or rent? Open Buy or rent →</button> ${e.mid ? '<button type="button" class="cp-link cp-br" data-cprep>Print a report for this home →</button>' : ''}
     <p class="dl-sub">An estimate for information only. It is not an appraisal or financial advice. Have an agent or appraiser look at the home before you make an offer.</p>`;
-  cpDeal(price, x); dlTiles();
+  cpDeal(price, x, up || (cond === 'fix' ? Math.round((CP_FIX - 1) * 100) : 0)); dlTiles();
 }
 
 // Fill the form from the county's records, only where the member hasn't typed something
@@ -419,9 +419,9 @@ async function cpLoad(zip, addr, demo, known) {
 // The home's own numbers go into the rental analysis below: its price (the asking price, or the middle estimate), bedrooms and repairs
 let cpSent = null;
 function cpReset() { cpSent = null; cpRender(); } // back to this home's own price and local numbers
-function cpDeal(price, x) {
+function cpDeal(price, x, cond) { // cond: what the condition does to the price, in %; the likely rent follows it, by less
   dlPrice = price;
-  const c = Object.getPrototypeOf(cpPlace), now = [cpPlace.addr, cpZip, price, x.beds, x.fix].join('|'); if (now === cpSent) return;
+  const c = Object.getPrototypeOf(cpPlace), now = [cpPlace.addr, cpZip, price, x.beds, x.fix, cond].join('|'); if (now === cpSent) return; dlCond = cond || 0;
   if (dlPlace !== c || dlHome !== cpPlace.addr) dlOwn = {};
   const pr = (cpSent || '').split('|'); cpSent = now; dlPlace = c; dlModel = cpModel; dlHome = cpPlace.addr;
   if (dlBeds !== Math.min(5, x.beds)) { dlBeds = Math.min(5, x.beds); delete dlOwn.rent; }
