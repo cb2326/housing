@@ -51,10 +51,29 @@ function dlHud(v, cv, b) {
 // The government rents include utilities; the rent here doesn't. HUD: see above. The others are typical rents already, so more comes off (our estimate, not tested).
 const DL_NET_HUD = 0.95, DL_NET = 0.91;
 const DL_BEDX = [0.8, 0.87, 1, 1.3, 1.5, 1.7]; // rent by bedrooms vs a 2-bedroom (HUD's national ratios, rounded)
-// A home's condition moves its rent less than its price: where homes cost 1% more, rents are about 0.4% higher (HUD 3-bedroom rents against
-// typical purchase prices, 3,063 counties, each against its own state, Jan 2027). Places, not conditions, so it's our assumption, and we say so.
+// What the home's condition does to its rent, in %. Needs work: -7, the Census survey below (homes with serious problems; -19 among renters who moved
+// in since 2021). Remodeled: no data found, so 0.4% for each 1% it adds to the price, which is how rents and prices go together across 3,063 counties.
 let dlCond = 0; // what the condition does to the price, in % (property.js): -12 needs work, + for a remodel, 0 average
-const DL_COND = 0.4;
+const dlCp = () => dlCond < 0 ? -7 : 0.4 * dlCond;
+// One house or townhouse: the county's HUD 3-bedroom rent, moved by this home's own bedrooms, size and value. HUD's ZIP code rents mostly follow
+// apartments and didn't help for houses. Bedrooms and size: Census American Housing Survey 2023, 1,461 rented houses moved into since 2021, same metro.
+// x 1.04: HUD's figure is the 40th percentile with utilities (+9% to the middle, -5% utilities). Value: 0.35% for each 1% (0.31 to 0.40 in ZIP codes and counties).
+// Checked, not fitted, on 500 houses advertised for rent in LA, Raleigh, Columbus, Miami, Denver and Minneapolis (Jan 2027): half within 13%, 7% low on
+// the whole (asking rents run a little high); the old way (HUD's ZIP code rent) 19%, and 14% low. Weakest: Miami, 2 bedrooms, homes over 1.3x the county's price.
+let dlFacts = null; // {v: value in average condition, s: square feet, condo}, from property.js
+const DL_BEDF = [0.78, 0.78, 0.87, 1, 1.13, 1.22];
+function dlHomeRent(m) {
+  const F = dlFacts, cv = m.c.zip && m.c.county ? m.c.county.v : {}, h = cv.fmr_3br; if (!F || F.condo || !F.v || !h) return null;
+  const b = dlBeds, P = cv.price_med || m.price0, fb = DL_BEDF[b], fs = F.s ? Math.pow(Math.max(600, Math.min(6000, F.s)) / 1500, 0.25) : 1, fv = P ? Math.pow(Math.max(0.5, Math.min(2.5, F.v / P)), 0.35) : 1;
+  const r0 = h * 1.04, mid0 = r0 * fb * fs * fv, cp = dlCp(), mid = mid0 * (1 + cp / 100), lo = mid * 0.87, hi = mid * 1.13, r25 = x => k$(Math.round(x / 25) * 25), up = f => Math.abs(f - 1) < 0.005 ? 'no change' : `${f >= 1 ? '+' : '−'}${Math.abs((f - 1) * 100).toFixed(0)}%`, hudY = (typeof META !== 'undefined' && META.hud) || '';
+  const steps = [{ l: `HUD’s 3-bedroom rent in the county${hudY ? ` (${hudY})` : ''}`, m: `${k$(h)} × 1.04. HUD’s figure is a little under the typical rent (+9%) and includes utilities (−5%)`, r: r0 }];
+  if (b !== 3) steps.push({ l: `${b === 0 ? 'Studio' : b >= 5 ? '5+ bedrooms' : b + ' bedroom' + (b === 1 ? '' : 's')}: ${up(fb)}`, m: 'next to a 3-bedroom of the same size (Census survey of renters)', r: r0 * fb });
+  if (F.s) steps.push({ l: `${F.s.toLocaleString('en-US')} sq ft: ${up(fs)}`, m: 'next to 1,500 sq ft. A home 10% bigger rents for about 2.5% more (Census survey of renters)', r: r0 * fb * fs });
+  if (P) steps.push({ l: `Worth ${k$(F.v)}: ${up(fv)}`, m: `next to ${k$(P)}, the typical purchase in the county. Rent goes up about 0.35% for each 1% of value`, r: mid0 });
+  return { lo, mid, hi, kind: 'home', steps, cp, avg: `${k$(mid0)}${cp ? '' : `, rounded to ${r25(mid)}`}`,
+    cond: !cp ? '' : `${k$(mid0)} ${cp < 0 ? '−' : '+'} ${Math.abs(cp).toFixed(1).replace('.0', '')}% = ${k$(mid)}, rounded to ${r25(mid)}. ${cp < 0 ? 'In the Census survey, homes in poor repair rented for about 7% less.' : `A remodel like this adds about ${dlCond}% to the price. Rents move less: about 0.4% for each 1% of price. That’s our estimate.`}`,
+    rng: `the middle − 13% to + 13% = ${r25(lo)} to ${r25(hi)}. In our check on 500 houses advertised for rent in six metro areas, half were within about 13%. Advertised rents ran about 7% above ours` };
+}
 function dlRent(m, hud, price) {
   const v = m.c.v, cv = m.c.zip && m.c.county ? m.c.county.v : {}, b = dlBeds, isZip = !!m.c.zip;
   const pick = k => v[k] != null ? [v[k], isZip ? 'this ZIP' : 'here'] : cv[k] != null ? [cv[k], 'the county'] : [null];
@@ -88,13 +107,13 @@ function dlRent(m, hud, price) {
       l: `Census median rent, all sizes, ${aw}`, m: `${k$(all)} ${gMath()}, × ${(DL_BEDX[b] / 1.05).toFixed(2)} for ${size} (HUD’s usual size ratios), × 0.91 to take out utilities` });
   }
   if (src.length) {
-    const rs = src.map(s => s.r), mid0 = rs.reduce((s, x) => s + x, 0) / rs.length, cp = DL_COND * dlCond, cf = 1 + cp / 100, mid = mid0 * cf;
+    const rs = src.map(s => s.r), mid0 = rs.reduce((s, x) => s + x, 0) / rs.length, cp = dlCp(), cf = 1 + cp / 100, mid = mid0 * cf;
     const lo = Math.min(mid0 * 0.88, ...rs.map(x => x * 0.95)) * cf, hi = Math.max(mid0 * 1.15, ...rs.map(x => x * 1.05)) * cf;
     const r25 = x => k$(Math.round(x / 25) * 25);
     const steps = src.map(s => ({ l: s.l, m: s.m, r: s.r }));
     if (src.skip) steps.push({ l: src.skip.l, m: src.skip.m, r: null });
     const avg = src.length > 1 ? `(${rs.map(k$).join(' + ')}) ÷ ${rs.length} = ${k$(mid0)}${cp ? '' : `, rounded to ${r25(mid)}`}` : `${k$(mid0)}${cp ? '' : `, rounded to ${r25(mid)}`}`;
-    const cond = cp ? `${k$(mid0)} ${cp < 0 ? '−' : '+'} ${Math.abs(cp).toFixed(1)}% = ${k$(mid)}, rounded to ${r25(mid)}. This condition changes the price by about ${Math.abs(dlCond)}%. Rents move less: about 0.4% for each 1% of price, going by HUD rents and home prices in 3,063 counties. That compares places, not conditions, so it’s our estimate.` : '';
+    const cond = cp ? `${k$(mid0)} ${cp < 0 ? '−' : '+'} ${Math.abs(cp).toFixed(1)}% = ${k$(mid)}, rounded to ${r25(mid)}. ${cp < 0 ? 'In the Census survey, homes in poor repair rented for about 7% less.' : 'Rents move less than prices: about 0.4% for each 1%. That’s our estimate.'}` : '';
     const rng = `low end: the lower of ${src.length > 1 ? 'the smallest figure − 5%' : 'the figure − 5%'} and the middle − 12%${cp ? ', for the condition' : ''} = ${r25(lo)}; high end: the higher of ${src.length > 1 ? 'the largest figure + 5%' : 'the figure + 5%'} and the middle + 15%${cp ? ', for the condition' : ''} = ${r25(hi)}`;
     return { lo, mid, hi, kind: 'gov', steps, avg, rng, cp, cond,
       basis: (src.length > 1 ? `the average of ${src.map(s => s.t).join(' and ')}` : src[0].t) + (src.skip ? `; ${src.skip.t}` : '') };
@@ -110,11 +129,11 @@ function dlRent(m, hud, price) {
 }
 // The military's housing allowance here (rent plus average utilities, with family): a check on the rent, not part
 // of the average (it's set by pay grade, not by bedrooms). Near a base, service members are a big, steady group of renters.
-function dlBah(m) {
+function dlBah(m, home) {
   const v = m.c.v, cv = m.c.zip && m.c.county ? m.c.county.v : {}, own = v.bah_e6_dep != null;
   const g = [['E-4, about 2 bedrooms', 'bah_e4_dep'], ['E-6, about 3 bedrooms', 'bah_e6_dep'], ['O-3, about 2–3 bedrooms', 'bah_o3_dep']].map(([n, k]) => [n, v[k] ?? cv[k]]).filter(x => x[1] != null);
   if (!g.length) return '';
-  return `<span class="dl-bah"><b>Military renters ${own ? (m.c.zip ? 'in this ZIP' : 'here') : 'in this county'}</b> get ${g.map(([n, r]) => `<em>${k$(r)}</em> (${n})`).join(', ')} a month for rent and utilities (Department of Defense, with family). Near a base, that’s roughly what they’ll pay${dlBeds === 2 || dlBeds === 3 ? ` (the ${dlBeds === 2 ? 'E-4' : 'E-6'} figure is counted in the likely rent above)` : ''}.</span>`;
+  return `<span class="dl-bah"><b>Military renters ${own ? (m.c.zip ? 'in this ZIP' : 'here') : 'in this county'}</b> get ${g.map(([n, r]) => `<em>${k$(r)}</em> (${n})`).join(', ')} a month for rent and utilities (Department of Defense, with family). Near a base, that’s roughly what they’ll pay${!home && (dlBeds === 2 || dlBeds === 3) ? ` (the ${dlBeds === 2 ? 'E-4' : 'E-6'} figure is counted in the likely rent above)` : ''}.</span>`;
 }
 function dlRange(rg, rent, bah) {
   if (rg.mid == null) return bah || '';
@@ -126,7 +145,7 @@ function dlRange(rg, rent, bah) {
     <span class="dl-range-n">Yours ${k$(rent)}: ${pos}.${rg.cp ? ` The range is ${Math.abs(rg.cp).toFixed(0)}% ${rg.cp < 0 ? 'lower' : 'higher'} for the home’s condition.` : ''}</span>
     <details class="dl-math"><summary>How we got ${k$(mid)}</summary><ol>${math}
       <li class="dl-math-t"><b>Middle</b><span>${rg.avg}</span></li>${rg.cond ? `<li class="dl-math-t"><b>Condition</b><span>${rg.cond}</span></li>` : ''}<li class="dl-math-t"><b>Range</b><span>${rg.rng}</span></li></ol>
-      <small>Rent only: the tenant pays the utilities. Government data only: HUD, the Census and the Department of Defense. The cut for utilities and the yearly increase are our estimates.</small></details>${bah || ''}</span>`;
+      <small>Rent only: the tenant pays the utilities. ${rg.kind === 'home' ? 'From HUD, the Census, home loan records and county records. It can’t see the yard, the finishes or a view, so check homes for rent nearby.' : 'Government data only: HUD, the Census and the Department of Defense. The cut for utilities and the yearly increase are our estimates.'}</small></details>${bah || ''}</span>`;
 }// State real estate transfer tax, % of the price (PropertyShark's state table, December 2025). Two numbers: the
 // rate under $1 million and from $1 million (graduated taxes, approximate). Counties and cities can add their own.
 const DL_XFER = { AL: 0.1, AK: 0, AZ: 0, AR: 0.33, CA: 0.11, CO: 0, CT: 'ct', DE: 2.5, DC: 'dc', FL: 0.7, GA: 0.1, HI: [0.1, 1.25],
@@ -230,12 +249,12 @@ function dlRender() {
   if (dlOwn.close == null) x.close = Math.round(cl.total / 100) * 100;
   if (dlOwn.upk == null) x.upk = Math.round(upkeepFor(m.vv, x.price).upk);
   if (dlOwn.ins == null && !d.insFrom) x.ins = Math.round(x.price * 0.005 / 50) * 50;
-  if (dlOwn.rent == null) { const g0 = dlRent(m, d.hud, x.price); x.rent = g0.mid != null ? Math.round(g0.mid / 25) * 25 : Math.round(x.price * 0.007 / 25) * 25; }
+  if (dlOwn.rent == null) { const g0 = dlHomeRent(m) || dlRent(m, d.hud, x.price); x.rent = g0.mid != null ? Math.round(g0.mid / 25) * 25 : Math.round(x.price * 0.007 / 25) * 25; }
   const g = dlGrowth(m); g.hp0 = g.hp; g.rg0 = g.rg;
   x.gp = dlOwn.gp ?? +(g.hp * 100).toFixed(1); x.gr = dlOwn.gr ?? +(g.rg * 100).toFixed(1); g.hp = x.gp / 100; g.rg = x.gr / 100;
   const r = dlCalc(x, g), c = m.c, here = c.zip ? 'this ZIP code' : 'here';
   const inp = ([k, l, u, s], note) => `<label class="dl-f"><span class="dl-l">${l}${dlOwn[k] != null ? `<em class="dl-own">${k === 'price' && dlEst && dlOwn.price === dlEst.mid ? 'estimate' : 'yours'}</em>` : ''}</span><span class="dl-in">${u === '$' || u === '$/mo' || u === '$/yr' ? '<i>$</i>' : ''}<input type="number" inputmode="decimal" step="${s}" min="0" data-dl="${k}" value="${x[k]}">${u !== '$' ? `<i>${u.replace('$', '')}</i>` : ''}</span>${note ? `<small>${note}</small>` : ''}</label>`;
-  const rg = dlRent(m, d.hud, x.price);
+  const rg = dlHomeRent(m) || dlRent(m, d.hud, x.price);
   const v = r.cf >= 150 ? ['good', 'Makes money', `Positive cash flow from month one.`]
     : r.cf >= 0 ? ['meh', 'Breaks about even', 'A thin margin: one big repair can wipe out a year.']
     : ['bad', 'Loses money each month', `You’d add about ${k$(-r.cf)} a month and rely on the price rising.`];
@@ -266,7 +285,7 @@ function dlRender() {
       <div class="dl-sec">Your numbers</div>
       <p class="dl-sub">Local numbers are filled in. Change any of them.</p>
       <div class="dl-beds"${dlHome ? ' hidden style="display:none"' : ''} role="group" aria-label="Bedrooms">${[0, 1, 2, 3, 4, 5].map(b => `<button type="button" data-dlbeds="${b}" class="${b === dlBeds ? 'on' : ''}">${b === 0 ? 'Studio' : b === 5 ? '5+' : b + ' bd'}</button>`).join('')}</div>
-      ${DL_IN.map(f => inp(f, f[0] === 'price' && m.basic ? 'enter the asking price' : f[0] === 'close' ? dlCloseBox(cl, x.close) : f[0] === 'fix' ? 'work needed before the first tenant moves in' : f[0] === 'rent' ? dlRange(rg, x.rent, dlBah(m)) : '')).join('')}
+      ${DL_IN.map(f => inp(f, f[0] === 'price' && m.basic ? 'enter the asking price' : f[0] === 'close' ? dlCloseBox(cl, x.close) : f[0] === 'fix' ? 'work needed before the first tenant moves in' : f[0] === 'rent' ? dlRange(rg, x.rent, dlBah(m, rg.kind === 'home')) : '')).join('')}
       <details class="dl-fold" data-dlfold${dlFold ? ' open' : ''}><summary>Monthly costs <span>${k$(r.opex)} a month</span></summary>
       ${inp(DL_COST[0], m.caBuy && m.caBuy >= (m.avgTax || 0) ? 'California new-buyer rate (Prop 13)' : m.avgTax != null ? `Census average for owners ${here}` : 'rough rate (no local figure)')}
       ${inp(DL_COST[1], d.insFrom ? 'average policy here (U.S. Treasury), brought up to today' : 'rough rule: 0.5% of the price')}
@@ -308,11 +327,11 @@ function dlRender() {
       <p class="dl-sub">For information only, not financial advice. Get real insurance quotes and a local rent estimate before you buy.</p>
     </div>
   </div>`;
-  dlTop = { label: c.label, cf: r.cf, rent: x.rent, sale: y10.sale, r, x, g, cp: dlOwn.rent != null ? null : rg.cp || 0 }; dlTiles();
+  dlTop = { label: c.label, cf: r.cf, rent: x.rent, sale: y10.sale, r, x, g, cp: dlOwn.rent != null ? null : rg.cp || 0, kind: rg.kind }; dlTiles();
 }
 async function renderDeal(c) {
   if (!c) return;
-  dlPlace = c; dlOwn = {}; dlHome = ''; dlEst = null; dlCond = 0; document.getElementById('dlTop').hidden = true; if (typeof cpClose === 'function') cpClose();
+  dlPlace = c; dlOwn = {}; dlHome = ''; dlEst = null; dlCond = 0; dlFacts = null; document.getElementById('dlTop').hidden = true; if (typeof cpClose === 'function') cpClose();
   const out = document.getElementById('dlOut'); document.getElementById('dlPick').value = c.label;
   out.innerHTML = '<p class="note">Loading…</p>';
   const [a, ca] = await Promise.all([brHist(c), c.zip && c.county ? loadHist(c.county.id) : null, brMeta()]);

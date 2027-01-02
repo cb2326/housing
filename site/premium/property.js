@@ -329,12 +329,14 @@ function cpRender() {
   cpEl('cpMean').innerHTML = cpMean(x.cond, x.fix) + (x.cond === 'new' || x.fix ? '' : `<em>The 12% comes from Los Angeles house sales, July 2024 to December 2025.${A ? ` We haven’t tested it in ${A.name}.` : ''}</em>`);
   const cond = !auto || (x.cond === 'fix' && x.fix) ? 'avg' : x.cond; // typed repairs already cover "needs work"
   const up = cond === 'new' ? x.up : 0, was = up ? cpEstimate(tr, co, x.fix, x.ask, dlDefaults(m).price).mid : 0; cpEl('cpDone').hidden = x.cond !== 'new';
+  const co0 = co, tr0 = tr; // before the condition: the rent starts from the home in average condition
   if (cond === 'fix' || up) co = Object.assign({}, co, { base: co.value, value: co.value * (up ? 1 + up / 100 : CP_FIX) });
   // the more was redone, the less the last sale says about the home now: it fades out as the remodel gets bigger (unless it's the higher of the two: a remodel never lowers the value)
   if (up && tr && tr.value) { const keep = tr.value < co.base ? 1 - up / CP_ALL : 1; tr = keep > 0 ? Object.assign({}, tr, { value: tr.value * (1 + up / 100), keep }) : { bad: 'the home was fully remodeled after it' }; }
   const e = cpEstimate(tr, co, x.fix, x.ask, dlDefaults(m).price);
   cpExShow(co && co.auto && e.mid ? cpAuto.a : null, e.mid, ((e.w || []).find(q => q.k === 'comps') || { share: 0 }).share / 100);
   cpEl('cpUp').textContent = up && e.mid ? `Adds about ${k$(cpRound(e.mid) - cpRound(was))}.` : '';
+  const plain = !e.mid ? x.ask || 0 : cond === 'fix' || up || x.fix ? cpEstimate(tr0, co0, 0, x.ask, dlDefaults(m).price).mid || e.mid : e.mid;
   const price = x.ask || (e.mid ? cpRound(e.mid) : 0); // a home that isn't for sale: the monthly costs use the middle estimate
   const where = from === 'county' ? 'the county' : 'this ZIP code';
   let hero; dlEst = null; cpSale = e.mid && tr && tr.value && !e.no && !e.odd ? { y: x.year, p: x.last } : null;
@@ -378,7 +380,7 @@ function cpRender() {
   out.innerHTML = hero;
   more.innerHTML = `<div class="cp-cols"><div>${e.mid ? cpValueChart(cpRound(e.mid), H, last, fc, x, where) : ''}${cpRentChart(x)}${free}</div><div>${how}${seller}</div></div><button type="button" class="cp-link cp-br" data-cpbr>Buy this home now, wait, or rent? Open Buy or rent →</button> ${e.mid ? '<button type="button" class="cp-link cp-br" data-cprep>Print a report for this home →</button>' : ''}
     <p class="dl-sub">An estimate for information only. It is not an appraisal or financial advice. Have an agent or appraiser look at the home before you make an offer.</p>`;
-  cpDeal(price, x, up || (cond === 'fix' ? Math.round((CP_FIX - 1) * 100) : 0)); dlTiles();
+  cpDeal(price, x, up || (cond === 'fix' ? Math.round((CP_FIX - 1) * 100) : 0), { v: cpRound(plain), s: x.sqft || 0, condo: cpAuto && /U$/.test(cpAuto.a.kind || (cpHouse(cpAuto.a.UseCode) ? '' : 'U')) }); dlTiles();
 }
 
 // Fill the form from the county's records, only where the member hasn't typed something
@@ -419,9 +421,9 @@ async function cpLoad(zip, addr, demo, known) {
 // The home's own numbers go into the rental analysis below: its price (the asking price, or the middle estimate), bedrooms and repairs
 let cpSent = null;
 function cpReset() { cpSent = null; cpRender(); } // back to this home's own price and local numbers
-function cpDeal(price, x, cond) { // cond: what the condition does to the price, in %; the likely rent follows it, by less
+function cpDeal(price, x, cond, facts) { // cond: what the condition does to the price, in %; the likely rent follows it, by less
   dlPrice = price;
-  const c = Object.getPrototypeOf(cpPlace), now = [cpPlace.addr, cpZip, price, x.beds, x.fix, cond].join('|'); if (now === cpSent) return; dlCond = cond || 0;
+  const c = Object.getPrototypeOf(cpPlace), now = [cpPlace.addr, cpZip, price, x.beds, x.fix, cond, facts.v, facts.s, facts.condo].join('|'); if (now === cpSent) return; dlCond = cond || 0; dlFacts = facts;
   if (dlPlace !== c || dlHome !== cpPlace.addr) dlOwn = {};
   const pr = (cpSent || '').split('|'); cpSent = now; dlPlace = c; dlModel = cpModel; dlHome = cpPlace.addr;
   if (dlBeds !== Math.min(5, x.beds)) { dlBeds = Math.min(5, x.beds); delete dlOwn.rent; }
