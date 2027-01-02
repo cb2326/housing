@@ -144,7 +144,7 @@ function dlRange(rg, rent, bah) {
     <span class="dl-range-bar"><i style="left:${Math.max(0, Math.min(100, (rent - rg.lo) / (rg.hi - rg.lo) * 100))}%"></i></span>
     <span class="dl-range-n">Yours ${k$(rent)}: ${pos}.${rg.cp ? ` The range is ${Math.abs(rg.cp).toFixed(0)}% ${rg.cp < 0 ? 'lower' : 'higher'} for the home’s condition.` : ''}</span>
     <details class="dl-math"><summary>How we got ${k$(mid)}</summary><ol>${math}
-      <li class="dl-math-t"><b>Middle</b><span>${rg.avg}</span></li>${rg.cond ? `<li class="dl-math-t"><b>Condition</b><span>${rg.cond}</span></li>` : ''}<li class="dl-math-t"><b>Range</b><span>${rg.rng}</span></li></ol>
+      <li class="dl-math-t"><b>Middle</b><span>${rg.avg}</span></li>${rg.cond ? `<li class="dl-math-t"><b>Condition</b><span>${rg.cond}</span></li>` : ''}${(rg.more || []).map(([a, b]) => `<li class="dl-math-t"><b>${a}</b><span>${b}</span></li>`).join('')}<li class="dl-math-t"><b>Range</b><span>${rg.rng}</span></li></ol>
       <small>Rent only: the tenant pays the utilities. ${rg.kind === 'home' ? 'From HUD, the Census, home loan records and county records. It can’t see the yard, the finishes or a view, so check homes for rent nearby.' : 'Government data only: HUD, the Census and the Department of Defense. The cut for utilities and the yearly increase are our estimates.'}</small></details>${bah || ''}</span>`;
 }// State real estate transfer tax, % of the price (PropertyShark's state table, December 2025). Two numbers: the
 // rate under $1 million and from $1 million (graduated taxes, approximate). Counties and cities can add their own.
@@ -249,12 +249,12 @@ function dlRender() {
   if (dlOwn.close == null) x.close = Math.round(cl.total / 100) * 100;
   if (dlOwn.upk == null) x.upk = Math.round(upkeepFor(m.vv, x.price).upk);
   if (dlOwn.ins == null && !d.insFrom) x.ins = Math.round(x.price * 0.005 / 50) * 50;
-  if (dlOwn.rent == null) { const g0 = dlHomeRent(m) || dlRent(m, d.hud, x.price); x.rent = g0.mid != null ? Math.round(g0.mid / 25) * 25 : Math.round(x.price * 0.007 / 25) * 25; }
+  if (dlOwn.rent == null) { const g0 = dlRentAll(m, d.hud, x.price); x.rent = g0.mid != null ? Math.round(g0.mid / 25) * 25 : Math.round(x.price * 0.007 / 25) * 25; }
   const g = dlGrowth(m); g.hp0 = g.hp; g.rg0 = g.rg;
   x.gp = dlOwn.gp ?? +(g.hp * 100).toFixed(1); x.gr = dlOwn.gr ?? +(g.rg * 100).toFixed(1); g.hp = x.gp / 100; g.rg = x.gr / 100;
   const r = dlCalc(x, g), c = m.c, here = c.zip ? 'this ZIP code' : 'here';
   const inp = ([k, l, u, s], note) => `<label class="dl-f"><span class="dl-l">${l}${dlOwn[k] != null ? `<em class="dl-own">${k === 'price' && dlEst && dlOwn.price === dlEst.mid ? 'estimate' : 'yours'}</em>` : ''}</span><span class="dl-in">${u === '$' || u === '$/mo' || u === '$/yr' ? '<i>$</i>' : ''}<input type="number" inputmode="decimal" step="${s}" min="0" data-dl="${k}" value="${x[k]}">${u !== '$' ? `<i>${u.replace('$', '')}</i>` : ''}</span>${note ? `<small>${note}</small>` : ''}</label>`;
-  const rg = dlHomeRent(m) || dlRent(m, d.hud, x.price);
+  const rg = dlRentAll(m, d.hud, x.price);
   const v = r.cf >= 150 ? ['good', 'Makes money', `Positive cash flow from month one.`]
     : r.cf >= 0 ? ['meh', 'Breaks about even', 'A thin margin: one big repair can wipe out a year.']
     : ['bad', 'Loses money each month', `You’d add about ${k$(-r.cf)} a month and rely on the price rising.`];
@@ -327,7 +327,7 @@ function dlRender() {
       <p class="dl-sub">For information only, not financial advice. Get real insurance quotes and a local rent estimate before you buy.</p>
     </div>
   </div>`;
-  dlTop = { label: c.label, cf: r.cf, rent: x.rent, sale: y10.sale, r, x, g, cp: dlOwn.rent != null ? null : rg.cp || 0, kind: rg.kind }; dlTiles();
+  dlTop = { label: c.label, cf: r.cf, rent: x.rent, sale: y10.sale, r, x, g, cp: dlOwn.rent != null ? null : rg.cp || 0, kind: rg.kind, adu: dlOwn.rent == null && rg.adu ? [rg.main, rg.adu] : null }; dlTiles();
 }
 async function renderDeal(c) {
   if (!c) return;
